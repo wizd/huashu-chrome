@@ -23,9 +23,11 @@ function blockWith(text) {
   showClose();
 }
 
-function showClose() {
-  $('close').hidden = false;
-  $('close').focus();
+function showClose(kind = '') {
+  const btn = $('close');
+  btn.className = kind;
+  btn.hidden = false;
+  btn.focus();
 }
 
 async function load() {
@@ -81,7 +83,7 @@ async function send() {
     a.addEventListener('click', () => setTimeout(() => window.close(), 200));
     msg.append(a);
   }
-  showClose();
+  showClose('ok');
   setTimeout(() => window.close(), 8000);
 }
 

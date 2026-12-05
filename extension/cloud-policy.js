@@ -501,6 +501,7 @@ export function checkCommand(cmd, params, { hosts, origin, allowEval = false }) 
 
   switch (cmd) {
     case 'tabs': {
+      if (p.action == null || p.action === '') throw err('BAD_PARAMS', 'tabs 需要 action（new / list / select / close）');
       if (!['new', 'list', 'select', 'close'].includes(p.action)) throw err('CLOUD_DENIED', `tabs 不支持 ${p.action}`);
       if (p.action === 'new' && p.url !== undefined && !urlAllowed(p.url, hosts)) {
         throw err('CLOUD_DENIED', `不在本任务允许的网站上：${hostOf(p.url) || p.url}`);

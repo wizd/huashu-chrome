@@ -79,6 +79,8 @@ test('开页和导航只能去白名单里的地址', () => {
   denied(() => checkCommand('navigate', { url: 'chrome://extensions' }, ctx));
   assert.ok(checkCommand('navigate', { url: 'https://creator.douyin.com/x' }, ctx));
   assert.ok(checkCommand('navigate', { action: 'back' }, ctx));
+  assert.throws(() => checkCommand('tabs', {}, ctx), (e) => e.code === 'BAD_PARAMS');
+  assert.throws(() => checkCommand('tabs', { action: '' }, ctx), (e) => e.code === 'BAD_PARAMS');
   denied(() => checkCommand('tabs', { action: 'groupAll' }, ctx));
 });
 

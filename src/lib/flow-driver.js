@@ -138,10 +138,13 @@ export function createFlowDriver({ link, fetchFn = globalThis.fetch, sleep = (ms
     + `（按钮在 ${(b.target || []).join(',')}，窗口 ${(b.viewport || []).join('×')}${b.hidden ? '，标签页在后台' : ''}）`;
   // 盖住按钮的是页面自己的内容时，多半是页面还在安顿（面板滑进来、加载层淡出）：按钮在动或加载层盖着就等，停住了才放弃
   const LAYOUT_TRIES = 10;
+  // 自动关闭弹窗失败后，给用户留出最多 60 秒手动点击弹窗；一旦检测到遮挡消失就无缝继续
+  const HUMAN_TRIES = 30;
   const settling = (b, prev) => /load|spinner|progress|splash|skeleton/i.test(`${b.by?.tag || ''} ${b.by?.cls || ''}`)
     || (!!prev?.target && String(prev.target) !== String(b.target));
   async function click(run, name, { optional = false } = {}) {
     let last = null;
+    let waited = false;
     for (let i = 0; ; i++) {
       try {
         return await cmd(run, 'click', { selector: MARK(name), ...(REAL_CLICK.has(name) ? { real: true } : {}) });
@@ -151,6 +154,23 @@ export function createFlowDriver({ link, fetchFn = globalThis.fetch, sleep = (ms
         last = await pack(run, 'flow.blocker', { name }).catch(() => null);
         if (last && !last.blocked && i < LAYOUT_TRIES) { await state(run); continue; }
         const stuck = last?.layout && (i >= LAYOUT_TRIES || (i >= 1 && !settling(last, prev)));
+        if (!stuck && !last?.layout && i >= BLOCK_TRIES && !optional && !waited) {
+          waited = true;
+          run.log?.(`「${name}」被${describe(last)}挡住，自动关闭未果；请在 Chrome 里手动点击弹窗，等待最多 60 秒…`);
+          let cleared = false;
+          for (let w = 0; w < HUMAN_TRIES; w++) {
+            await sleep(2000);
+            const cur = await pack(run, 'flow.blocker', { name }).catch(() => null);
+            if (cur && !cur.blocked) { cleared = true; break; }
+            if (cur) last = cur;
+          }
+          if (cleared) {
+            run.log?.(`弹窗已关闭，继续操作「${name}」`);
+            await state(run);
+            i = -1;
+            continue;
+          }
+        }
         if (stuck || (!last?.layout && i >= BLOCK_TRIES)) {
           if (optional) { run.log?.(`「${name}」点不到（${last?.layout ? layoutNote(last) : describe(last)}），跳过这一步`); return null; }
           throw flowError(502, last?.layout
@@ -162,9 +182,9 @@ export function createFlowDriver({ link, fetchFn = globalThis.fetch, sleep = (ms
           if (!moving || i === 0) run.log?.(`「${name}」${layoutNote(last)}，${moving ? '页面还在加载，等一下' : '滚到它再试'}`);
           await sleep(moving ? 1000 : 500); await state(run); continue;
         }
-        const how = last?.dismiss ? '点它的关闭按钮' : (i === 0 || !last?.backdrop) ? '按 Escape' : '点浮层外的遮罩';
+        const how = last?.dismiss ? (last?.confirm ? '点它的确认按钮' : '点它的关闭按钮') : (i === 0 || !last?.backdrop) ? '按 Escape' : '点浮层外的遮罩';
         run.log?.(`「${name}」被${describe(last)}挡住，${how}后重试`);
-        if (last?.dismiss) await cmd(run, 'click', { selector: MARK('dismiss') }, { soft: true });
+        if (last?.dismiss) await cmd(run, 'click', { selector: MARK('dismiss'), ...(last.confirm ? { real: true } : {}) }, { soft: true });
         else if (how === '按 Escape') await cmd(run, 'key', { key: 'Escape' }, { soft: true });
         else await cmd(run, 'click', { selector: MARK('backdrop') }, { soft: true });
         await sleep(800);

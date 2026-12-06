@@ -33,7 +33,7 @@ function fakeLink({ loggedIn = true, project = null, approval = true, refusal = 
       : page.blockLeft > 0 && blocker.layout
         ? { blocked: true, layout: true, by: { tag: 'div', cls: 'content-container' }, target: [1462, 83, 34, 34], viewport: [1200, 800], hidden: true }
         : page.blockLeft > 0
-          ? { blocked: true, by: { tag: 'div', role: 'dialog', label: 'Welcome to Flow' }, dismiss: !!blocker.dismiss }
+          ? { blocked: true, by: { tag: 'div', role: 'dialog', label: blocker.label || 'Welcome to Flow' }, dismiss: !!blocker.dismiss, ...(blocker.confirm ? { confirm: true } : {}) }
           : { blocked: false }),
     'flow.result': ({ kind, exclude, approved, failures, sent }) => {
       assert.deepEqual(exclude, page.ingredients);
@@ -84,7 +84,7 @@ function fakeLink({ loggedIn = true, project = null, approval = true, refusal = 
       if (cmd === 'key') { page.panel = false; if (blocker && !blocker.dismiss && !blocker.stuck) page.blockLeft = Math.max(0, page.blockLeft - 1); return {}; }
       if (cmd === 'click') {
         const what = params.selector.match(/"(.+)"/)[1];
-        assert.equal(params.real === true, (['start', 'approve', 'account', 'retry', 'result', 'download-media', 'download-option'].includes(what) || /^choice-\d$/.test(what)), `real on ${what}`);
+        assert.equal(params.real === true, (['start', 'approve', 'account', 'retry', 'result', 'download-media', 'download-option'].includes(what) || /^choice-\d$/.test(what) || (what === 'dismiss' && !!blocker?.confirm)), `real on ${what}`);
         if (what === 'dismiss') { if (!blocker.stuck) page.blockLeft = Math.max(0, page.blockLeft - 1); return {}; }
         if (blocker?.loading && what === blocker.on && page.blockLeft > 0) { page.blockLeft--; throw fail('NOT_INTERACTABLE'); }
         if (blocker && what === blocker.on && page.blockLeft > 0) throw fail('NOT_INTERACTABLE');
@@ -214,6 +214,26 @@ test('Flow 驱动：关掉挡住按钮的东西接着做；关不掉就说是什
   const l5 = [];
   assert.deepEqual((await gen(busy, { refs }, { log: (s) => l5.push(s) })).bytes, PNG);
   assert.equal(l5.filter((l) => /页面还在加载/.test(l)).length, 1, l5.join('\n'));
+  // 版权确认类弹窗：带 confirm: true，真实点击确认按钮后继续
+  const rightsLogs = [];
+  const rights = fakeLink({ project: 'p1', approval: false, blocker: { on: 'add', times: 1, dismiss: true, confirm: true, label: 'Rights to use this image' } });
+  assert.deepEqual((await gen(rights, { refs }, { log: (s) => rightsLogs.push(s) })).bytes, PNG);
+  assert.ok(rightsLogs.some((l) => /点它的确认按钮后重试/.test(l)), rightsLogs.join('\n'));
+  // 自动关闭未果后进入人工等待：用户在等待期间点掉弹窗，驱动检测到解除遮挡后无缝继续
+  const manual = fakeLink({ project: 'p1', approval: false, blocker: { on: 'start', times: 99, stuck: true } });
+  const origManualCall = manual.call.bind(manual);
+  let blockerPolls = 0;
+  manual.call = async (c, p, o) => {
+    if (c === 'call' && p.action === 'flow.blocker') {
+      blockerPolls++;
+      if (blockerPolls >= 5) manual.page.blockLeft = 0;
+    }
+    return origManualCall(c, p, o);
+  };
+  const manualLogs = [];
+  assert.deepEqual((await gen(manual, {}, { log: (s) => manualLogs.push(s) })).bytes, PNG);
+  assert.ok(manualLogs.some((l) => /请在 Chrome 里手动点击弹窗/.test(l)), manualLogs.join('\n'));
+  assert.ok(manualLogs.some((l) => /弹窗已关闭，继续操作「start」/.test(l)), manualLogs.join('\n'));
 });
 
 test('Flow 驱动：视频走 Flow 自己的 Download media，下一次先退回项目；老能力包退回页面里取', async () => {

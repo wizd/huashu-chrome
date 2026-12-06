@@ -298,15 +298,27 @@
       const backdrop = top.classList.contains("cdk-overlay-backdrop") ? top : document.querySelector(".cdk-overlay-backdrop.cdk-overlay-backdrop-showing");
       mark("backdrop", backdrop && visible(backdrop) ? backdrop : null);
       const CLOSE = /^(close|dismiss|got it|not now|no thanks|skip|maybe later|关闭|知道了|以后再说)$/i;
+      const RIGHTS_DIALOG = /rights to use this (image|media|asset)|make sure you have the necessary rights/i;
+      const ACCEPT = /^(i agree|agree|accept|continue|confirm|ok|同意|继续|确认)$/i;
       let dismiss = null;
+      let confirm = false;
       for (const b of host.querySelectorAll('button, [role="button"]')) {
         if (visible(b) && (CLOSE.test(label(b)) || CLOSE.test((b.innerText || "").trim()))) {
           dismiss = b;
           break;
         }
       }
+      if (!dismiss && RIGHTS_DIALOG.test(desc.text)) {
+        for (const b of host.querySelectorAll('button, [role="button"]')) {
+          if (visible(b) && (ACCEPT.test(label(b)) || ACCEPT.test((b.innerText || "").trim()))) {
+            dismiss = b;
+            confirm = true;
+            break;
+          }
+        }
+      }
       mark("dismiss", dismiss);
-      return { blocked: true, by: desc, dismiss: !!dismiss, backdrop: !!(backdrop && visible(backdrop)) };
+      return { blocked: true, by: desc, dismiss: !!dismiss, ...confirm ? { confirm: true } : {}, backdrop: !!(backdrop && visible(backdrop)) };
     },
     // 提交之前记一笔：此刻页面上已有的图片、视频（不论大小、加载没加载完）以后都不算结果
     "flow.baseline": () => {
@@ -422,7 +434,7 @@
     }
   };
   (window.__vcorpLoads ||= {}).flow = {
-    version: "1.3.0+8b090f",
+    version: "1.3.0+c9ccdb",
     async ready() {
       if (location.hostname !== "flow.google.com") return { ok: false, reason: "\u4E0D\u5728 flow.google.com \u4E0A" };
       return { ok: true };

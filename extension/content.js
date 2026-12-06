@@ -422,11 +422,31 @@
   // 判据比 challengeEvidence 窄：只认明确声明的 dialog，和 class 名自述是
   // modal/popup/drawer 的固定浮层。sticky 导航条不算，那是页面的一部分。
   const OVERLAY_CLASS = /modal|dialog|popup|drawer|overlay|mask|lightbox/i;
+  const DIALOG_SEL = '[role="dialog"],[role="alertdialog"],dialog[open],[aria-modal="true"],.cdk-overlay-pane,.ant-modal,.el-dialog,.MuiDialog-paper';
+  function overlayButtons(el) {
+    const out = [];
+    try {
+      for (const b of el.querySelectorAll('button,[role="button"],a[href]')) {
+        if (out.length >= 6) break;
+        if (!isVisible(b)) continue;
+        const t = (b.getAttribute('aria-label') || b.innerText || '').replace(/\s+/g, ' ').trim();
+        if (t && t.length <= 40 && !out.includes(t)) out.push(t);
+      }
+    } catch { /* ignore */ }
+    return out;
+  }
+  function formatOverlay(el) {
+    const t = (el.innerText || '').replace(/\s+/g, ' ').trim();
+    if (!t) return '';
+    const text = t.length > 200 ? t.slice(0, 200) + '…' : t;
+    const btns = overlayButtons(el);
+    return btns.length ? `${text}（按钮：${btns.map((b) => `[${b}]`).join(' ')}）` : text;
+  }
   function collectOverlays() {
     const out = [];
     try {
       const tops = new Set([
-        ...document.querySelectorAll('[role="dialog"],[role="alertdialog"],dialog[open]'),
+        ...document.querySelectorAll(DIALOG_SEL),
         ...Array.from(document.body?.children || []).filter((e) => {
           if (e.shadowRoot || !OVERLAY_CLASS.test(String(e.className?.baseVal ?? e.className ?? ''))) return false;
           const cs = getComputedStyle(e);
@@ -437,12 +457,32 @@
         if (out.length >= 4) break;
         if (!isVisible(el)) continue;
         // 外层浮层里套着真正的 dialog 时只报里面那个
-        if (el.querySelector('[role="dialog"],[role="alertdialog"]')) continue;
-        const t = (el.innerText || '').replace(/\s+/g, ' ').trim();
-        if (t) out.push(t.length > 200 ? t.slice(0, 200) + '…' : t);
+        if (el.querySelector('[role="dialog"],[role="alertdialog"],dialog[open],[aria-modal="true"]')) continue;
+        const formatted = formatOverlay(el);
+        if (formatted && !out.includes(formatted)) out.push(formatted);
       }
     } catch { /* 页面正在换页 */ }
     return out;
+  }
+  function occluderNotice(target, hit) {
+    let detail = '';
+    try {
+      const host = hit.closest?.(DIALOG_SEL);
+      if (host && isVisible(host)) detail = formatOverlay(host);
+      if (!detail) {
+        // 点到的是遮罩层（如 .cdk-overlay-backdrop / .ant-modal-mask）时，取当前页面可见的顶层弹窗
+        const overlays = collectOverlays();
+        if (overlays.length) detail = overlays[0];
+      }
+      if (!detail) {
+        const t = (hit.getAttribute?.('aria-label') || hit.innerText || '').replace(/\s+/g, ' ').trim();
+        if (t) detail = t.length > 120 ? t.slice(0, 120) + '…' : t;
+      }
+    } catch { /* ignore */ }
+    if (detail) {
+      return `${target} 被弹窗/浮层遮挡：「${detail}」。普通引导/广告浮层可先 snapshot 处理或按 Escape；若为版权/授权/登录/付款等确认对话框，请用 ask 把内容告诉用户处理。`;
+    }
+    return `${target} 被其它元素遮挡（可能有弹窗/浮层）。先处理遮挡物。`;
   }
 
   // WebMCP 的声明式表单（Chrome 149 起 origin trial；Booking、Shopify、Etsy 在试）：
@@ -962,8 +1002,9 @@
 
     // 遮挡检测和 doClick 保持同一套判断——L2 打的是坐标，遮挡时点中的是遮挡物，
     // 比 L1 更危险，更不能放过
-    if (occluderAt(el, x, y)) {
-      throw fail('NOT_INTERACTABLE', `${p.ref || p.selector} 被其它元素遮挡（可能有弹窗/浮层）。先处理遮挡物。`);
+    const occ = occluderAt(el, x, y);
+    if (occ) {
+      throw fail('NOT_INTERACTABLE', occluderNotice(p.ref || p.selector, occ));
     }
     // 视口外的坐标 CDP 打不中。scrollIntoView 之后仍在视口外，说明它在一个
     // 内部滚动容器里而容器没跟着滚——这时候不能硬点。
@@ -1093,6 +1134,7 @@
       textLen: renderedLen(document.body),
       scope: box ? { kids: box.getElementsByTagName('*').length, len: renderedLen(box) } : null,
       alerts: collectAlerts(),
+      overlays: collectOverlays(),
       target: targetState(el),
       // fill 没有单一目标，但它有一组字段——把每个字段此刻的状态收下来。
       //
@@ -1176,6 +1218,13 @@
     const fresh = collectAlerts().filter((a) => !(base.alerts || []).includes(a));
     if (fresh.length) strong.push(`⚠️ 页面提示：${fresh.join(' / ')}`);
 
+    // ②b 操作后新弹出的 DOM 对话框/msgbox：直接把正文与按钮通知给 agent，
+    // 避免等到下一步点击被遮挡才知道弹了确认框。
+    const freshOverlays = collectOverlays().filter((o) => !(base.overlays || []).includes(o));
+    if (freshOverlays.length) {
+      strong.push(`🪟 弹出对话框：${freshOverlays.join(' / ')}（如需确认/授权请用 ask 通知用户，或先 snapshot 处理）`);
+    }
+
     // ③ body 直接子元素增减。模态框、抽屉、toast 几乎都挂在这一层，
     // 而页面自己的内容更新极少动到 body 的直接子节点。
     const dBodyKids = now.bodyKids - (base.bodyKids ?? now.bodyKids);
@@ -1239,6 +1288,7 @@
       changed,
       parts: [...strong, ...weak],
       alerts: fresh,
+      overlays: freshOverlays,
       volatile: !!base.volatile,
       // 页面在动、但没有一条能归到这次操作头上——必须说出来，
       // 不能让 agent 把别人的动静当成自己的战果
@@ -1257,8 +1307,9 @@
     el.scrollIntoView({ block: 'center', behavior: 'instant' });
     // 被遮挡检测：点下去要是命中别的元素，多半有弹层盖着，这时候点了就是误操作
     const r = el.getBoundingClientRect();
-    if (occluderAt(el, r.left + r.width / 2, r.top + r.height / 2)) {
-      throw fail('NOT_INTERACTABLE', `${p.ref} 被其它元素遮挡（可能有弹窗/浮层）。先处理遮挡物。`);
+    const occ = occluderAt(el, r.left + r.width / 2, r.top + r.height / 2);
+    if (occ) {
+      throw fail('NOT_INTERACTABLE', occluderNotice(p.ref || p.selector, occ));
     }
     realClick(el);
     const retry = await retryCombobox(el);

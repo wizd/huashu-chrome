@@ -188,8 +188,11 @@ export function createFlowDriver({ link, fetchFn = globalThis.fetch, sleep = (ms
       if (!run.tabId) throw flowError(502, '浏览器没有开出 Flow 标签页');
     }
     await cmd(run, 'load', { name: 'flow' }, { timeoutMs: 60000 });
-    let s = await waitState(run, (x) => x.loggedIn, 20000);
-    if (!s.loggedIn) throw flowError(409, 'Chrome 里的 Google 没有登录 Flow。登录后再试；不要反复重试。', 'NOT_LOGGED_IN');
+    // 旧版扩展只认英文 [aria-label^="Google Account:"]，非英文 Google 账号会报 loggedIn: false；
+    // 只要页面已经出现登录后才有的项目/新建项目/输入框/账户详情，也视为已登录。
+    const isSignedIn = (x) => Boolean(x.loggedIn || x.project || x.marks?.['new-project'] || x.marks?.['open-project'] || x.marks?.prompt || x.marks?.account);
+    let s = await waitState(run, isSignedIn, 20000);
+    if (!isSignedIn(s)) throw flowError(409, 'Chrome 里的 Google 没有登录 Flow。登录后再试；不要反复重试。', 'NOT_LOGGED_IN');
     // 上一段视频是在它的编辑页里下载的：在那里输入会变成编辑那段视频
     if (s.editing) {
       if (s.marks?.back) await click(run, 'back', { optional: true });

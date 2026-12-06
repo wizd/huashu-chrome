@@ -21,7 +21,7 @@ function fakeLink({ loggedIn = true, project = null, approval = true, refusal = 
     loggedIn: page.loggedIn, project: page.project, promptChars: page.prompt.length,
     canStart: !!page.project && page.prompt.length > 0, ingredients: page.ingredients, options: page.panel ? page.uploaded.length : 0, editing: page.editing,
     marks: { back: page.editing, prompt: !!page.project, start: !!page.project, 'new-session': !!page.project, add: !!page.project,
-      'open-project': !page.project, 'new-project': !page.project, 'uploads-tab': page.panel, account: !!credits && !page.account, 'close-account': !!page.account },
+      'open-project': page.loggedIn && !page.project, 'new-project': page.loggedIn && !page.project, 'uploads-tab': page.panel, account: page.loggedIn && !!credits && !page.account, 'close-account': !!page.account },
     credits: page.account ? credits : null,
   });
   const packs = {
@@ -172,6 +172,20 @@ test('Flow 驱动：run.fresh 新建自己的项目，不进主人上次的项�
 test('Flow 驱动：没登录、被拒、交来的不是图，都停下', async () => {
   const now = (() => { let t = 0; return () => (t += 5000); })();
   await assert.rejects(gen(fakeLink({ loggedIn: false }), {}, { now }), (e) => e.status === 409 && e.code === 'NOT_LOGGED_IN');
+  // 兼容旧版扩展：非英文 Google 账号下扩展可能返回 loggedIn: false，但页面上已有 New project / prompt 时仍视为已登录
+  const nonEn = fakeLink({ loggedIn: true, project: 'p1', approval: false });
+  const origCall = nonEn.call.bind(nonEn);
+  nonEn.call = async (c, p, o) => {
+    const r = await origCall(c, p, o);
+    if (c === 'call' && p.action === 'flow.state') {
+      const parsed = JSON.parse(r.text);
+      parsed.loggedIn = false;
+      return { text: JSON.stringify(parsed) };
+    }
+    return r;
+  };
+  const nonEnOut = await gen(nonEn, {});
+  assert.equal(nonEnOut.mime, 'image/png');
   await assert.rejects(gen(fakeLink({ project: 'p1', refusal: 'not enough credits' }), { kind: 'video' }), (e) => e.status === 422 && /credits/.test(e.message));
   await assert.rejects(gen(fakeLink({ project: 'p1', approval: false, media: Buffer.from('<!doctype html>') }), {}), (e) => e.code === 'BAD_MEDIA' && /不是图片/.test(e.message));
   // 没有浏览器：码原样带出，状态 409

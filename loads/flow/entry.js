@@ -276,8 +276,12 @@ const ACTIONS = {
       editing: /\/edit\//.test(location.pathname),
       // 后台标签页不出帧：Flow 的进场动画停在半路（面板没滑到位、加载页不消失），按钮会被盖住
       hidden: document.visibilityState !== 'visible',
-      // 只说登没登录，不把账号邮箱交出去
-      loggedIn: !!document.querySelector('[aria-label^="Google Account:"]'),
+      // 只说登没登录，不把账号邮箱交出去；Google 账号按钮的 aria-label 随账号语言变化（中文是「Google 账号」），
+      // 再以登录后才出现的项目/新建项目/输入框/账户详情兜底，避免非英文 Google 账号被误判为未登录
+      loggedIn: !!(
+        document.querySelector('[aria-label^="Google Account:"], [aria-label^="Google 账号"], [aria-label^="Google 帐号"], [aria-label^="Google 帳戶"], [aria-label^="Google アカウント"]')
+        || project || marks['new-project'] || marks['open-project'] || marks.prompt || marks.account
+      ),
       project,
       promptChars: (document.querySelector('.ProseMirror')?.textContent || '').trim().length,
       canStart: !!start && !disabled(start),

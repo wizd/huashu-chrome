@@ -416,11 +416,13 @@ test('共享任务：只在共享的那个网站上做生成要用的动作，�
   denied(() => shareOf({ sites: ['mail.google.com'], share: { app: 'a1', for: 'bob' } }));
   denied(() => shareOf({ sites: ['flow.google.com'], share: { app: '', for: 'bob' } }));
 
-  for (const [cmd, p] of [['click', { selector: 'x' }], ['fill', {}], ['key', {}], ['upload', {}], ['load', { name: 'flow' }], ['call', { name: 'flow', action: 'flow.state' }],
+  for (const [cmd, p] of [['click', { selector: 'x' }], ['fill', {}], ['type', {}], ['key', {}], ['scroll', {}],
+    ['snapshot', {}], ['screenshot', {}], ['read_text', {}], ['query', {}],
+    ['upload', {}], ['load', { name: 'flow' }], ['call', { name: 'flow', action: 'flow.state' }],
     ['tabs', { action: 'new', url: 'https://flow.google.com/' }], ['navigate', { url: 'https://flow.google.com/project/p1' }]]) {
     checkShareCommand(cmd, p, share);
   }
-  for (const cmd of ['eval', 'fs_read', 'fs_list', 'fs_write', 'desktop', 'shell', 'file', 'folders', 'apps', 'sites', 'media_pull', 'notes', 'snapshot', 'ask', 'phone']) {
+  for (const cmd of ['eval', 'fs_read', 'fs_list', 'fs_write', 'desktop', 'shell', 'file', 'folders', 'apps', 'sites', 'media_pull', 'notes', 'ask', 'phone']) {
     denied(() => checkShareCommand(cmd, {}, share));
   }
   denied(() => checkShareCommand('load', { name: 'capture' }, share));

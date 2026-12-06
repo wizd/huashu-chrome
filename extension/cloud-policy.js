@@ -411,7 +411,7 @@ export const NOTES_MAX = 8000;
 // 信封上带 share:{app, for}。它只能在共享的那个网站上做生成要用的那几种动作——不读本机文件、
 // 不碰桌面、不跑脚本、不申请别的网站，用户「允许替组织成员生成」的开关也只放行这种任务。
 export const SHARE_SITES = ['flow.google.com'];
-const SHARE_CMDS = new Set(['tabs', 'navigate', 'click', 'fill', 'key', 'load', 'call', 'upload']);
+const SHARE_CMDS = new Set(['tabs', 'navigate', 'snapshot', 'screenshot', 'click', 'fill', 'type', 'key', 'scroll', 'read_text', 'query', 'load', 'call', 'upload']);
 const SHARE_PACKS = { 'flow.google.com': 'flow' };
 
 // 信封 → { app, for, site } 或 null（不是共享任务）。是共享任务但不合规矩就抛 CLOUD_DENIED。

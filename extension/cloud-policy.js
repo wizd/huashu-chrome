@@ -626,6 +626,7 @@ export function checkCommand(cmd, params, { hosts, origin, allowEval = false }) 
       if (!folder) throw err('CLOUD_DENIED', 'fs_list 要给 folder：文件夹的显示名');
       const rel = normalizeRelPath(p.path ?? '');
       if (rel === null) throw err('CLOUD_DENIED', 'path 不合法');
+      if (rel && rel.split('/').some(skipEntry)) throw err('CLOUD_DENIED', `不列出隐藏目录：${rel}`);
       const depth = Math.min(FS_DEPTH_MAX, Math.max(1, Math.floor(Number(p.depth) || 3)));
       let glob = '';
       if (p.glob !== undefined && p.glob !== '') {
@@ -639,6 +640,7 @@ export function checkCommand(cmd, params, { hosts, origin, allowEval = false }) 
       if (!folder) throw err('CLOUD_DENIED', 'fs_read 要给 folder：文件夹的显示名');
       const rel = normalizeRelPath(p.path ?? '');
       if (!rel) throw err('CLOUD_DENIED', 'fs_read 要给文件的 path');
+      if (rel.split('/').some(skipEntry)) throw err('CLOUD_DENIED', `不读取隐藏目录里的文件：${rel}`);
       const base = rel.split('/').pop();
       if (skipEntry(base) || !fileAllowed(base)) throw err('CLOUD_DENIED', `不读取这种文件：${base}`);
       if (!pullUrlAllowed(p.upload?.url, origin)) throw err('CLOUD_DENIED', 'fs_read 只能把文件传到配对服务器的 /api/ext/pull/');
@@ -661,7 +663,10 @@ export function checkCommand(cmd, params, { hosts, origin, allowEval = false }) 
     case 'notes': {
       const site = normalizeSite(p.site);
       if (!site) throw err('CLOUD_DENIED', 'notes 要给 site：网站域名，如 "creator.xiaohongshu.com"');
-      if (!hosts.some((root) => hostMatches(site, root) || hostMatches(root, site))) {
+      const allowed = p.save !== undefined
+        ? hosts.some((root) => hostMatches(site, root))
+        : hosts.some((root) => hostMatches(site, root) || hostMatches(root, site));
+      if (!allowed) {
         throw err('CLOUD_DENIED', `只能读写本任务允许的网站的笔记：${site}。先用 sites 申请`);
       }
       if (p.save === undefined) return { site };

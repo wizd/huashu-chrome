@@ -984,7 +984,16 @@
       lastTarget = null;
       // fill 把要填的字段放在 fields 里，逐个采下基线——见 baselineOf 里的说明
       const refs = Array.isArray(p.fields) ? p.fields.map((f) => f.ref).filter(Boolean) : [];
-      return { baseline: await baselineOf(null, refs) };
+      const out = { baseline: await baselineOf(null, refs) };
+      if (Number.isFinite(p.x) && Number.isFinite(p.y)) {
+        const raw = document.elementFromPoint(p.x, p.y);
+        const hit = raw?.closest?.('button,a,[role="button"],[role="link"],input[type="submit"],input[type="button"]') || raw;
+        if (hit) {
+          out.sensitive = isSensitive(hit);
+          out.pay = payInfo(hit);
+        }
+      }
+      return out;
     }
     const el = resolve(p);
     lastTarget = el;

@@ -182,6 +182,7 @@ function sizeText(n) {
 // 列出一个已授权的文件夹。glob 有值时只留匹配的文件，目录用来往下走，不出现在结果里。
 export async function listTree(handle, { path = '', depth = 3, glob = '', folder }) {
   await assertGranted(handle);
+  if (path && path.split('/').some(skipEntry)) throw fail('CLOUD_DENIED', `不列出隐藏目录：${path}`);
   let root;
   try { root = await resolve(handle, path, 'dir'); }
   catch (e) {
@@ -270,6 +271,7 @@ export async function countTop(id) {
 
 export async function readFile(handle, rel) {
   await assertGranted(handle);
+  if (rel.split('/').some(skipEntry)) throw fail('CLOUD_DENIED', `不读取隐藏目录里的文件：${rel}`);
   let file;
   try {
     const h = await resolve(handle, rel, 'file');

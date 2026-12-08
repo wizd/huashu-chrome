@@ -194,12 +194,12 @@ async function watchSet(raw) {
     w.dirty = null;
     // 识别方法变了，旧的 key 未必还对得上：重新取基线，别把整页当成新的
     if (detectChanged || targetChanged) { w.based = false; w.seen = {}; apiValidators.delete(nw.id); }
-    const covered = wp.targetCovered(w.confirmed, nw.target);
+    const covered = wp.targetCovered(w.confirmed, nw.target, nw.detect) && !(wasPaused && !nw.settings.paused);
     if (covered) {
-      if (w.status !== 'active' || (wasPaused && !nw.settings.paused)) w.nextAt = 0;
+      if (w.status !== 'active') w.nextAt = 0;
       w.status = 'active';
       w.confirmedRev = Math.max(w.confirmedRev ?? 0, nw.rev);
-    } else if (w.status !== 'refused' || targetChanged || revUp) {
+    } else if (w.status !== 'refused' || targetChanged || detectChanged || revUp) {
       w.status = 'pending';
     }
     if (!w.nextAt || detectChanged || targetChanged) w.nextAt = 0;
@@ -267,7 +267,17 @@ export async function confirmWatch(id, allow, settings) {
           changed = true;
         }
       }
-      w.confirmed = { ...w.watch.target, fields: [...w.watch.target.fields] };
+      w.confirmed = {
+        ...w.watch.target,
+        fields: [...w.watch.target.fields],
+        detect: {
+          mode: w.watch.detect.mode,
+          items: w.watch.detect.items,
+          list: w.watch.detect.list,
+          key: w.watch.detect.key,
+          fields: { ...w.watch.detect.fields },
+        },
+      };
       w.confirmedRev = w.watch.rev;
       w.status = 'active';
       w.based = false;

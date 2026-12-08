@@ -15,6 +15,7 @@ import { runAgentDesktop, findBinary } from '../src/lib/desktop.js';
 import { machineId, desktopDeviceId, fullMode } from '../src/lib/paths.js';
 import {
   DESKTOP_CMDS, REF_RE, filterWindows, checkObserved, recordOf, isBrowserMainTitle,
+  isValidAppName, deniedApp, isBrowserApp,
 } from '../extension/desktop-policy.js';
 import { VERSION } from '../src/lib/version.js';
 import { runShell, fileOp, pageOut, pageRead } from './full.js';
@@ -49,10 +50,24 @@ export function recheck(argv) {
     if (argv[0] === 'press' && COMBO_RE.test(a)) continue;
     const eq = a.indexOf('=');
     if (a.startsWith('--') && eq > 2 && OPTS.has(a.slice(0, eq))) {
-      if (a.startsWith('--session=')) { if (!SESSION_RE.test(a)) return 'session 不合法'; session = true; }
+      const optName = a.slice(0, eq);
+      const optVal = a.slice(eq + 1);
+      if (optName === '--session') { if (!SESSION_RE.test(a)) return 'session 不合法'; session = true; }
+      if (optName === '--app' || optName === '--expected-app') {
+        if (!isValidAppName(optVal)) return `应用名不合法：${optVal.slice(0, 40)}`;
+        const why = deniedApp(optVal, 'cloud');
+        if (why) return why;
+      }
       continue;
     }
     return `参数不在白名单里：${a.slice(0, 40)}`;
+  }
+  if (argv[0] === 'launch') {
+    const tail = cut < 0 ? [] : argv.slice(cut + 1);
+    if (tail.length !== 1 || !isValidAppName(tail[0])) return 'launch 应用名不合法';
+    const why = deniedApp(tail[0], 'cloud');
+    if (why) return why;
+    if (isBrowserApp(tail[0])) return `云端不能启动浏览器：${tail[0]}`;
   }
   if (!session && !['list-apps', 'clipboard-set'].includes(argv[0])) return '缺少任务的 session';
   return null;

@@ -1665,7 +1665,7 @@ async function exec(m) {
 
   const data = m.cmd === 'upload'
     ? (p.local ? await uploadLocal(p, updated, tid) : await uploadMedia(p, tid, sid, label))
-    : await deps.run(m.cmd, p, tid, sid, label);
+    : await deps.run(m.cmd, p, tid, sid, label, { allowedHosts: hosts });
 
   // 「本任务内都同意」只记在这个任务上。任务结束时整条记录删掉，不会带到下一个任务。
   // always 是扩展内部的记号，不回给服务器。

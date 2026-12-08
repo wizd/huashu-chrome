@@ -73,10 +73,14 @@ export function newToken() {
   return crypto.randomBytes(32).toString('hex');
 }
 
-// 常数时间比较，避免 token 被计时侧信道试探出来
+// 常数时间比较，避免 token 被计时侧信道试探出来；必须按 UTF-8 字节长度比对，
+// 否则多字节字符会让 timingSafeEqual 抛出 RangeError 打崩桥进程
 export function tokenEquals(a, b) {
-  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
-  return crypto.timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  if (typeof a !== 'string' || typeof b !== 'string') return false;
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
 }
 
 // 审计日志：每条命令一行，出事能查。桥是唯一写入方。

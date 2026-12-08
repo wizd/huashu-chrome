@@ -17,9 +17,18 @@ const err = (code, message) => Object.assign(new Error(message), { code });
 
 // ---------- 应用身份 ----------
 
-// 进程名 / 应用名的规范形式：小写、去掉 .exe / .app。「Weixin.exe」和「weixin」是同一个。
+const APP_NAME_RE = /^[\p{L}\p{N} ._()-]{1,80}$/u;
+
+export function isValidAppName(raw) {
+  const s = String(raw ?? '').trim();
+  return !!s && !/[/\\:]/.test(s) && APP_NAME_RE.test(s);
+}
+
+// 进程名 / 应用名的规范形式：先剥离任何目录前缀再小写、去掉常见可执行后缀。
+// 「Weixin.exe」和「weixin」是同一个，完整路径也无法绕过黑名单。
 export function appKey(raw) {
-  return String(raw ?? '').trim().toLowerCase().replace(/\.(exe|app)$/, '').slice(0, 80);
+  const base = String(raw ?? '').trim().replace(/^.*[/\\]/, '');
+  return base.toLowerCase().replace(/\.(exe|app|bat|cmd|lnk)$/, '').slice(0, 80);
 }
 
 const BROWSERS = new Set([
@@ -56,16 +65,18 @@ export function isFileDialogTree(tree) {
 
 // 两条通道都不碰的：密码管理器（凭据不进上下文）
 const SECRET_APPS = new Set([
-  '1password', 'bitwarden', 'keepass', 'keepassxc', 'lastpass', 'dashlane', 'enpass', 'keychain access',
-  'keeper', 'nordpass', 'roboform', 'proton pass',
+  '1password', '1password 7', '1password 8', 'bitwarden', 'keepass', 'keepassxc', 'lastpass',
+  'dashlane', 'enpass', 'keychain access', 'passwords', 'keeper', 'nordpass', 'roboform', 'proton pass',
 ]);
 
 // 云端还不碰的：能拿到整台机器的东西。本机 agent 本来就有 shell，拦它们没有意义
 const CLOUD_DENIED_APPS = new Set([
-  'powershell', 'pwsh', 'cmd', 'windowsterminal', 'terminal', 'iterm2', 'conhost', 'wt', 'openconsole',
+  'powershell', 'windows powershell', 'powershell_ise', 'pwsh', 'cmd', 'command prompt',
+  'windowsterminal', 'terminal', 'iterm', 'iterm2', 'conhost', 'wt', 'openconsole',
+  'wsl', 'bash', 'sh', 'zsh', 'wscript', 'cscript', 'mshta', 'rundll32', 'python', 'python3', 'node', 'explorer',
   'regedit', 'mmc', 'taskmgr', 'sechealthui', 'systemsettings', 'control', 'system preferences',
-  'system settings', 'mstsc', 'gnome-terminal', 'konsole', 'xterm', 'alacritty', 'wezterm', 'kitty',
-  'cursor', 'code', 'goose', 'claude', 'codex',
+  'system settings', 'mstsc', 'gnome-terminal', 'konsole', 'xterm', 'alacritty', 'wezterm', 'kitty', 'warp', 'ghostty',
+  'cursor', 'code', 'visual studio code', 'windsurf', 'zed', 'goose', 'claude', 'codex',
 ]);
 
 export function deniedApp(app, channel) {
@@ -231,6 +242,7 @@ export function checkDesktop(params, ctx = {}) {
     if (channel === 'cloud' || cmd !== 'list-windows') throw err('DESKTOP_DENIED', `desktop ${cmd} 要给 app 或 window`);
   }
   if (app && !full) {
+    if (!isValidAppName(app)) throw err('DESKTOP_DENIED', `应用名不合法（不能包含路径或特殊字符）：${app}`);
     const why = deniedApp(app, channel);
     if (why) throw err('DESKTOP_DENIED', why);
     const key = appKey(app);
@@ -389,8 +401,9 @@ export function cleanApps(list) {
   const apps = [];
   const bad = [];
   for (const raw of [].concat(list ?? [])) {
+    if (!isValidAppName(raw)) { bad.push(String(raw).slice(0, 40)); continue; }
     const k = appKey(raw);
-    if (!k || !/^[\p{L}\p{N} ._()-]{1,80}$/u.test(k)) { bad.push(String(raw).slice(0, 40)); continue; }
+    if (!k) { bad.push(String(raw).slice(0, 40)); continue; }
     if (isBrowserApp(k) || deniedApp(k, 'cloud')) { bad.push(String(raw).slice(0, 40)); continue; }
     if (!apps.includes(k)) apps.push(k);
   }

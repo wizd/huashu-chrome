@@ -621,15 +621,15 @@
       askEl.querySelector('.body').appendChild(noteEl);
     }
 
-    askEl.querySelector('.ok').addEventListener('click', () => closeAsk('continued', noteEl?.value));
-    askEl.querySelector('.no').addEventListener('click', () => closeAsk('cancelled', noteEl?.value));
+    askEl.querySelector('.ok').addEventListener('click', (e) => { if (e.isTrusted) closeAsk('continued', noteEl?.value); });
+    askEl.querySelector('.no').addEventListener('click', (e) => { if (e.isTrusted) closeAsk('cancelled', noteEl?.value); });
     // 文案写死在扩展里，不接 agent 传来的字。支付确认不给这个按钮。
     if (msg.offerAlways && !msg.danger) {
       const always = document.createElement('button');
       always.className = 'all';
       always.textContent = '本任务内都同意';
       askEl.querySelector('.ok').before(always);
-      always.addEventListener('click', () => closeAsk('continued', noteEl?.value, { always: true }));
+      always.addEventListener('click', (e) => { if (e.isTrusted) closeAsk('continued', noteEl?.value, { always: true }); });
     }
 
     // 挂在 own 之外：会话区重画时不触碰 ask（输入框的焦点经不起挪动）

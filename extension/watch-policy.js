@@ -8,7 +8,7 @@
 //   - 只读用户在扩展里确认过的那个网站和地址，目标变大就得重新确认；
 //   - 出门的只有规则里点名的字段，每个都截短，一次最多 50 条。
 
-import { normalizeSite, hostMatches } from './cloud-policy.js';
+import { normalizeSite, hostMatches, hostOf } from './cloud-policy.js';
 
 export const WATCH_MAX = 20;              // 一个浏览器最多这么多个哨兵
 export const WATCH_EVERY_MIN = 60;        // 秒
@@ -261,17 +261,27 @@ export function checkWatchProbe(params, hosts) {
   if (params?.action !== 'probe') throw err('watch 只支持 action: "probe"（试跑一次规则，什么都不保存）');
   const w = params.watch && typeof params.watch === 'object' ? params.watch : {};
   const target = cleanWatchTarget(w.target);
-  if (!(hosts || []).some((root) => hostMatches(target.site, root) || hostMatches(root, target.site))) {
+  const urlHost = hostOf(target.url);
+  if (!(hosts || []).some((root) => hostMatches(target.site, root) && hostMatches(urlHost, root))) {
     throw err(`只能试跑本任务允许的网站：${target.site}。先用 sites 申请`);
   }
   return { action: 'probe', watch: { target, detect: cleanWatchDetect(w.detect, target.fields) } };
 }
 
-// 新的目标在不在用户确认过的范围里：同一个网站、同一个地址，字段只少不多
-export function targetCovered(confirmed, target) {
+// 新的目标在不在用户确认过的范围里：同一个网站、同一个地址，字段只少不多；
+// 如果传入了 detect，提取规则（mode / 列表定位 / key / 各字段映射）也必须与用户确认时一致，
+// 防止服务端通过递增 rev 静默篡改选择器或抓取路径绕过重新确认。
+export function targetCovered(confirmed, target, detect) {
   if (!confirmed || !target) return false;
-  return confirmed.site === target.site && confirmed.url === target.url
-    && Array.isArray(target.fields) && target.fields.every((f) => (confirmed.fields || []).includes(f));
+  if (confirmed.site !== target.site || confirmed.url !== target.url) return false;
+  if (!Array.isArray(target.fields) || !target.fields.every((f) => (confirmed.fields || []).includes(f))) return false;
+  if (detect !== undefined || confirmed.detect !== undefined) {
+    const cd = confirmed.detect;
+    if (!cd || !detect) return false;
+    if (cd.mode !== detect.mode || cd.items !== detect.items || cd.list !== detect.list || cd.key !== detect.key) return false;
+    if (!target.fields.every((f) => cd.fields?.[f] === detect.fields?.[f])) return false;
+  }
+  return true;
 }
 
 // ---------- 条目 ----------

@@ -256,3 +256,21 @@ test('去噪与退避：detect.omit、零宽/空白归一化、Retry-After 解�
   assert.equal(nextDelayMs({ everySec: 60, failStreak: 1, transient: true, retryAfterMs: 180_000 }), 180_000);
 });
 
+test('安全边界：checkWatchProbe 禁止跨子域提权，targetCovered 必须核对 detect 规则', () => {
+  const w = base();
+  w.target = { site: 'google.com', url: 'https://mail.google.com/mail/u/0/', fields: ['from', 'text'] };
+  // 仅授权了 docs.google.com，不能用父域名 google.com 去 probe mail.google.com
+  assert.throws(() => checkWatchProbe({ action: 'probe', watch: w }, ['docs.google.com']), /sites/);
+
+  const confirmed = {
+    site: w.target.site,
+    url: w.target.url,
+    fields: ['from', 'text'],
+    detect: { mode: 'api', list: 'data.items', key: 'id', fields: { from: 'a', text: 'b' } },
+  };
+  assert.equal(targetCovered(confirmed, w.target, confirmed.detect), true);
+  // 篡改提取路径或 mode 必须重新确认
+  assert.equal(targetCovered(confirmed, w.target, { ...confirmed.detect, fields: { from: 'a', text: 'secretToken' } }), false);
+  assert.equal(targetCovered(confirmed, w.target, { ...confirmed.detect, mode: 'page' }), false);
+});
+

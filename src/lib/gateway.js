@@ -355,7 +355,12 @@ export function createGateway({ log = () => {}, touch = () => {}, token = apiTok
 
       if (parts[1] === 'jobs') {
         if (parts.length === 2 && req.method === 'POST') {
-          const job = submit(await readJson(req));
+          const body = await readJson(req);
+          if (body?.args && Object.prototype.hasOwnProperty.call(body.args, 'images') && body.args.images != null
+            && (!Array.isArray(body.args.images) || body.args.images.length > 0)) {
+            throw httpErr(400, 'BAD_ARGS', 'POST /v1/jobs 不允许传本机路径的 args.images（请改用 OpenAI / Gemini 兼容接口传 data URI 或 base64）');
+          }
+          const job = submit(body);
           return json(res, 202, publicJob(job));
         }
         if (parts.length === 2 && req.method === 'GET') {

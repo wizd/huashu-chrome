@@ -218,3 +218,9 @@ test('生图收 4 张参考图，生视频最多 3 张', async () => {
   r = await call('/chat/completions', { method: 'POST', body: { model: 'omni-1.1-flash-4s-landscape', messages: [{ role: 'user', content: [{ type: 'text', text: 'x' }, img, img, img, img] }] } });
   assert.match(r.json.error.message, /最多 3 张/);
 });
+
+test('POST /v1/jobs 拒绝本机路径形式的 args.images（防任意本地文件读取）', async () => {
+  const r = await call('/jobs', { method: 'POST', body: { capability: 'image-gen', args: { prompt: 'x', images: ['/etc/passwd'] } } });
+  assert.equal(r.status, 400);
+  assert.equal(r.json.error.code, 'BAD_ARGS');
+});

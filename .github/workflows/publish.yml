@@ -78,6 +78,10 @@ jobs:
             echo "::error::发布必须基于与 package.json.version 一致的 v* tag 触发（当前 ref=${GITHUB_REF_NAME}, ref_type=${GITHUB_REF_TYPE}）。请显式推送 tag ${EXPECTED_TAG}，或在 workflow_dispatch 时选择 tag ${EXPECTED_TAG}。"
             exit 1
           fi
+          if ! [[ "${PKG_VER}" =~ ^[0-9]+(\.[0-9]+){1,3}$ ]]; then
+            echo "::error::package.json version (${PKG_VER}) 不是合法的纯数字版本号（如 3.9.1），已中止发布。"
+            exit 1
+          fi
           if [ "${GITHUB_REF_NAME}" != "${EXPECTED_TAG}" ]; then
             echo "::error::Tag (${GITHUB_REF_NAME}) 与 package.json version (${PKG_VER}，期望 ${EXPECTED_TAG}) 不一致，已中止发布。"
             exit 1
@@ -99,10 +103,13 @@ jobs:
 
       - name: Pack Chrome Web Store ZIP
         shell: bash
+        env:
+          STORE_ZIP_NAME: ${{ steps.version.outputs.store_zip_name }}
+          EXPECTED_VERSION: ${{ steps.version.outputs.version }}
         run: |
           set -euo pipefail
           npm run pack:ext
-          node scripts/cws-upload.mjs --verify-zip "dist/${{ steps.version.outputs.store_zip_name }}" --expected-version "${{ steps.version.outputs.version }}"
+          node scripts/cws-upload.mjs --verify-zip "dist/${STORE_ZIP_NAME}" --expected-version "${EXPECTED_VERSION}"
 
       - name: Upload Chrome Web Store ZIP artifact
         uses: actions/upload-artifact@v4
@@ -168,6 +175,7 @@ jobs:
           CWS_SERVICE_ACCOUNT: ${{ vars.CWS_SERVICE_ACCOUNT }}
           CWS_AUTO_PUBLISH: ${{ vars.CWS_AUTO_PUBLISH }}
           CWS_CANCEL_PENDING_REVIEW: ${{ vars.CWS_CANCEL_PENDING_REVIEW }}
+          ARTIFACT_NAME: ${{ needs.publish.outputs.artifact_name }}
         run: |
           set -euo pipefail
           missing=()
@@ -175,7 +183,7 @@ jobs:
           [ -n "${CWS_WIF_PROVIDER}" ] || missing+=("CWS_WIF_PROVIDER")
           [ -n "${CWS_SERVICE_ACCOUNT}" ] || missing+=("CWS_SERVICE_ACCOUNT")
           if [ ${#missing[@]} -gt 0 ]; then
-            echo "::error::缺少 Chrome Web Store 自动上传配置变量：${missing[*]}。商店 ZIP 已保存为 Actions artifact（${{ needs.publish.outputs.artifact_name }}），可先下载手动上传。"
+            echo "::error::缺少 Chrome Web Store 自动上传配置变量：${missing[*]}。商店 ZIP 已保存为 Actions artifact（${ARTIFACT_NAME}），可先下载手动上传。"
             exit 1
           fi
 
@@ -232,11 +240,13 @@ jobs:
           CWS_ITEM_ID: ${{ vars.CWS_ITEM_ID || 'migojdmaegllchbambngejkclndannnf' }}
           CWS_PUBLISH_TYPE: ${{ steps.cws-config.outputs.publish_type }}
           CWS_CANCEL_PENDING_REVIEW: ${{ steps.cws-config.outputs.cancel_pending_review }}
+          STORE_ZIP_NAME: ${{ needs.publish.outputs.store_zip_name }}
+          EXPECTED_VERSION: ${{ needs.publish.outputs.version }}
         run: |
           set -euo pipefail
           args=(
-            --zip "dist/${{ needs.publish.outputs.store_zip_name }}"
-            --expected-version "${{ needs.publish.outputs.version }}"
+            --zip "dist/${STORE_ZIP_NAME}"
+            --expected-version "${EXPECTED_VERSION}"
           )
           if [ -n "${CWS_PUBLISH_TYPE}" ]; then
             args+=(--publish-type "${CWS_PUBLISH_TYPE}")

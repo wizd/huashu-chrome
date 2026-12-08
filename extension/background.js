@@ -16,6 +16,7 @@ import { CRED_URL, redactCreds } from './redact.js';
 import { identityOf, stripMarkPrefix } from './identity.js';
 import { validateScript, condText, repeatMax, EXEC_BUDGET, collectRefs, toRecipe } from './script.js';
 import { initCloud, ensureCloud, tickWatches, onWatchTabRemoved, onWatchTabUpdated } from './cloud.js';
+import { urlAllowed } from './cloud-policy.js';
 import { initAsk } from './ask.js';
 import { loadDef, loadHostAllowed, checkLoadParams, checkCallParams, netHookMatches, needs, hostsText, takeBinary } from './load.js';
 
@@ -662,14 +663,23 @@ async function setCloudLive(sids) {
 
 // 云端通道（cloud.js）执行一条已经过它审核的命令。和 onMessage 走同一套
 // 户口簿、标记、驾驶舱，只是不走槽继承：tabId 总是由 cloud.js 显式给出。
-async function runCloud(cmd, params, tabId, sid, label) {
+async function runCloud(cmd, params, tabId, sid, label, opts = {}) {
   await noteSession(sid, label, null);
-  const ctx = { sid, live: await liveList(), adopted: false };
+  const ctx = { sid, live: await liveList(), adopted: false, allowedHosts: opts.allowedHosts || null };
   if (tabId && cmd !== 'tabs') await registerTab(sid, tabId);
   const data = await HANDLERS[cmd](params, tabId, ctx);
   const marked = tabId || data?.tabId;
   if (marked) void syncMark(marked, { sid, act: actText(cmd, params) });
   return data;
+}
+
+async function assertTabAllowed(tabId, hosts) {
+  if (!hosts) return;
+  const t = await chrome.tabs.get(tabId).catch(() => null);
+  if (!t) return;
+  const urls = [t.url || '', t.pendingUrl || ''].filter(Boolean);
+  const bad = urls.find((u) => !urlAllowed(u, hosts));
+  if (bad) throw err('SITE_NOT_ALLOWED', `页面跳出了本任务允许的网站（${bad}）`);
 }
 
 const liveList = async () => (await chrome.storage.session.get(LIVE_SIDS))[LIVE_SIDS] || [];
@@ -1259,11 +1269,13 @@ async function ensureLoadNetHook(tabId) {
 }
 
 // 顶层框架的快照 + 各子框架的快照，拼成一份。子框架的 ref 打上 @fN。
-async function snapshotAll(tabId, p = {}) {
+// 云端任务带 allowedHosts 时，只拍白名单内的子框架，防止跨源 iframe 绕过站点隔离。
+async function snapshotAll(tabId, p = {}, allowedHosts = null) {
   const top = await toContent(tabId, { __hc: 'snapshot', ...p });
   const snaps = { 0: top.snapshotId };
 
-  const frames = (await listFrames(tabId)).filter((f) => f.frameId !== 0);
+  const frames = (await listFrames(tabId))
+    .filter((f) => f.frameId !== 0 && (!allowedHosts || urlAllowed(f.url || '', allowedHosts)));
   const parts = [];
   // 并行拍。串行的时候每个框架都要付一次完整往返，而带广告的页面动辄七八个——
   // 一次快照就变成八次的时间，全花在等，没有一次是必须排在另一次后面的。
@@ -1290,9 +1302,15 @@ async function snapshotAll(tabId, p = {}) {
 }
 
 // 拆框架号、还原 ref、换上那个框架自己的 snapshotId。
-async function prepare(tabId, p) {
+async function prepare(tabId, p, allowedHosts = null) {
   const { frameId, params } = routeOf(p);
   if (frameId !== 0) {
+    if (allowedHosts) {
+      const f = (await listFrames(tabId)).find((x) => x.frameId === frameId);
+      if (!f || !urlAllowed(f.url || '', allowedHosts)) {
+        throw err('SITE_NOT_ALLOWED', `不能操作白名单之外的跨源 iframe（f${frameId}）`);
+      }
+    }
     const known = (await getFrameSnaps(tabId))?.[frameId];
     if (!known) throw err('STALE_SNAPSHOT', `没有框架 f${frameId} 的快照，重新 snapshot 一次`);
     params.snapshotId = known;   // agent 只认顶层那个 id，框架内部的 id 由这里补
@@ -1301,8 +1319,8 @@ async function prepare(tabId, p) {
 }
 
 // 带 ref 的命令统一从这里走。
-async function toFrame(tabId, cmd, p) {
-  const { frameId, params } = await prepare(tabId, p);
+async function toFrame(tabId, cmd, p, allowedHosts = null) {
+  const { frameId, params } = await prepare(tabId, p, allowedHosts);
   const data = await toContent(tabId, { __hc: cmd, ...params }, frameId);
   // 回执里把框架后缀补回去，否则 agent 传的是 e1@f602、收到的却是「已点击 [e1]」，
   // 看着像操作到了顶层框架的另一个元素上
@@ -1766,7 +1784,7 @@ const writesText = (ws) => ws.slice(0, 4).map((w) => `${w.m} ${w.u} → ${w.s ==
   + (ws.length > 4 ? `；…共 ${ws.length} 个` : '');
 
 async function performCore(id, cmd, p, { blockSensitive = false } = {}, ctx) {
-  const { frameId, params } = await prepare(id, p);
+  const { frameId, params } = await prepare(id, p, ctx?.allowedHosts);
   const before = (await chrome.tabs.get(id)).url;
   const startedAt = Date.now();
 
@@ -1774,14 +1792,20 @@ async function performCore(id, cmd, p, { blockSensitive = false } = {}, ctx) {
   // 顺带把效果基线采回来。没有 ref 的操作（fill、无 ref 的 key）只采基线。
   const hasTarget = !!(params.ref || params.selector || params.find);
 
-  // 坐标点击 / 拖拽：canvas、地图、游戏这类站快照里什么都没有，agent 只能靠截图看，
-  // 而看到了也没有任何一条路能点到那个位置（审计里 287 次截图集中在这类站）。
-  // 走真实事件，不做元素定位，效果证据只有全局那几样；支付闸门在这里管不着——
-  // 坐标点不到「按钮文案」，这条路的安全边界是它本来就要求显式给坐标。
+  // 坐标点击 / 拖拽：canvas、地图、游戏这类站快照里什么都没有，agent 只能靠截图看。
+  // 但如果坐标落在一个可见 DOM 按钮上，同样必须先过敏感动作与支付闸门，不能借坐标绕过。
   if (cmd === 'click' && !hasTarget && Number.isFinite(params.x) && Number.isFinite(params.y)) {
-    const base = await toContent(id, { __hc: 'locate', baselineOnly: true }, frameId).catch(() => null);
-    const wmark = await armWrites(id);
     const x = Number(params.x), y = Number(params.y);
+    const base = await toContent(id, { __hc: 'locate', baselineOnly: true, x, y }, frameId).catch(() => null);
+    if (!params.dragTo) {
+      if (blockSensitive && base?.sensitive) return { blocked: true, why: 'sensitive' };
+      if (base?.pay && !await confirmPay(id, base.pay)) {
+        throw err('PAY_DECLINED',
+          `用户没有确认这笔支付（${base.pay.label}${base.pay.amount ? ` · ${base.pay.amount}` : ''}）。`
+          + '这是明确的「别做」——不要重试，也不要换个方式绕过去。');
+      }
+    }
+    const wmark = await armWrites(id);
     let note;
     if (params.dragTo && Number.isFinite(params.dragTo.x) && Number.isFinite(params.dragTo.y)) {
       await cdp.drag(id, x, y, Number(params.dragTo.x), Number(params.dragTo.y));
@@ -1996,7 +2020,7 @@ async function perform(id, cmd, p, ctx) {
   const drift = await driftNote(id, ctx?.sid);
   const r = await performCore(id, cmd, p, {}, ctx);
   // 跟到新标签页了就拍新的那个——拍老的等于把 agent 留在它已经离开的页面上
-  const snap = await snapshotAll(r.followed ? r.followed.to : id);
+  const snap = await snapshotAll(r.followed ? r.followed.to : id, {}, ctx?.allowedHosts);
   const head = [drift, effectLines(r)].filter(Boolean).join('\n');
   return { ...snap, text: `${head}\n\n${snap.text}`, navigated: r.navigated || !!r.followed };
 }
@@ -2142,14 +2166,14 @@ const HANDLERS = {
     // agent 拿到一份「什么都还没有」的快照只能再拍一次当轮询用
     //（审计里同一 tab 连拍两次 588 回）。150ms 的静默窗口换掉那一整个回合。
     await domQuiet(id, { quiet: 150, cap: 800, deadline: Date.now() + 1500 }).catch(() => {});
-    let snap = await guardCreds(id, await snapshotAll(id, p));
+    let snap = await guardCreds(id, await snapshotAll(id, p, ctx?.allowedHosts));
     // 后台页几乎是空的：多半是没出帧、停在骨架屏，不是真没内容。推一帧再拍一次，
     // 省掉 agent「以为没登录 / 以为加载失败」之后的那几轮试探
     if (sparse(snap.text) && !(await chrome.tabs.get(id).catch(() => ({ active: true }))).active && await cdp.isEnabled()) {
       try {
         await cdp.forceFrame(id);
         await domQuiet(id, { quiet: 300, cap: 1500, deadline: Date.now() + 2500 });
-        const again = await guardCreds(id, await snapshotAll(id, p));
+        const again = await guardCreds(id, await snapshotAll(id, p, ctx?.allowedHosts));
         // 重拍过，页面上生效的就是这一份。不管内容多不多都得返回它：还给 agent 第一份的话，
         // 它手里的 snapshotId 已经作废，下一次点击必报 STALE_SNAPSHOT，而页面其实没变
         snap = sparse(again.text) ? again : { ...again, text: '（这一页在后台没渲染完，已自动推了一帧再拍）\n' + again.text };
@@ -2166,7 +2190,8 @@ const HANDLERS = {
     // expectNav：上面那句 tabs.update / history 刚发出去，导航还没提交
     await waitForReady(id, { expectNav: true });
     await markNavigated(id, ctx?.sid);
-    return snapshotAll(id);
+    if (ctx?.allowedHosts) await assertTabAllowed(id, ctx.allowedHosts);
+    return snapshotAll(id, {}, ctx?.allowedHosts);
   },
 
   // 批处理：把「执行 → 观察 → 决定」的循环从模型层下沉到扩展层。
@@ -2226,6 +2251,7 @@ const HANDLERS = {
         return;
       }
       try {
+        if (ctx?.allowedHosts) await assertTabAllowed(id, ctx.allowedHosts);
         if (cmd === 'wait') {
           const r = await toContent(id, { __hc: 'wait', ...rest });
           out.push(`✅ ${label}　${r?.text || ''}`);
@@ -2266,10 +2292,12 @@ const HANDLERS = {
         // 新页面上——不换的话，剩下的步骤会全部落在一个已经被丢在身后的页面里
         if (r.followed) {
           id = r.followed.to;
+          if (ctx?.allowedHosts) await assertTabAllowed(id, ctx.allowedHosts);
           structureChanged = true;
           out.push(`✅ ${label}　↪️ 开了新标签页 [${r.followed.to}]，后面几步已改在新页面上执行`);
           return;
         }
+        if (ctx?.allowedHosts) await assertTabAllowed(id, ctx.allowedHosts);
         if (r.ev.expectUnmet) {
           stopped = { label, why: `期望未满足：${r.ev.expectUnmet}。页面没变成这一步预期的样子，后面的步骤不该跑。` };
           return;
@@ -2298,6 +2326,7 @@ const HANDLERS = {
           structureChanged = true;
         }
       } catch (e) {
+        if (e?.code === 'SITE_NOT_ALLOWED') throw e;
         stopped = { label, why: `[${e.code || 'INTERNAL'}] ${e.message}` };
       }
     };
@@ -2354,7 +2383,8 @@ const HANDLERS = {
       else if (stopped.i === undefined) stopped.i = i;
     }
 
-    const snap = await snapshotAll(id);
+    if (ctx?.allowedHosts) await assertTabAllowed(id, ctx.allowedHosts);
+    const snap = await snapshotAll(id, {}, ctx?.allowedHosts);
     const total = steps.length;
     const head = [
       drift,
@@ -2429,7 +2459,7 @@ const HANDLERS = {
     });
   },
 
-  async upload(p, tabId) {
+  async upload(p, tabId, ctx) {
     const id = await resolveTab(tabId);
 
     // 有本机路径就先走 CDP：DOM.setFileInputFiles 传的是路径，浏览器自己读盘。
@@ -2449,7 +2479,7 @@ const HANDLERS = {
     // 报错会直接说清楚 base64 长什么样，不用再像这次一样从头盲猜。
     if (p.path && !p.dropSelector && !p.base64) {
       try {
-        const t = (await toFrame(id, 'uploadTarget', p)).data;
+        const t = (await toFrame(id, 'uploadTarget', p, ctx?.allowedHosts)).data;
         if (t?.selector) {
           await cdp.setFileInput(id, t.selector, [p.path]);
           const kb = Math.round((p.bytes || 0) / 1024);
@@ -2461,22 +2491,22 @@ const HANDLERS = {
       }
       if (!p.base64) return { needBytes: true, reason: '页面上没有 file input，要走拖放' };
     }
-    return (await toFrame(id, 'upload', p)).data;
+    return (await toFrame(id, 'upload', p, ctx?.allowedHosts)).data;
   },
 
   // 滚完顺手拍一份：视口一动，快照收的元素集合就变了，agent 下一步几乎必然
   // 要重拍——省它一个回合
-  async scroll(p, tabId) {
+  async scroll(p, tabId, ctx) {
     const id = await resolveTab(tabId);
     const r = await toContent(id, { __hc: 'scroll', ...p });
-    const snap = await snapshotAll(id).catch(() => null);
+    const snap = await snapshotAll(id, {}, ctx?.allowedHosts).catch(() => null);
     return snap ? { ...snap, text: `${r?.text || ''}\n\n${snap.text}` } : r;
   },
 
   // 读一个元素的状态/文本，或按文本找元素。给 act 的 read 步用；也可单独调
-  async read(p, tabId) {
+  async read(p, tabId, ctx) {
     const id = await resolveTab(tabId);
-    return (await toFrame(id, 'read', p)).data;
+    return (await toFrame(id, 'read', p, ctx?.allowedHosts)).data;
   },
 
   // 看这个页面调了哪些接口、返回了什么。抓数据的首选入口。
@@ -2685,6 +2715,7 @@ const HANDLERS = {
     const src = String(p.expr ?? p.code ?? '').trim();
     if (!src) throw err('BAD_PARAMS', 'eval 需要 expr：一段 JS 表达式或语句');
     let result;
+    let cdpText = null;
     try {
       ([{ result } = {}] = await chrome.scripting.executeScript({
         target: { tabId: id },
@@ -2718,6 +2749,23 @@ const HANDLERS = {
         },
         args: [src, p.maxLength || 20000],
       }));
+      // CSP / Trusted Types 降级走 cdp.evaluate 时必须留在 try 块内，确保 payGuard 全程开启
+      if (result && !result.ok) {
+        const csp = /Content Security Policy|unsafe-eval|Trusted Type/i.test(result.message);
+        if (csp) {
+          try {
+            const maxLength = p.maxLength || 20000;
+            cdpText = await cdp.evaluate(id, src, { maxLength });
+          } catch (e) {
+            if (e.pageError) throw err('INTERNAL', e.message);
+            throw err(e.code === 'NEEDS_L2' || e.code === 'L2_BUSY' ? e.code : 'INTERNAL',
+              e.code === 'NEEDS_L2'
+                ? `这个页面的 CSP 禁止 eval。${e.message}`
+                : `页面的 CSP 禁止 eval，真实求值通道也没能用上：${e.message}\n`
+                  + `改用 query（按 selector 提取）或 network（读接口），它们不受 CSP 限制。`);
+          }
+        }
+      }
     } finally {
       if (guarded) {
         const r = await toContent(id, { __hc: 'payGuard', on: false }).catch(() => null);
@@ -2730,29 +2778,12 @@ const HANDLERS = {
       }
     }
 
+    if (cdpText !== null) {
+      const maxLength = p.maxLength || 20000;
+      return { untrusted: true, text: cdpText, ...(cdpText.endsWith('\n…（已截断）') ? { truncated: true, maxLength } : {}) };
+    }
     if (!result) throw err('NOT_INTERACTABLE', '无法在此页面注入脚本');
     if (!result.ok) {
-      // YouTube 这类开了 Trusted Types（require-trusted-types-for 'script'）的站报的是 Trusted Type
-      const csp = /Content Security Policy|unsafe-eval|Trusted Type/i.test(result.message);
-      // CSP 拦下时升级 L2：调试器的求值通道不受页面 CSP 管。
-      // 顺序是「先页面世界、拦了再升级」而不是直接上 L2——小站和本地页面
-      // 走页面世界就够，没必要为它们挂一下黄条。
-      if (csp) {
-        try {
-          const maxLength = p.maxLength || 20000;
-          const text = await cdp.evaluate(id, src, { maxLength });
-          return { untrusted: true, text, ...(text.endsWith('\n…（已截断）') ? { truncated: true, maxLength } : {}) };
-        } catch (e) {
-          // 调试器通道跑通了，是代码自己出错（选择器写错、元素不在……）：照原话报，
-          // 不提 CSP——以前这里一律说「真实求值通道也没能用上」，agent 就去换工具绕路
-          if (e.pageError) throw err('INTERNAL', e.message);
-          throw err(e.code === 'NEEDS_L2' || e.code === 'L2_BUSY' ? e.code : 'INTERNAL',
-            e.code === 'NEEDS_L2'
-              ? `这个页面的 CSP 禁止 eval。${e.message}`
-              : `页面的 CSP 禁止 eval，真实求值通道也没能用上：${e.message}\n`
-                + `改用 query（按 selector 提取）或 network（读接口），它们不受 CSP 限制。`);
-        }
-      }
       throw err('INTERNAL', `表达式执行失败：${result.message}`);
     }
     // 审计里读整页文本的 eval 有 1299 次，其中 385 次是同一句。read_text 给的是同样的东西，
@@ -2948,7 +2979,7 @@ const HANDLERS = {
     await toContent(id, { __hc: 'unmarkTargets' }).catch(() => {});
 
     const waited = Math.round((Date.now() - started) / 1000);
-    const snap = await snapshotAll(id).catch(() => ({ text: '' }));
+    const snap = await snapshotAll(id, {}, ctx?.allowedHosts).catch(() => ({ text: '' }));
     const head = {
       continued: `✅ 用户说完成了（等了 ${waited}s）`,
       completed: `✅ 自动判定完成（等了 ${waited}s，命中了你给的 until 条件）`,

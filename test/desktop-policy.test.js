@@ -231,12 +231,21 @@ test('宿主清单同时放行开发者模式版和商店版：商店包没有 k
   assert.throws(() => allowedOrigins(id, ['not-valid-id']), /无效的扩展 ID/);
 });
 
-test('云端命令表：desktop / apps 可用，apps 申请过滤掉浏览器和终端', () => {
+test('云端命令表：desktop / apps 可用，apps 申请过滤掉浏览器和终端，且全路径绕不过黑名单', () => {
   for (const cmd of ['desktop', 'apps', 'devices']) assert.ok(CLOUD_CMDS.has(cmd), cmd);
-  const p = checkCommand('apps', { add: ['Weixin.exe', 'powershell', 'msedge'], reason: '  回 消息 ' }, { hosts: [], origin: 'https://maker.vcorp.ai' });
+  const p = checkCommand('apps', { add: ['Weixin.exe', 'powershell', 'msedge', 'C:\\Windows\\System32\\cmd.exe', '/usr/bin/bash'], reason: '  回 消息 ' }, { hosts: [], origin: 'https://maker.vcorp.ai' });
   assert.deepEqual(p.add, ['weixin']);
-  assert.deepEqual(p.bad, ['powershell', 'msedge']);
+  assert.deepEqual(p.bad, ['powershell', 'msedge', 'C:\\Windows\\System32\\cmd.exe', '/usr/bin/bash']);
   assert.equal(p.reason, '回 消息');
+
+  // deskAuto 开启时也不能借完整路径绕过黑名单启动终端/解释器/密码管理器
+  for (const badApp of ['C:\\Windows\\System32\\cmd.exe', '/System/Applications/Utilities/Terminal.app', 'Visual Studio Code', 'Passwords', 'python3']) {
+    denied(() => checkDesktop({ cmd: 'launch', app: badApp }, ctx({ channel: 'cloud', autoApps: true, session: 'cloud-j1' })), 'DESKTOP_DENIED');
+  }
+  assert.ok(recheck(['launch', '--session=cloud-j1', '--', 'C:\\Windows\\System32\\cmd.exe']));
+  assert.ok(recheck(['launch', '--session=cloud-j1', '--', 'powershell']));
+  assert.ok(recheck(['launch', '--session=cloud-j1', '--', 'Google Chrome']));
+  assert.ok(recheck(['snapshot', '--app=C:\\Windows\\System32\\cmd.exe', '--session=cloud-j1']));
 });
 
 // ---------- 设备 ----------

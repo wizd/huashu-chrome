@@ -283,11 +283,15 @@ test('本地文件夹：命令只留安全字段，上传地址必须指回配�
   assert.equal(list.glob, '**/*.md');
   assert.equal(list.tabId, undefined);
   denied(() => checkCommand('fs_list', { folder: '知识库', path: '../x' }, ctx));
+  denied(() => checkCommand('fs_list', { folder: '知识库', path: '.vcorp-chrome' }, ctx));
+  denied(() => checkCommand('fs_list', { folder: '知识库', path: 'sub/.git' }, ctx));
   denied(() => checkCommand('fs_list', { folder: 'a/b' }, ctx));
   denied(() => checkCommand('fs_list', { folder: '知识库', glob: '../**' }, ctx));
 
   const read = checkCommand('fs_read', { folder: '知识库', path: 'a/b.pdf', upload: { url: PULL }, path2: 'C:/secret' }, ctx);
   assert.deepEqual(read, { folder: '知识库', path: 'a/b.pdf', upload: { url: PULL } });
+  denied(() => checkCommand('fs_read', { folder: '知识库', path: '.vcorp-chrome/bridge.json', upload: { url: PULL } }, ctx));
+  denied(() => checkCommand('fs_read', { folder: '知识库', path: '.vscode/settings.json', upload: { url: PULL } }, ctx));
   denied(() => checkCommand('fs_read', { folder: '知识库', path: '.ssh/id_rsa', upload: { url: PULL } }, ctx));
   denied(() => checkCommand('fs_read', { folder: '知识库', path: 'id_rsa', upload: { url: PULL } }, ctx));
   denied(() => checkCommand('fs_read', { folder: '知识库', path: 'a.exe', upload: { url: PULL } }, ctx));

@@ -98,10 +98,15 @@ test('显式放行的 extraExtIds（--allow-ext / VCORP_CHROME_ALLOW_EXT）可�
   }
 });
 
-test('agent 用错 token 连不上', async () => {
+test('agent 用错 token 连不上（含多字节 UTF-8 同长度 token 不崩溃）', async () => {
   const ws = open();
   ws.on('open', () => ws.send(JSON.stringify({ type: 'hello', role: 'agent', token: 'wrong', v: 1 })));
   await assert.rejects(firstMessage(ws), (e) => /closed 4001/.test(e.message));
+
+  // 64 个字符但 UTF-8 字节长度 > 64：以前会让 timingSafeEqual 抛 RangeError 打崩桥
+  const utf8 = open();
+  utf8.on('open', () => utf8.send(JSON.stringify({ type: 'hello', role: 'agent', token: '中' + 'a'.repeat(63), v: 1 })));
+  await assert.rejects(firstMessage(utf8), (e) => /closed 4001/.test(e.message));
 });
 
 test('扩展冒充 agent（有 Origin 却报 role:agent）被拒', async () => {

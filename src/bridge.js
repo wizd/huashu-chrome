@@ -189,11 +189,16 @@ export function startBridge({ port = DEFAULT_PORT, token = newToken(), writeInfo
       lastActivity = Date.now();
       ws.lastRx = lastActivity;
 
-      if (!ws.helloed) {
-        clearTimeout(helloTimer);
-        return handleHello(ws, msg);
+      try {
+        if (!ws.helloed) {
+          clearTimeout(helloTimer);
+          return handleHello(ws, msg);
+        }
+        route(ws, msg);
+      } catch (e) {
+        log(`处理消息异常：${e?.message || e}`);
+        send(ws, { type: 'res', id: msg?.id, ok: false, error: { code: 'INTERNAL', message: '桥处理消息异常' } });
       }
-      route(ws, msg);
     });
 
     ws.on('close', () => {

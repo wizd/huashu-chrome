@@ -29,7 +29,12 @@ switch (cmd) {
 
   case 'bridge': {
     const { startBridge } = await import('./bridge.js');
-    startBridge({ port: Number(flag('--port', DEFAULT_PORT)), foreground: has('--foreground') });
+    const extraExtIds = [];
+    for (let i = 1; i < argv.length; i++) {
+      if (argv[i] === '--allow-ext' && argv[i + 1]) extraExtIds.push(argv[++i]);
+      else if (argv[i].startsWith('--allow-ext=')) extraExtIds.push(argv[i].slice('--allow-ext='.length));
+    }
+    startBridge({ port: Number(flag('--port', DEFAULT_PORT)), foreground: has('--foreground'), extraExtIds });
     break;
   }
 

@@ -6,11 +6,13 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
-import { startBridge } from '../src/bridge.js';
+import { startBridge, trustedExtensionIds } from '../src/bridge.js';
 import { VERSION } from '../src/lib/version.js';
 
 const PORT = 8993;
 const URL = `ws://127.0.0.1:${PORT}`;
+const [TRUSTED_ID] = [...trustedExtensionIds()];
+const TRUSTED_ORIGIN = `chrome-extension://${TRUSTED_ID}`;
 let bridge;
 
 before(async () => {
@@ -21,7 +23,7 @@ before(async () => {
 after(() => bridge.close());
 
 async function ext(instanceId, { answerPing }) {
-  const ws = new WebSocket(URL, { origin: 'chrome-extension://testid' });
+  const ws = new WebSocket(URL, { origin: TRUSTED_ORIGIN });
   await new Promise((r) => ws.on('open', r));
   const pings = [];
   ws.on('message', (d) => {

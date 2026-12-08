@@ -9,12 +9,14 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
-import { startBridge } from '../src/bridge.js';
+import { startBridge, trustedExtensionIds } from '../src/bridge.js';
 import { VERSION } from '../src/lib/version.js';
 
 const PORT = 8988;
 const TOKEN = 'b'.repeat(64);
 const URL = `ws://127.0.0.1:${PORT}`;
+const [TRUSTED_ID] = [...trustedExtensionIds()];
+const TRUSTED_ORIGIN = `chrome-extension://${TRUSTED_ID}`;
 let bridge;
 
 before(async () => {
@@ -40,7 +42,7 @@ function nextOf(ws, type, ms = 3000) {
 
 // 伪装一个 Chrome 实例
 async function ext({ instanceId, headless = false, chrome = '152.0.0.0' }) {
-  const ws = new WebSocket(URL, { origin: 'chrome-extension://testid' });
+  const ws = new WebSocket(URL, { origin: TRUSTED_ORIGIN });
   await new Promise((r) => ws.on('open', r));
   // 收集器必须在握手**之前**挂上：桥补发排队命令是紧接着 welcome 发的，
   // 等 await welcome 之后再挂就漏掉了（真扩展的 onmessage 也是一直挂着的）
@@ -183,7 +185,7 @@ test('拔插重连 —— 全断期间的命令排队，实例回来就补发', 
 });
 
 test('老扩展不报 instanceId —— 退回按扩展 id 认，不跟新扩展混着算', async () => {
-  const ws1 = new WebSocket(URL, { origin: 'chrome-extension://oldid' });
+  const ws1 = new WebSocket(URL, { origin: TRUSTED_ORIGIN });
   await new Promise((r) => ws1.on('open', r));
   const w1 = nextOf(ws1, 'welcome');
   ws1.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'oldid', version: VERSION, v: 1 }));
@@ -191,7 +193,7 @@ test('老扩展不报 instanceId —— 退回按扩展 id 认，不跟新扩展
   const closed1 = new Promise((r) => ws1.on('close', (c) => r(c)));
 
   // 同一个 extId 的老扩展再连 —— 行为和单槽时代一样：替换
-  const ws2 = new WebSocket(URL, { origin: 'chrome-extension://oldid' });
+  const ws2 = new WebSocket(URL, { origin: TRUSTED_ORIGIN });
   await new Promise((r) => ws2.on('open', r));
   const w2 = nextOf(ws2, 'welcome');
   ws2.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'oldid', version: VERSION, v: 1 }));
@@ -237,7 +239,7 @@ test('扩展一连上就收到在线名单 —— 上一个桥留下的死会话
   // 11-2 现场：桥换过一次，扩展手里还是旧桥最后推的名单，侧栏把早已不在的
   // Claude Code、Cursor 一直算作在线。新桥不推，就只能等下一条命令来冲。
   const a = await agent('sess-live');
-  const ws = new WebSocket(URL, { origin: 'chrome-extension://testid' });
+  const ws = new WebSocket(URL, { origin: TRUSTED_ORIGIN });
   await new Promise((r) => ws.on('open', r));
   const ev = nextOf(ws, 'event');
   ws.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'testid', version: VERSION, instanceId: 'inst-sessions', v: 1 }));

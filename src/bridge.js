@@ -5,7 +5,7 @@
 //   它不解析页面、不认识 ref、不知道 snapshot 是什么——那些全在扩展侧。
 //
 // 安全边界就在 verifyClient：浏览器发起 WS 时强制带 Origin 且不可伪造，
-// 网页的 Origin 是自己的域名，扩展的是 chrome-extension://<id>。只放后者进来。
+// 网页的 Origin 是自己的域名，扩展的是 chrome-extension://<id>。只放白名单内的扩展 ID 进来。
 //
 // 例外（2026-11-14）：同一个端口上挂了 HTTP 网关（src/lib/gateway.js），把站点函数
 // 开放成本机 API。网关不碰上面的路由逻辑——它自己以一个普通 agent 的身份连回本桥，
@@ -15,6 +15,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import { createGateway } from './lib/gateway.js';
 import { DEFAULT_PORT, writeBridgeInfo, newToken, tokenEquals, audit, ensureHome, ALLOWLIST_FILE, LOCK_FILE, machineId } from './lib/paths.js';
+import { allowedOrigins } from './lib/native-install.js';
 import { VERSION } from './lib/version.js';
 // 纯字符串判定、不碰 chrome API，所以桥这边直接复用，不再抄一份
 import { scrubProse } from '../extension/redact.js';
@@ -50,11 +51,31 @@ function releaseStartLock() {
   try { fs.unlinkSync(LOCK_FILE); } catch { /* 没有就算了 */ }
 }
 
+const EXT_ORIGIN_RE = /^chrome-extension:\/\/([a-p]{32})$/;
+
+export function parseExtensionOrigin(origin) {
+  if (typeof origin !== 'string') return null;
+  const m = EXT_ORIGIN_RE.exec(origin);
+  return m ? m[1] : null;
+}
+
+// 允许连桥的扩展 ID 白名单：
+//   1. 本仓 extension/manifest.json 的 key 派生的开发版 ID
+//   2. Chrome 商店版 ID（STORE_EXTENSION_ID）
+//   3. 显式放行的扩展 ID（--allow-ext / VCORP_CHROME_ALLOW_EXT，供同源 OEM 或自打包使用）
+export function trustedExtensionIds(extra = [], env = process.env) {
+  const envExtra = String(env?.VCORP_CHROME_ALLOW_EXT || '').split(',').map((s) => s.trim()).filter(Boolean);
+  const allExtra = [...(Array.isArray(extra) ? extra : [extra]), ...envExtra];
+  return new Set(allowedOrigins(undefined, allExtra).map((o) => o.slice('chrome-extension://'.length, -1)));
+}
+
 // writeInfo=false 供测试用：不写 bridge.json，否则测试桥的 token 会盖掉
 // 真在跑的那个桥，用户所有 agent 会话当场断连。
 export function startBridge({ port = DEFAULT_PORT, token = newToken(), writeInfo = true, orphanGraceMs = ORPHAN_GRACE_MS,
-  silenceMs = EXT_SILENCE_MS, probeMs = EXT_PROBE_MS, tickMs = 20000, gateway = writeInfo } = {}) {
+  silenceMs = EXT_SILENCE_MS, probeMs = EXT_PROBE_MS, tickMs = 20000, gateway = writeInfo,
+  extraExtIds = [], allowedExtIds = trustedExtensionIds(extraExtIds) } = {}) {
   ensureHome();
+  const allowedExts = allowedExtIds instanceof Set ? allowedExtIds : new Set(allowedExtIds);
 
   const agents = new Set();      // role=agent 的连接
   // role=extension 的连接。**按实例并存**，不是单槽。
@@ -139,15 +160,17 @@ export function startBridge({ port = DEFAULT_PORT, token = newToken(), writeInfo
     verifyClient: (info, done) => {
       const origin = info.req.headers.origin;
       if (origin === undefined) return done(true);              // Node 侧，进握手后验 token
-      if (origin.startsWith('chrome-extension://')) return done(true);
-      audit({ ev: 'reject_origin', origin });                   // 网页想连桥——这就是攻击面，堵在这里
+      const extId = parseExtensionOrigin(origin);
+      if (extId && allowedExts.has(extId)) return done(true);
+      audit({ ev: 'reject_origin', origin });                   // 网页或非白名单扩展想连桥——堵在这里
       done(false, 403, 'forbidden origin');
     },
   });
 
   wss.on('connection', (ws, req) => {
-    const origin = req.headers.origin;
-    ws.isExtension = typeof origin === 'string' && origin.startsWith('chrome-extension://');
+    const extId = parseExtensionOrigin(req.headers.origin);
+    ws.isExtension = !!(extId && allowedExts.has(extId));
+    ws.originExtId = extId;
     ws.helloed = false;
     ws.connId = ++connSeq;
     ws.lastRx = Date.now();

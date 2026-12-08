@@ -14,13 +14,16 @@ import { WebSocketServer } from 'ws';
 import http from 'node:http';
 import fs from 'node:fs';
 import { createGateway } from './lib/gateway.js';
-import { DEFAULT_PORT, writeBridgeInfo, newToken, tokenEquals, audit, ensureHome, ALLOWLIST_FILE, LOCK_FILE, machineId } from './lib/paths.js';
+import {
+  DEFAULT_PORT, writeBridgeInfo, newToken, tokenEquals, audit, ensureHome,
+  ALLOWLIST_FILE, LOCK_FILE, machineId, bridgeSecret, bridgeAuthProof,
+} from './lib/paths.js';
 import { allowedOrigins } from './lib/native-install.js';
 import { VERSION } from './lib/version.js';
 // 纯字符串判定、不碰 chrome API，所以桥这边直接复用，不再抄一份
 import { scrubProse } from '../extension/redact.js';
 
-export { VERSION };
+export { VERSION, bridgeAuthProof };
 
 // 写操作回执的效果分类进审计。以前 res 只有 ok/ms/bytes/error，
 // 「回执说没反应、其实已提交」这类误判有多少、修完降了多少，都量不出来。
@@ -71,7 +74,7 @@ export function trustedExtensionIds(extra = [], env = process.env) {
 
 // writeInfo=false 供测试用：不写 bridge.json，否则测试桥的 token 会盖掉
 // 真在跑的那个桥，用户所有 agent 会话当场断连。
-export function startBridge({ port = DEFAULT_PORT, token = newToken(), writeInfo = true, orphanGraceMs = ORPHAN_GRACE_MS,
+export function startBridge({ port = DEFAULT_PORT, token = newToken(), extSecret = bridgeSecret(), writeInfo = true, orphanGraceMs = ORPHAN_GRACE_MS,
   silenceMs = EXT_SILENCE_MS, probeMs = EXT_PROBE_MS, tickMs = 20000, gateway = writeInfo,
   extraExtIds = [], allowedExtIds = trustedExtensionIds(extraExtIds) } = {}) {
   ensureHome();
@@ -256,6 +259,13 @@ export function startBridge({ port = DEFAULT_PORT, token = newToken(), writeInfo
 
     if (msg.role === 'extension') {
       if (!ws.isExtension) return ws.close(4003, 'role/origin mismatch');
+      const nonce = typeof msg.nonce === 'string' && /^[0-9a-f]{16,128}$/i.test(msg.nonce) ? msg.nonce : '';
+      const expectedAuth = nonce ? bridgeAuthProof(extSecret, 'ext', nonce, ws.originExtId) : '';
+      if (!nonce || !tokenEquals(msg.auth || '', expectedAuth)) {
+        audit({ ev: 'reject_ext_auth', extId: ws.originExtId });
+        return ws.close(4001, 'invalid bridge secret');
+      }
+      const welcomeAuth = bridgeAuthProof(extSecret, 'bridge', nonce, ws.originExtId);
       ws.helloed = true;
       ws.extVersion = msg.version || '?';
       ws.extProtocol = msg.v ?? PROTOCOL;
@@ -290,7 +300,7 @@ export function startBridge({ port = DEFAULT_PORT, token = newToken(), writeInfo
         log(`⚠️  当前有 ${live.length} 个 Chrome 实例连着（${live.map(extLabel).join(' / ')}），`
           + `命令路由到：${extLabel(primary())}`);
       }
-      send(ws, { type: 'welcome', bridge: VERSION, v: PROTOCOL });
+      send(ws, { type: 'welcome', bridge: VERSION, v: PROTOCOL, auth: welcomeAuth });
       // 连上就给一份名单，哪怕是空的。扩展手里那份可能是上一个桥留下的：桥换过之后
       // 旧连接不会再发 close，不推的话死会话要等下一条命令才被冲掉——面板就一直
       // 显示着已经不在的 agent。

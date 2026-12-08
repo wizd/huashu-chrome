@@ -38,6 +38,13 @@ switch (cmd) {
     break;
   }
 
+  case 'bridge-secret': {
+    const { bridgeSecret, rotateBridgeSecret } = await import('./lib/paths.js');
+    const secret = has('--rotate') ? rotateBridgeSecret() : bridgeSecret();
+    console.log(secret);
+    break;
+  }
+
   // 手动发一条命令，开发和排错时不用绕道 agent
   //   vcorp-chrome call snapshot
   //   vcorp-chrome call tabs '{"action":"new","url":"https://example.com"}'

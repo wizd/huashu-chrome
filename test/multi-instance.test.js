@@ -9,19 +9,22 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
-import { startBridge, trustedExtensionIds } from '../src/bridge.js';
+import { startBridge, trustedExtensionIds, bridgeAuthProof } from '../src/bridge.js';
 import { VERSION } from '../src/lib/version.js';
 
 const PORT = 8988;
 const TOKEN = 'b'.repeat(64);
+const EXT_SECRET = 'f'.repeat(64);
 const URL = `ws://127.0.0.1:${PORT}`;
 const [TRUSTED_ID] = [...trustedExtensionIds()];
 const TRUSTED_ORIGIN = `chrome-extension://${TRUSTED_ID}`;
+const NONCE = 'aabbccddeeff0011aabbccddeeff0011';
+const AUTH = bridgeAuthProof(EXT_SECRET, 'ext', NONCE, TRUSTED_ID);
 let bridge;
 
 before(async () => {
   // orphanGraceMs：断线在途命令的宽限。生产是 15 秒，测试里等不起，压到 300ms
-  bridge = startBridge({ port: PORT, token: TOKEN, writeInfo: false, orphanGraceMs: 300 });
+  bridge = startBridge({ port: PORT, token: TOKEN, extSecret: EXT_SECRET, writeInfo: false, orphanGraceMs: 300 });
   await bridge.ready;
 });
 after(() => bridge.close());
@@ -54,8 +57,8 @@ async function ext({ instanceId, headless = false, chrome = '152.0.0.0' }) {
   const closed = new Promise((r) => ws.on('close', (code) => r(code)));
   const welcome = nextOf(ws, 'welcome');
   ws.send(JSON.stringify({
-    type: 'hello', role: 'extension', extId: 'testid',
-    version: VERSION, instanceId, headless, chrome, v: 1,
+    type: 'hello', role: 'extension', extId: TRUSTED_ID,
+    version: VERSION, instanceId, headless, chrome, nonce: NONCE, auth: AUTH, v: 1,
   }));
   await welcome;
   return { ws, cmds, closed };
@@ -188,7 +191,7 @@ test('老扩展不报 instanceId —— 退回按扩展 id 认，不跟新扩展
   const ws1 = new WebSocket(URL, { origin: TRUSTED_ORIGIN });
   await new Promise((r) => ws1.on('open', r));
   const w1 = nextOf(ws1, 'welcome');
-  ws1.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'oldid', version: VERSION, v: 1 }));
+  ws1.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'oldid', version: VERSION, nonce: NONCE, auth: AUTH, v: 1 }));
   await w1;
   const closed1 = new Promise((r) => ws1.on('close', (c) => r(c)));
 
@@ -196,7 +199,7 @@ test('老扩展不报 instanceId —— 退回按扩展 id 认，不跟新扩展
   const ws2 = new WebSocket(URL, { origin: TRUSTED_ORIGIN });
   await new Promise((r) => ws2.on('open', r));
   const w2 = nextOf(ws2, 'welcome');
-  ws2.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'oldid', version: VERSION, v: 1 }));
+  ws2.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'oldid', version: VERSION, nonce: NONCE, auth: AUTH, v: 1 }));
   await w2;
 
   assert.equal(await closed1, 4009, '同 extId 的老扩展仍按替换处理');
@@ -242,7 +245,7 @@ test('扩展一连上就收到在线名单 —— 上一个桥留下的死会话
   const ws = new WebSocket(URL, { origin: TRUSTED_ORIGIN });
   await new Promise((r) => ws.on('open', r));
   const ev = nextOf(ws, 'event');
-  ws.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'testid', version: VERSION, instanceId: 'inst-sessions', v: 1 }));
+  ws.send(JSON.stringify({ type: 'hello', role: 'extension', extId: TRUSTED_ID, version: VERSION, instanceId: 'inst-sessions', nonce: NONCE, auth: AUTH, v: 1 }));
   const m = await ev;
   assert.equal(m.event, 'sessions');
   assert.deepEqual(m.live, ['sess-live']);

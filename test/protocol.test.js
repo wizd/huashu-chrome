@@ -3,19 +3,33 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
-import { startBridge, trustedExtensionIds } from '../src/bridge.js';
+import { startBridge, trustedExtensionIds, bridgeAuthProof } from '../src/bridge.js';
 import { STORE_EXTENSION_ID } from '../src/lib/native-install.js';
+import { verifyBridgeWelcome } from '../extension/bridge-auth.js';
 import { VERSION, EXT_VERSION } from '../src/lib/version.js';
 
 const PORT = 8987;
 const TOKEN = 'a'.repeat(64);
+const EXT_SECRET = 'd'.repeat(64);
 const URL = `ws://127.0.0.1:${PORT}`;
 const [TRUSTED_ID] = [...trustedExtensionIds()];
 const TRUSTED_ORIGIN = `chrome-extension://${TRUSTED_ID}`;
 let bridge;
 
+function extHello(extra = {}, { extId = TRUSTED_ID, secret = EXT_SECRET, nonce = '0123456789abcdef0123456789abcdef' } = {}) {
+  return JSON.stringify({
+    type: 'hello',
+    role: 'extension',
+    extId,
+    nonce,
+    auth: bridgeAuthProof(secret, 'ext', nonce, extId),
+    v: 1,
+    ...extra,
+  });
+}
+
 before(async () => {
-  bridge = startBridge({ port: PORT, token: TOKEN, writeInfo: false });
+  bridge = startBridge({ port: PORT, token: TOKEN, extSecret: EXT_SECRET, writeInfo: false });
   await bridge.ready;
 });
 after(() => bridge.close());
@@ -67,12 +81,24 @@ test('非白名单扩展 Origin 被桥拒绝（403）—— 任意其他扩展�
   }
 });
 
-test('白名单内的扩展 Origin（开发版 key 派生 ID + 商店版 ID）能正常握手', async () => {
+test('白名单内的扩展 Origin 必须通过双向 HMAC-SHA256 鉴权：无密钥/错密钥 4001 拒绝，正确则互验 welcome.auth', async () => {
+  // 即使伪造了白名单 Origin，没有共享密钥或密钥不对也必须被 4001 拒掉（防本机其他用户/进程冒充扩展）
+  const noAuth = open({ origin: TRUSTED_ORIGIN });
+  noAuth.on('open', () => noAuth.send(JSON.stringify({ type: 'hello', role: 'extension', extId: TRUSTED_ID, v: 1 })));
+  await assert.rejects(firstMessage(noAuth), (e) => /closed 4001/.test(e.message));
+
+  const badAuth = open({ origin: TRUSTED_ORIGIN });
+  badAuth.on('open', () => badAuth.send(extHello({}, { secret: 'f'.repeat(64) })));
+  await assert.rejects(firstMessage(badAuth), (e) => /closed 4001/.test(e.message));
+
   for (const id of [TRUSTED_ID, STORE_EXTENSION_ID]) {
+    const nonce = 'fedcba9876543210fedcba9876543210';
     const ws = open({ origin: `chrome-extension://${id}` });
-    ws.on('open', () => ws.send(JSON.stringify({ type: 'hello', role: 'extension', extId: id, v: 1 })));
+    ws.on('open', () => ws.send(extHello({}, { extId: id, nonce })));
     const m = await firstMessage(ws);
     assert.equal(m.type, 'welcome');
+    assert.equal(await verifyBridgeWelcome(EXT_SECRET, nonce, id, m.auth), true, '扩展侧 Web Crypto 必须能验过桥的 welcome.auth');
+    assert.equal(await verifyBridgeWelcome(EXT_SECRET, nonce, id, '0'.repeat(64)), false, '假桥伪造的 welcome.auth 必须被拒');
     ws.close();
   }
 });
@@ -82,11 +108,11 @@ test('显式放行的 extraExtIds（--allow-ext / VCORP_CHROME_ALLOW_EXT）可�
   const otherId = 'ponmlkjihgfedcbaponmlkjihgfedcba';
   assert.ok(trustedExtensionIds([], { VCORP_CHROME_ALLOW_EXT: extraId }).has(extraId));
 
-  const custom = startBridge({ port: PORT + 3, token: TOKEN, writeInfo: false, extraExtIds: [extraId] });
+  const custom = startBridge({ port: PORT + 3, token: TOKEN, extSecret: EXT_SECRET, writeInfo: false, extraExtIds: [extraId] });
   await custom.ready;
   try {
     const okWs = new WebSocket(`ws://127.0.0.1:${PORT + 3}`, { origin: `chrome-extension://${extraId}` });
-    okWs.on('open', () => okWs.send(JSON.stringify({ type: 'hello', role: 'extension', extId: extraId, v: 1 })));
+    okWs.on('open', () => okWs.send(extHello({}, { extId: extraId })));
     const m = await firstMessage(okWs);
     assert.equal(m.type, 'welcome');
     okWs.close();
@@ -140,7 +166,7 @@ test('扩展离线时命令先排队，扩展一连上就送达（不再假判�
   // 命令发出去时扩展还不在。200ms 后它才连上——够久，足以证明桥真的等了
   await new Promise((r) => setTimeout(r, 200));
   const ext = open({ origin: TRUSTED_ORIGIN });
-  ext.on('open', () => ext.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'late', v: 1 })));
+  ext.on('open', () => ext.send(extHello({ extId: 'late' })));
   ext.on('message', (d) => {
     const m = JSON.parse(d.toString());
     if (m.type === 'cmd') ext.send(JSON.stringify({ type: 'res', id: m.id, __k: m.__k, ok: true, data: { queued: true } }));
@@ -181,7 +207,7 @@ test('排队期间 agent 自己走了，不能在它关闭的连接上回包', a
   // 扩展随后连上：队列里那条属于已关闭 agent 的命令必须被丢掉，不能派给扩展
   const ext = open({ origin: TRUSTED_ORIGIN });
   let got = 0;
-  ext.on('open', () => ext.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'after', v: 1 })));
+  ext.on('open', () => ext.send(extHello({ extId: 'after' })));
   ext.on('message', (d) => { if (JSON.parse(d.toString()).type === 'cmd') got++; });
   await firstMessage(ext);
   await new Promise((r) => setTimeout(r, 200));
@@ -191,7 +217,7 @@ test('排队期间 agent 自己走了，不能在它关闭的连接上回包', a
 
 test('端到端：agent 的 cmd 走到扩展，扩展的 res 走回 agent', async () => {
   const ext = open({ origin: TRUSTED_ORIGIN });
-  ext.on('open', () => ext.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'real', v: 1 })));
+  ext.on('open', () => ext.send(extHello({ extId: 'real' })));
   await firstMessage(ext);
 
   const agent = open();
@@ -220,7 +246,7 @@ test('端到端：agent 的 cmd 走到扩展，扩展的 res 走回 agent', asyn
 
 test('扩展在命令执行途中掉线，在途命令立刻失败', async () => {
   const ext = open({ origin: TRUSTED_ORIGIN });
-  ext.on('open', () => ext.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'drop', v: 1 })));
+  ext.on('open', () => ext.send(extHello({ extId: 'drop' })));
   await firstMessage(ext);
 
   const agent = open();
@@ -237,7 +263,7 @@ test('扩展在命令执行途中掉线，在途命令立刻失败', async () =>
 test('两个 agent 同时发同一个 id，响应不会串到对方', async () => {
   // 每个 agent 进程的消息 id 都从 c1 开始数，这是必然会撞的
   const ext = open({ origin: TRUSTED_ORIGIN });
-  ext.on('open', () => ext.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'dual', v: 1 })));
+  ext.on('open', () => ext.send(extHello({ extId: 'dual' })));
   await firstMessage(ext);
 
   const mk = async (name) => {
@@ -276,7 +302,7 @@ const helloAgent = async (name, sessionId) => {
 
 test('hello 里的 label 随每条命令盖给扩展；不带就不盖', async () => {
   const ext = open({ origin: TRUSTED_ORIGIN });
-  ext.on('open', () => ext.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'label', v: 1 })));
+  ext.on('open', () => ext.send(extHello({ extId: 'label' })));
   await firstMessage(ext);
 
   const a1 = open();
@@ -307,7 +333,7 @@ test('hello 里的 label 随每条命令盖给扩展；不带就不盖', async (
 
 test('桥给每条命令盖章 sid：每会话稳定、会话间互异，且不回泄给 agent', async () => {
   const ext = open({ origin: TRUSTED_ORIGIN });
-  ext.on('open', () => ext.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'stamp', v: 1 })));
+  ext.on('open', () => ext.send(extHello({ extId: 'stamp' })));
   await firstMessage(ext);
 
   const [a1, a2] = [await helloAgent('stamp-one', 'sess-one'), await helloAgent('stamp-two', 'sess-two')];
@@ -343,12 +369,12 @@ test('桥给每条命令盖章 sid：每会话稳定、会话间互异，且不�
 // 重新数，于是「换了个桥」和「换了个会话」在扩展眼里长得一模一样——所有会话
 // 的受控标签页同时失效，然后各自去继承同一个全局 tab。实测一晚桥重启 38 次。
 test('桥换了一个进程，同一个 sessionId 盖出来的章不变', async () => {
-  const other = startBridge({ port: PORT + 2, token: TOKEN, writeInfo: false });
+  const other = startBridge({ port: PORT + 2, token: TOKEN, extSecret: EXT_SECRET, writeInfo: false });
   await other.ready;
   try {
     const stamp = async (url, origin) => {
       const ext = new WebSocket(url, { origin });
-      ext.on('open', () => ext.send(JSON.stringify({ type: 'hello', role: 'extension', extId: origin, v: 1 })));
+      ext.on('open', () => ext.send(extHello({ extId: origin })));
       await firstMessage(ext);
       const got = new Promise((resolve) => ext.on('message', (d) => {
         const m = JSON.parse(d.toString());
@@ -379,7 +405,7 @@ test('桥换了一个进程，同一个 sessionId 盖出来的章不变', async 
 // 删槽会把后者一起毁掉，那正是「桥一重启就跟丢标签页」的老毛病。
 test('每条命令都带着当前的在线会话名单', async () => {
   const ext = open({ origin: TRUSTED_ORIGIN });
-  ext.on('open', () => ext.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'roster', v: 1 })));
+  ext.on('open', () => ext.send(extHello({ extId: 'roster' })));
   await firstMessage(ext);
 
   const seen = [];
@@ -416,7 +442,7 @@ test('每条命令都带着当前的在线会话名单', async () => {
 
 test('agent 断开时不发删槽指令 —— 它可能只是要重连', async () => {
   const ext = open({ origin: TRUSTED_ORIGIN });
-  ext.on('open', () => ext.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'gone', v: 1 })));
+  ext.on('open', () => ext.send(extHello({ extId: 'gone' })));
   await firstMessage(ext);
 
   const leaver = await helloAgent('leaver2', 'sess-leaver2');
@@ -437,7 +463,7 @@ test('扩展的 ping 有 pong 回执', async () => {
   // 单向发不算数：Chrome 是靠 WebSocket 的收发活动去续 service worker 的
   // 空闲计时的。以前这条 ping 掉进路由的缝里被默默丢掉，桥从不回应。
   const ext = open({ origin: TRUSTED_ORIGIN });
-  ext.on('open', () => ext.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'ping', v: 1 })));
+  ext.on('open', () => ext.send(extHello({ extId: 'ping' })));
   await firstMessage(ext);
 
   const pong = new Promise((resolve, reject) => {
@@ -454,7 +480,7 @@ test('扩展的 ping 有 pong 回执', async () => {
 
 test('扩展发的事件广播给所有 agent（tab_closed 回归）', async () => {
   const ext = open({ origin: TRUSTED_ORIGIN });
-  ext.on('open', () => ext.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'bc', v: 1 })));
+  ext.on('open', () => ext.send(extHello({ extId: 'bc' })));
   await firstMessage(ext);
 
   const mk = async (name) => {
@@ -483,7 +509,7 @@ test('扩展发的事件广播给所有 agent（tab_closed 回归）', async () 
 // 但绝不能因此串到别人的槽上——退回来的身份必须仍然是每连接互异的。
 test('不带 sessionId 的老客户端仍然拿到互异的身份', async () => {
   const ext = open({ origin: TRUSTED_ORIGIN });
-  ext.on('open', () => ext.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'legacy', v: 1 })));
+  ext.on('open', () => ext.send(extHello({ extId: 'legacy' })));
   await firstMessage(ext);
 
   const seen = [];

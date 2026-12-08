@@ -19,6 +19,8 @@
 // 整个扩展失联（踩过：`chrome.runtime.getManifest is not a function`）。
 // 所以握手要用的身份（扩展 id、版本号）一律问 SW 要，连接状态也回报给 SW 去存。
 
+import { randomNonce, bridgeAuthProof, verifyBridgeWelcome } from './bridge-auth.js';
+
 const PORTS = [8899, 8900, 8901, 8902, 8903];
 const PING_MS = 15000;          // 留足余量：30 秒空闲线，20 秒太贴边
 const PROBE_MS = 1500;
@@ -33,6 +35,7 @@ let connecting = false;
 let lastRx = 0;                 // 最近一次从桥收到**任何**东西的时刻（含 pong）
 let lastTick = 0;               // 心跳定时器上一次跑到的时刻——判「机器睡过一觉」用
 let bridgeVersion = '';         // welcome 里桥报的版本，popup 要显示、SW 要比对
+let authFailed = false;         // 上一轮被桥 4001 拒过：下次向 SW 要求通过原生宿主刷新密钥
 
 const post = (m) => chrome.runtime.sendMessage(m).catch(() => { /* SW 正在起来，下一条会到 */ });
 
@@ -42,43 +45,44 @@ function scheduleReconnect() {
   retryTimer = setTimeout(() => { retryTimer = null; connect(); }, retryDelay);
 }
 
-// 五个端口**并行**探，不是挨个等。串行时每个端口 1.5 秒，全试一遍最坏 7.5 秒，
-// 而这 7.5 秒里 agent 只能干等——桥其实往往就在第二个端口上。
-function probe(port, hello) {
+// 五个端口**并行**探，不是挨个等。每个端口用独立 nonce 做双向 HMAC-SHA256 握手：
+// 桥验不过 hello.auth 会 4001 断连；扩展验不过 welcome.auth 会当场拒连，防假桥窃控。
+async function probe(port, baseHello, secret) {
+  const nonce = randomNonce();
+  const auth = await bridgeAuthProof(secret, 'ext', nonce, baseHello.extId);
+  const hello = { ...baseHello, nonce, auth };
   return new Promise((resolve, reject) => {
     const sock = new WebSocket(`ws://127.0.0.1:${port}`);
     const t = setTimeout(() => { try { sock.close(); } catch { /* 已经废了 */ } reject(new Error('timeout')); }, PROBE_MS);
-    const die = () => { clearTimeout(t); try { sock.close(); } catch { /* 已经废了 */ } reject(new Error('rejected')); };
+    const die = (code) => {
+      if (code === 4001) authFailed = true;
+      clearTimeout(t);
+      try { sock.close(); } catch { /* 已经废了 */ }
+      reject(new Error('rejected'));
+    };
 
     sock.onopen = () => sock.send(JSON.stringify(hello));
-    sock.onmessage = (ev) => {
+    sock.onmessage = async (ev) => {
       let msg;
       try { msg = JSON.parse(ev.data); } catch { return die(); }
       if (msg.type !== 'welcome') return die();
+      if (!(await verifyBridgeWelcome(secret, nonce, baseHello.extId, msg.auth).catch(() => false))) return die();
       clearTimeout(t);
-      // 握上手就把探测期的处理器换掉。留着 die 的话，从这里到 connect() 装上
-      // 正式 onclose 之间若断了，走的是 die（它只 reject 一个已 resolve 的
-      // promise，等于什么都没做），正式的重连逻辑不会触发——socket 悄悄死掉，
-      // 要等下一次 15 秒心跳才发现。
-      //
-      // 缓存这段窗口里到达的消息，别直接扔：桥在 welcome 之后**紧接着**就推
-      // 在线会话名单，而扩展要靠那份名单判断标签页归属。扔了的话，名单是空的，
-      // 所有 tab 看着都「没人占」——多会话隔离当场失效，且毫无征兆。
       const buffered = [];
       sock.onmessage = (e) => buffered.push(e.data);
       sock.onerror = null;
       sock.onclose = null;
       resolve({ sock, welcome: msg, buffered });
     };
-    sock.onerror = die;
-    sock.onclose = die;
+    sock.onerror = () => die();
+    sock.onclose = (e) => die(e?.code);
   });
 }
 
 // 握手要用的身份只有 SW 拿得到，问它要。要不到就不连——顶着一个假身份连上去，
 // 桥会记下一个错的扩展版本，而版本比对正是「改了代码忘记重载」的唯一探针。
-async function askIdentity() {
-  const r = await chrome.runtime.sendMessage({ __hcBridge: 'identity' }).catch(() => null);
+async function askIdentity({ refresh = false } = {}) {
+  const r = await chrome.runtime.sendMessage({ __hcBridge: 'identity', refresh }).catch(() => null);
   return r?.extId ? r : null;
 }
 
@@ -86,8 +90,9 @@ async function connect() {
   if (connecting || ws?.readyState <= 1) return;
   connecting = true;
   try {
-    const who = await askIdentity();
-    if (!who) { setStatus(false); return scheduleReconnect(); }
+    const who = await askIdentity({ refresh: authFailed });
+    authFailed = false;
+    if (!who?.bridgeSecret) { setStatus(false); return scheduleReconnect(); }
     const hello = {
       type: 'hello',
       role: 'extension',
@@ -102,7 +107,7 @@ async function connect() {
     };
 
     let winner = null;
-    const races = PORTS.map((p) => probe(p, hello).then((r) => {
+    const races = PORTS.map((p) => probe(p, hello, who.bridgeSecret).then((r) => {
       // 只留第一个握上手的，其余当场关掉——不关的话桥那边会看到
       // 四条多余的扩展连接，而桥「同时只认一个扩展」，后来者会把前一个踢掉
       if (winner) { try { r.sock.close(); } catch { /* 已经废了 */ } return null; }

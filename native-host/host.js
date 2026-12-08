@@ -12,7 +12,7 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runAgentDesktop, findBinary } from '../src/lib/desktop.js';
-import { machineId, desktopDeviceId, fullMode } from '../src/lib/paths.js';
+import { machineId, desktopDeviceId, fullMode, bridgeSecret } from '../src/lib/paths.js';
 import {
   DESKTOP_CMDS, REF_RE, filterWindows, checkObserved, recordOf, isBrowserMainTitle,
   isValidAppName, deniedApp, isBrowserApp,
@@ -151,6 +151,8 @@ async function main() {
   }
   // 分页回包的后续段：不管完全模式，取的只是本宿主刚写下的那份
   if (msg?.op === 'page') return reply(pageRead(msg.id, msg.offset));
+  // 本机桥 ↔ 扩展共享密钥自动同步：Chrome 已校验 allowed_origins，仅本扩展能调到这里
+  if (msg?.op === 'bridge_secret') return reply({ ok: true, secret: bridgeSecret() });
   // 扩展每条桌面命令前问一次：开关只在这台电脑上，扩展不缓存它
   if (msg?.op === 'mode') return reply({ ok: true, full });
   const offFull = () => reply(denied('这台电脑没有打开桌面完全模式。请用户在这台电脑的终端运行 npx vcorp-chrome desktop full on'));

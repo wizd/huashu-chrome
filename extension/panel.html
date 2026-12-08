@@ -372,6 +372,14 @@
   <section id="conn">
     <h2 data-en="Connection">连接</h2>
     <div id="lights"></div>
+    <div id="bridgeKeyBox" hidden style="margin-top:8px">
+      <div class="sub" style="color:var(--mute);font-size:12px;margin-bottom:6px" data-en="Bridge secret (auto-synced if desktop host is installed; otherwise run `npx vcorp-chrome bridge-secret` and paste here):">本机桥配对密钥（装了桌面组件会自动同步；否则在终端跑 <code>npx vcorp-chrome bridge-secret</code> 后粘贴到这里）：</div>
+      <div class="cmd">
+        <input type="password" id="bridgeKeyInput" placeholder="64 位十六进制密钥" autocomplete="off" spellcheck="false" style="flex:1;min-width:0;padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg);font:12px/1.4 ui-monospace,monospace" />
+        <button class="btn" id="bridgeKeySave" type="button" data-en="Save">保存</button>
+      </div>
+      <div class="sub" id="bridgeKeyErr" style="color:var(--bad);font-size:12px;margin-top:4px" hidden></div>
+    </div>
     <div class="cmd" id="reconnRow" hidden><button class="btn" id="reconn" data-en="Reconnect">重连</button>
       <span class="sub" style="color:var(--mute);font-size:12px" data-en="The extension is still here; only the link to the terminal dropped">插件没消失，断的只是到终端的连接</span></div>
   </section>

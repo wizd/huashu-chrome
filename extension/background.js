@@ -19,6 +19,24 @@ import { initCloud, ensureCloud, tickWatches, onWatchTabRemoved, onWatchTabUpdat
 import { urlAllowed } from './cloud-policy.js';
 import { initAsk } from './ask.js';
 import { loadDef, loadHostAllowed, checkLoadParams, checkCallParams, netHookMatches, needs, hostsText, takeBinary } from './load.js';
+import { BRIDGE_SECRET_RE, randomNonce, bridgeAuthProof, verifyBridgeWelcome } from './bridge-auth.js';
+
+const BRIDGE_SECRET_KEY = 'hc_bridge_secret';
+const BRIDGE_NATIVE_HOST = 'ai.vcorp.desktop';
+
+async function getBridgeSecret({ forceRefresh = false } = {}) {
+  if (!forceRefresh) {
+    const got = (await chrome.storage.local.get(BRIDGE_SECRET_KEY).catch(() => ({})))[BRIDGE_SECRET_KEY];
+    if (typeof got === 'string' && BRIDGE_SECRET_RE.test(got)) return got.toLowerCase();
+  }
+  const r = await chrome.runtime.sendNativeMessage(BRIDGE_NATIVE_HOST, { op: 'bridge_secret' }).catch(() => null);
+  if (r?.ok && typeof r.secret === 'string' && BRIDGE_SECRET_RE.test(r.secret)) {
+    const clean = r.secret.toLowerCase();
+    await chrome.storage.local.set({ [BRIDGE_SECRET_KEY]: clean }).catch(() => {});
+    return clean;
+  }
+  return '';
+}
 
 // ---------- 连接层 ----------
 //
@@ -121,11 +139,12 @@ async function connected() {
 // offscreen 建不起来的原因。以前只有一盏灯，用户分不清是扩展断了、桥没起、
 // 还是终端根本没在跑。
 async function connState() {
+  const hasBridgeSecret = !!(await getBridgeSecret());
   if (directWs?.readyState === 1 && Date.now() - directLastRx <= DIRECT_DEAD_MS) {
-    return { connected: true, lastRx: directLastRx, bridge: directBridgeVersion, leg: 'direct' };
+    return { connected: true, lastRx: directLastRx, bridge: directBridgeVersion, leg: 'direct', hasBridgeSecret };
   }
   const r = await chrome.runtime.sendMessage({ __hcBridge: 'status' }).catch(() => null);
-  return { connected: !!r?.connected, lastRx: r?.lastRx || directLastRx || 0, bridge: r?.bridge || '', leg: 'offscreen', offscreenError: offscreenFailed };
+  return { connected: !!r?.connected, lastRx: r?.lastRx || directLastRx || 0, bridge: r?.bridge || '', leg: 'offscreen', offscreenError: offscreenFailed, hasBridgeSecret };
 }
 
 // 桥版本对不上时亮角标。npx 原地刷新了扩展文件、Chrome 跑的却还是旧 SW，
@@ -200,11 +219,15 @@ function directSend(msg) {
 // 交接改成显式的：offscreen 一旦真的连上会发 'up'，SW 收到就把自己这条关掉。
 async function directConnect() {
   if (directWs && directWs.readyState <= 1) return;
+  const secret = await getBridgeSecret();
+  if (!secret) { setBadge(false); return; }
   // 两条腿必须报同一个 instanceId：桥认的是实例不是连接，报岔了
   // 就会被当成两个 Chrome 并存，谁也不替换谁。
   const iid = await instanceId();
   for (const port of PORTS) {
     try {
+      const nonce = randomNonce();
+      const auth = await bridgeAuthProof(secret, 'ext', nonce, chrome.runtime.id);
       directWs = await new Promise((resolve, reject) => {
         const sock = new WebSocket(`ws://127.0.0.1:${port}`);
         const t = setTimeout(() => { sock.close(); reject(new Error('timeout')); }, 1500);
@@ -212,11 +235,14 @@ async function directConnect() {
           type: 'hello', role: 'extension', extId: chrome.runtime.id,
           version: chrome.runtime.getManifest().version,
           instanceId: iid, headless: isHeadless(),
-          chrome: (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1], v: 1,
+          chrome: (navigator.userAgent.match(/Chrome\/([\d.]+)/) || [])[1],
+          nonce, auth, v: 1,
         }));
-        sock.onmessage = (ev) => {
+        sock.onmessage = async (ev) => {
           const m = JSON.parse(ev.data);
-          if (m.type !== 'welcome') { clearTimeout(t); sock.close(); return reject(new Error('rejected')); }
+          if (m.type !== 'welcome' || !(await verifyBridgeWelcome(secret, nonce, chrome.runtime.id, m.auth).catch(() => false))) {
+            clearTimeout(t); sock.close(); return reject(new Error('rejected'));
+          }
           clearTimeout(t);
           directLastRx = Date.now();
           directBridgeVersion = String(m.bridge || '');
@@ -230,6 +256,10 @@ async function directConnect() {
           sock.onclose = () => { directWs = null; stopDirectPing(); setBadge(false); };
           sock.onerror = () => {};
           resolve(sock);
+        };
+        sock.onclose = (e) => {
+          if (e?.code === 4001) void getBridgeSecret({ forceRefresh: true });
+          clearTimeout(t); reject(new Error('closed'));
         };
         sock.onerror = () => { clearTimeout(t); reject(new Error('error')); };
       });
@@ -3143,13 +3173,14 @@ chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
       void flushOutbox((msg) => chrome.runtime.sendMessage({ __hcBridge: 'out', msg }).catch(() => null));
       return false;
     }
-    // offscreen 拿不到 chrome.runtime.getManifest()，握手身份只能由这边供给
+    // offscreen 拿不到 chrome.runtime.getManifest()，握手身份与共享密钥只能由这边供给
     if (m.__hcBridge === 'identity') {
-      instanceId().then((iid) => sendResponse({
+      Promise.all([instanceId(), getBridgeSecret({ forceRefresh: !!m.refresh })]).then(([iid, bridgeSecret]) => sendResponse({
         extId: chrome.runtime.id,
         version: chrome.runtime.getManifest().version,
         instanceId: iid,
         headless: isHeadless(),
+        bridgeSecret,
       }));
       return true;   // 异步回答，通道要留着
     }
@@ -3180,6 +3211,17 @@ chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
 
   if (m.__hcPopup === 'status') {
     connState().then(sendResponse);
+    return true;
+  }
+  if (m.__hcPopup === 'setBridgeSecret') {
+    (async () => {
+      const s = String(m.secret || '').trim().toLowerCase();
+      if (!BRIDGE_SECRET_RE.test(s)) return sendResponse({ ok: false, error: '密钥格式不对（应为 64 位十六进制）' });
+      await chrome.storage.local.set({ [BRIDGE_SECRET_KEY]: s });
+      if (await ensureOffscreen()) await chrome.runtime.sendMessage({ __hcBridge: 'kick' }).catch(() => {});
+      if (!(await connected())) await directConnect();
+      sendResponse({ ok: true, ...(await connState()) });
+    })();
     return true;
   }
   if (m.__hcPopup === 'connect') {

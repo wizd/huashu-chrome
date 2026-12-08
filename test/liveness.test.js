@@ -6,18 +6,19 @@
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
-import { startBridge, trustedExtensionIds } from '../src/bridge.js';
+import { startBridge, trustedExtensionIds, bridgeAuthProof } from '../src/bridge.js';
 import { VERSION } from '../src/lib/version.js';
 
 const PORT = 8993;
 const URL = `ws://127.0.0.1:${PORT}`;
+const EXT_SECRET = 'e'.repeat(64);
 const [TRUSTED_ID] = [...trustedExtensionIds()];
 const TRUSTED_ORIGIN = `chrome-extension://${TRUSTED_ID}`;
 let bridge;
 
 before(async () => {
   // 全部压到百毫秒级：静默 300ms 就探，探了 300ms 没回音才杀，每 100ms 查一轮
-  bridge = startBridge({ port: PORT, token: 'c'.repeat(64), writeInfo: false, silenceMs: 300, probeMs: 300, tickMs: 100 });
+  bridge = startBridge({ port: PORT, token: 'c'.repeat(64), extSecret: EXT_SECRET, writeInfo: false, silenceMs: 300, probeMs: 300, tickMs: 100 });
   await bridge.ready;
 });
 after(() => bridge.close());
@@ -31,7 +32,11 @@ async function ext(instanceId, { answerPing }) {
     if (m.type === 'ping') { pings.push(Date.now()); if (answerPing) ws.send(JSON.stringify({ type: 'pong' })); }
   });
   const closed = new Promise((r) => ws.on('close', (code) => r(code)));
-  ws.send(JSON.stringify({ type: 'hello', role: 'extension', extId: 'testid', version: VERSION, instanceId, v: 1 }));
+  const nonce = '11223344556677881122334455667788';
+  ws.send(JSON.stringify({
+    type: 'hello', role: 'extension', extId: TRUSTED_ID, version: VERSION, instanceId,
+    nonce, auth: bridgeAuthProof(EXT_SECRET, 'ext', nonce, TRUSTED_ID), v: 1,
+  }));
   return { ws, pings, closed, closedYet: () => ws.readyState !== WebSocket.OPEN };
 }
 

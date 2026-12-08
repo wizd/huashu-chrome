@@ -191,6 +191,7 @@ async function renderConn(sessionCount) {
       never ? 'npx -y vcorp-chrome@latest install' : 'npx vcorp-chrome doctor'));
     if (r.offscreenError) box.appendChild(light('warn', L('后台文档建不起来', 'Could not create the offscreen document'), r.offscreenError));
   }
+  $('bridgeKeyBox').hidden = !!r.connected;
   $('reconnRow').hidden = !!r.connected;
 
   // 没连着桥时，名单里只剩云端任务——本机 agent 不是「没有」，是看不见，话要说准
@@ -226,6 +227,20 @@ async function refreshAll() {
   const rows = await renderSessions();
   await renderConn(rows.length);
 }
+
+$('bridgeKeySave').onclick = async () => {
+  const errEl = $('bridgeKeyErr');
+  errEl.hidden = true;
+  const secret = $('bridgeKeyInput').value.trim();
+  const r = await send({ __hcPopup: 'setBridgeSecret', secret });
+  if (!r?.ok) {
+    errEl.textContent = r?.error || L('密钥保存失败', 'Failed to save secret');
+    errEl.hidden = false;
+    return;
+  }
+  $('bridgeKeyInput').value = '';
+  refreshAll();
+};
 
 $('reconn').onclick = async () => {
   $('reconn').disabled = true;

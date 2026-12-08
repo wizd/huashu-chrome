@@ -97,10 +97,19 @@ test('act 里藏一层的危险步骤也查得出来，且批处理不代做敏�
   assert.equal(p.allowSensitive, false);
 });
 
-test('上传只收配对服务器上的素材，本机路径和字节一概不收', () => {
+test('上传支持配对服务器素材和已挂载本地文件夹直传，本机任意路径和字节一概不收', () => {
   const media = { url: `${ORIGIN}/api/ext/media/abc`, name: 'v.mp4', type: 'video/mp4', size: 1024 };
   const p = checkCommand('upload', { media, path: 'C:/Users/me/.ssh/id_rsa', base64: 'AAAA', selector: 'input' }, ctx);
   assert.deepEqual(p, { media, selector: 'input' });
+  const localOk = checkCommand('upload', { local: { folder: 'browser_share', path: '蔬菜/S01/ep01.mp4' }, selector: 'input[type=file]' }, ctx);
+  assert.deepEqual(localOk, { local: { folder: 'browser_share', path: '蔬菜/S01/ep01.mp4' }, selector: 'input[type=file]' });
+  const localDrop = checkCommand('upload', { local: { folder: 'browser-share', path: 'a.mov' }, dropSelector: '.drop' }, ctx);
+  assert.deepEqual(localDrop, { local: { folder: 'browser-share', path: 'a.mov' }, dropSelector: '.drop' });
+  denied(() => checkCommand('upload', { local: { folder: '../bad', path: 'a.mp4' } }, ctx));
+  denied(() => checkCommand('upload', { local: { folder: 'browser_share', path: '../secret.mp4' } }, ctx));
+  denied(() => checkCommand('upload', { local: { folder: 'browser_share', path: '.ssh/id_rsa' } }, ctx));
+  denied(() => checkCommand('upload', { local: { folder: 'browser_share', path: 'evil.exe' } }, ctx));
+  denied(() => checkCommand('upload', { local: { folder: 'browser_share', path: '' } }, ctx));
   denied(() => checkCommand('upload', { path: '/etc/passwd', name: 'x' }, ctx));
   denied(() => checkCommand('upload', { media: { ...media, url: 'https://evil.example/api/ext/media/abc' } }, ctx));
   denied(() => checkCommand('upload', { media: { ...media, url: `${ORIGIN}/api/jobs/1` } }, ctx));
@@ -505,16 +514,18 @@ test('命令额度按网站分开算：子域归同一家，一家用完不连�
   assert.match(cmdBudget({ count: TASK_CMD_CAP + 1, siteCount: {} }, ''), /最多 24000 条/);
 });
 
-test('授权任务：要说明是谁的；本机文件夹、桌面、手机一律不开放，经验笔记只读', () => {
+test('授权任务：要说明是谁的；开放网页与该浏览器挂载的本地文件夹，桌面、命令行、任意文件、通知和手机不开放，经验笔记只读', () => {
   assert.equal(grantOf({ id: 'j', sites: ['douyin.com'] }), null);
   assert.deepEqual(grantOf({ id: 'j', grant: { id: 'g1', for: 'bob' } }), { id: 'g1', for: 'bob', desktop: false });
   assert.equal(grantOf({ id: 'j', grant: { id: 'g1', for: 'bob', desktop: 'yes' } }).desktop, false, '只认 true');
   assert.throws(() => grantOf({ id: 'j', grant: { id: 'g1' } }), (e) => e.code === 'CLOUD_DENIED');
-  for (const cmd of ['folders', 'fs_list', 'fs_read', 'fs_write', 'desktop', 'apps', 'shell', 'file', 'phone', 'notify']) {
+  for (const cmd of ['desktop', 'apps', 'shell', 'file', 'phone', 'notify']) {
     assert.throws(() => checkGrantCommand(cmd, {}), (e) => e.code === 'GRANT_SCOPE', cmd);
   }
   assert.throws(() => checkGrantCommand('notes', { site: 'douyin.com', save: '下次先点这里' }), (e) => e.code === 'GRANT_SCOPE');
-  for (const cmd of ['tabs', 'navigate', 'snapshot', 'click', 'fill', 'eval', 'upload', 'media_pull', 'sites', 'ask', 'call']) checkGrantCommand(cmd, {});
+  for (const cmd of ['tabs', 'navigate', 'snapshot', 'click', 'fill', 'eval', 'upload', 'media_pull', 'sites', 'ask', 'call', 'folders', 'fs_list', 'fs_read', 'fs_write']) {
+    checkGrantCommand(cmd, {});
+  }
   checkGrantCommand('notes', { site: 'douyin.com' });
 });
 
@@ -548,8 +559,11 @@ test('授权任务的电脑：服务器授权了电脑、用户也打开了开�
     assert.throws(() => checkGrantCommand('desktop', { cmd }, lent, { deskOk: true }), (e) => e.code === 'GRANT_SCOPE', cmd);
   }
   assert.throws(() => checkGrantCommand('desktop', { argv: ['shell', 'whoami'] }, lent, { deskOk: true }), (e) => e.code === 'GRANT_SCOPE', '原样 argv');
-  for (const cmd of ['shell', 'file', 'folders', 'fs_read', 'phone']) {
+  for (const cmd of ['shell', 'file', 'phone']) {
     assert.throws(() => checkGrantCommand(cmd, {}, lent, { deskOk: true }), (e) => e.code === 'GRANT_SCOPE', cmd);
+  }
+  for (const cmd of ['folders', 'fs_list', 'fs_read', 'fs_write']) {
+    checkGrantCommand(cmd, {}, lent, { deskOk: true });
   }
 });
 

@@ -696,20 +696,20 @@ async function requestSites(task, p, cfg) {
 function notifyFolders(t, cfg) {
   raise(`hc-cloud-folders:${t.jobId}`, {
     type: 'basic', iconUrl: 'icons/icon128.png', priority: 2, requireInteraction: true,
-    title: `${policy.hostOf(cfg.origin)} 的任务想读取你的本地文件夹`,
+    title: t.grant ? `组织成员 ${t.grant.for} 的任务想使用你的本地文件夹` : `${policy.hostOf(cfg.origin)} 的任务想读取你的本地文件夹`,
     message: `${t.title ? `「${t.title}」` : '任务'} → ${(t.folderAsk || []).join('、')}${t.folderAskWhy ? `\n用途：${t.folderAskWhy}` : ''}`,
     buttons: [{ title: '允许' }, { title: '拒绝' }],
   }, () => void chrome.runtime.lastError);
 }
 
-// 挂上的文件夹是用户分享出来的资料：「自动允许新任务」打开时直接放行，没打开才弹窗问。
-// 没挂载的名字不弹窗，直接告诉 agent。
+// 挂上的文件夹是用户分享出来的资料：「自动允许新任务」（授权任务看「组织成员的任务自动批准」）
+// 打开时直接放行，没打开才弹窗问。没挂载的名字不弹窗，直接告诉 agent。
 async function requestFolders(task, p, cfg) {
   const mounted = await folders.names().catch(() => []);
   const have = new Set(mounted.map((f) => f.name));
   const known = p.use.filter((name) => have.has(name));
   const unknown = p.use.filter((name) => !have.has(name));
-  const split = policy.foldersToAsk(known, { granted: task.folders || [], refused: task.folderRefused || [], auto: !!cfg.auto });
+  const split = policy.foldersToAsk(known, { granted: task.folders || [], refused: task.folderRefused || [], auto: task.grant ? !!cfg.grantAuto : !!cfg.auto });
   if (split.grant.length) {
     const t = await updateTask(task.jobId, (x) => {
       if (!Array.isArray(x.folders)) x.folders = [];
@@ -1664,7 +1664,7 @@ async function exec(m) {
   }
 
   const data = m.cmd === 'upload'
-    ? await uploadMedia(p, tid, sid, label)
+    ? (p.local ? await uploadLocal(p, updated, tid) : await uploadMedia(p, tid, sid, label))
     : await deps.run(m.cmd, p, tid, sid, label);
 
   // 「本任务内都同意」只记在这个任务上。任务结束时整条记录删掉，不会带到下一个任务。
@@ -1752,6 +1752,97 @@ async function tabsCmd(p, m, task, { sid, label, hosts, own }) {
   await chrome.tabs.remove(id).catch(() => {});
   await updateTask(task.jobId, (t) => { t.tabs = t.tabs.filter((x) => x !== id); if (t.cur === id) t.cur = t.tabs.at(-1) || null; });
   return { text: `已关闭标签页 ${id}` };
+}
+
+const LOCAL_UPLOAD_CHUNK = 4 * 1024 * 1024;
+const LOCAL_MIME = {
+  '.mp4': 'video/mp4', '.mov': 'video/quicktime', '.webm': 'video/webm', '.mkv': 'video/x-matroska', '.m4v': 'video/x-m4v',
+  '.m4a': 'audio/mp4', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.aac': 'audio/aac', '.flac': 'audio/flac', '.ogg': 'audio/ogg', '.opus': 'audio/opus',
+  '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.png': 'image/png', '.gif': 'image/gif', '.webp': 'image/webp',
+  '.pdf': 'application/pdf', '.json': 'application/json', '.txt': 'text/plain', '.md': 'text/markdown', '.csv': 'text/csv',
+  '.srt': 'text/plain', '.vtt': 'text/vtt', '.ass': 'text/plain',
+};
+
+function mimeForLocal(name, fallback) {
+  if (fallback) return fallback;
+  const dot = String(name || '').lastIndexOf('.');
+  return (dot > 0 && LOCAL_MIME[name.slice(dot).toLowerCase()]) || 'application/octet-stream';
+}
+
+function bytesToBase64(bytes) {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+}
+
+// 本地文件夹直传网页：直接从扩展已挂载的本地文件夹分片流进目标标签页，不绕道云端，支持大视频（最高 2GB）。
+async function uploadLocal(p, task, tid) {
+  const { folder, path: rel } = p.local;
+  const granted = task.folders || [];
+  if (!granted.includes(folder)) {
+    throw err('CLOUD_DENIED', `本任务还不能读「${folder}」。先用 folders 申请，用户点头之后再上传。`);
+  }
+  const entry = await folders.getByName(folder);
+  if (!entry?.handle) throw err('CLOUD_DENIED', `这个浏览器上没有「${folder}」。请用户在网页上重新挂载。`);
+  let file;
+  try {
+    file = await folders.readFileForUpload(entry.handle, rel);
+  } catch (e) {
+    if (e.code === 'FOLDER_LOCKED') {
+      await notifyLocked(entry);
+      throw err('FOLDER_LOCKED', `文件夹「${entry.name}」需要你重新允许一次。已打开窗口，点「恢复访问」后再试。`);
+    }
+    throw e;
+  }
+  const type = mimeForLocal(file.name, file.type);
+  const port = chrome.tabs.connect(tid, { name: 'hc-local-upload', frameId: 0 });
+  let waitAck = null;
+  let waitDone = null;
+  let dead = null;
+  const failAll = (e) => {
+    dead = e;
+    if (waitAck) { const r = waitAck.reject; waitAck = null; r(e); }
+    if (waitDone) { const r = waitDone.reject; waitDone = null; r(e); }
+  };
+  port.onMessage.addListener((msg) => {
+    if (msg?.type === 'ack' && waitAck) {
+      const r = waitAck.resolve; waitAck = null; r();
+    } else if (msg?.type === 'result' && waitDone) {
+      const { resolve, reject } = waitDone; waitDone = null;
+      if (msg.ok) resolve(msg.data);
+      else reject(err(msg.error?.code || 'INTERNAL', msg.error?.message || '本地直传失败'));
+    }
+  });
+  port.onDisconnect.addListener(() => {
+    const why = chrome.runtime.lastError?.message || '页面连接中断';
+    failAll(err('PAGE_BUSY', `本地文件直传中断（${why}）`));
+  });
+  const sendAndAck = (msg) => {
+    if (dead) return Promise.reject(dead);
+    return new Promise((resolve, reject) => {
+      waitAck = { resolve, reject };
+      try { port.postMessage(msg); } catch (e) { waitAck = null; reject(err('INTERNAL', e.message || String(e))); }
+    });
+  };
+  try {
+    await sendAndAck({
+      type: 'init', name: file.name, mime: type, size: file.size,
+      ...(p.selector ? { selector: p.selector } : {}),
+      ...(p.dropSelector ? { dropSelector: p.dropSelector } : {}),
+    });
+    for (let off = 0; off < file.size; off += LOCAL_UPLOAD_CHUNK) {
+      const buf = await file.slice(off, Math.min(off + LOCAL_UPLOAD_CHUNK, file.size)).arrayBuffer();
+      await sendAndAck({ type: 'chunk', data: bytesToBase64(new Uint8Array(buf)) });
+    }
+    const data = await new Promise((resolve, reject) => {
+      if (dead) return reject(dead);
+      waitDone = { resolve, reject };
+      try { port.postMessage({ type: 'done' }); } catch (e) { waitDone = null; reject(err('INTERNAL', e.message || String(e))); }
+    });
+    return { ...(data && typeof data === 'object' ? data : { text: String(data || '') }), audit: `upload local ${folder}/${rel} ${file.size}` };
+  } finally {
+    try { port.disconnect(); } catch {}
+  }
 }
 
 // 上传：素材从配对服务器取，本机磁盘一个字节都不碰。

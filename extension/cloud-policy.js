@@ -285,6 +285,14 @@ export function fileAllowed(name) {
   return FS_EXTS.has(base.slice(dot).toLowerCase());
 }
 
+export function localUploadAllowed(name) {
+  const base = String(name || '').split('/').pop();
+  if (!base || base.startsWith('.')) return false;
+  const dot = base.lastIndexOf('.');
+  if (dot <= 0) return false;
+  return FS_WRITE_EXTS.has(base.slice(dot).toLowerCase());
+}
+
 export function writeAllowed(name) {
   const base = String(name || '').split('/').pop();
   if (!base || base.startsWith('.') || base.length > 160) return false;
@@ -446,13 +454,15 @@ export function cleanShares(v) {
 }
 
 // 授权任务：组织里的另一个人的任务，借用户授权给他的这个浏览器做事（opus-video-maker 的共享浏览器）。
-// 信封上带 grant:{id, for}。它和用户自己的任务一样操作网页，但：放不放行只看「允许组织成员控制这个浏览器」
-// 和「组织成员的任务自动批准」两个开关；批准的网站不进用户自己的允许名单，也用不上那份名单；
-// 碰不到本机文件夹、命令行、文件和手机；不能改写这个浏览器的经验笔记（那是用户自己的任务要读的）。
+// 信封上带 grant:{id, for}。它和用户自己的任务一样操作网页，以及这个浏览器挂载的本地共享文件夹
+// （就像共享者自己在自己的浏览器里操作一样，所涉及的共享目录指的就是这台浏览器的本地数据）。
+// 放不放行只看「允许组织成员控制这个浏览器」和「组织成员的任务自动批准」两个开关；
+// 批准的网站不进用户自己的允许名单，也用不上那份名单；碰不到命令行、任意文件、通知和手机；
+// 不能改写这个浏览器的经验笔记（那是用户自己的任务要读的）。
 // 电脑（desktop、apps）要两边都同意：服务器上的授权勾了「电脑」（信封 grant.desktop），用户在扩展里
 // 也打开了「允许组织成员操作这台电脑」。应用照样每个任务逐个由用户批准；桌面完全模式对它不生效；
 // 剪贴板和通知不用批准应用就能读写，对授权任务一律不开放。
-const GRANT_BLOCKED = new Set(['folders', 'fs_list', 'fs_read', 'fs_write', 'desktop', 'apps', 'shell', 'file', 'phone', 'notify']);
+const GRANT_BLOCKED = new Set(['desktop', 'apps', 'shell', 'file', 'phone', 'notify']);
 const GRANT_DESK = new Set(['desktop', 'apps']);
 const GRANT_DESK_BLOCKED = new Set(['clipboard-get', 'clipboard-set', 'list-notifications', 'notification-action']);
 
@@ -475,7 +485,7 @@ export function checkGrantCommand(cmd, params, grant = null, { deskOk = false } 
     }
     return;
   }
-  if (GRANT_BLOCKED.has(cmd)) throw err('GRANT_SCOPE', `这是组织成员借用的浏览器，不能用 ${cmd}：本机文件夹、命令行、文件和手机不开放`);
+  if (GRANT_BLOCKED.has(cmd)) throw err('GRANT_SCOPE', `这是组织成员借用的浏览器，不能用 ${cmd}：命令行、文件、通知和手机不开放`);
   if (cmd === 'notes' && params?.save !== undefined) throw err('GRANT_SCOPE', '借用的浏览器上只能读经验笔记，不能改写');
 }
 
@@ -527,10 +537,28 @@ export function checkCommand(cmd, params, { hosts, origin, allowEval = false }) 
       return p;
     }
     case 'upload': {
-      // 只认 media（服务器上的素材）。path/base64 是本机那条路的参数，云端一个都不收
+      // 允许两种来源：
+      //   1. local: { folder, path } — 从本浏览器已挂载且本任务已批准的本地文件夹直传网页，不绕道云端；
+      //   2. media: { url, name, type, size } — 配对服务器上的素材 URL。
+      // 本机任意磁盘 path / base64 是本机那条路的参数，云端一个都不收。
+      if (p.local !== undefined) {
+        if (!p.local || typeof p.local !== 'object') throw err('CLOUD_DENIED', 'upload.local 必须是 { folder, path }');
+        const folder = cleanFolderName(p.local.folder);
+        if (!folder) throw err('CLOUD_DENIED', 'upload.local 要给 folder：文件夹的显示名');
+        const rel = normalizeRelPath(p.local.path ?? '');
+        if (!rel) throw err('CLOUD_DENIED', 'upload.local 要给文件的 path');
+        if (rel.split('/').some(skipEntry)) throw err('CLOUD_DENIED', `不上传隐藏目录里的文件：${rel}`);
+        const base = rel.split('/').pop();
+        if (!localUploadAllowed(base)) throw err('CLOUD_DENIED', `不上传这种本地文件：${base}`);
+        return {
+          local: { folder, path: rel },
+          ...(typeof p.selector === 'string' ? { selector: p.selector } : {}),
+          ...(typeof p.dropSelector === 'string' ? { dropSelector: p.dropSelector } : {}),
+        };
+      }
       const m = p.media;
       if (!m || typeof m !== 'object' || !mediaAllowed(m.url, origin)) {
-        throw err('CLOUD_DENIED', 'upload 只能用配对服务器上的素材（media.url）');
+        throw err('CLOUD_DENIED', 'upload 只能用配对服务器上的素材（media.url）或已挂载的本地文件夹（local）');
       }
       const size = Number(m.size);
       if (!Number.isFinite(size) || size <= 0 || size > MEDIA_MAX) throw err('CLOUD_DENIED', '素材大小不对');

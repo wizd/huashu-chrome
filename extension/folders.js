@@ -18,7 +18,7 @@
 //
 // 这里不认识云端命令。谁能读写、哪种文件、字节从哪来往哪送，由 cloud-policy.js 决定。
 
-import { cleanFolderName, fileAllowed, writeAllowed, skipEntry, matchGlob, FS_FILE_MAX, FS_LIST_MAX, FS_FOLDERS_MAX } from './cloud-policy.js';
+import { cleanFolderName, fileAllowed, localUploadAllowed, writeAllowed, skipEntry, matchGlob, FS_FILE_MAX, MEDIA_MAX, FS_LIST_MAX, FS_FOLDERS_MAX } from './cloud-policy.js';
 
 const DB = 'hc-folders';
 
@@ -210,7 +210,7 @@ export async function listTree(handle, { path = '', depth = 3, glob = '', folder
         if (levelsLeft > 1) await walk(h, childRel, levelsLeft - 1);
         continue;
       }
-      if (!fileAllowed(name)) continue;
+      if (!localUploadAllowed(name)) continue;
       if (glob && !matchGlob(childRel, glob)) continue;
       let size = null;
       try {
@@ -258,7 +258,7 @@ export async function countTop(id) {
       if (h.kind === 'directory') dirs++;
       else {
         files++;
-        if (fileAllowed(name)) readable++;
+        if (localUploadAllowed(name)) readable++;
       }
     }
   } catch (e) {
@@ -282,6 +282,26 @@ export async function readFile(handle, rel) {
     throw fail('CLOUD_DENIED', `不读取这种文件：${base}`);
   }
   if (file.size > FS_FILE_MAX) throw fail('CLOUD_DENIED', `「${base}」有 ${sizeText(file.size)}，超过单文件 32MB 上限`);
+  return file;
+}
+
+// 本地文件夹直传网页：支持文档、图片、音视频、字幕，单文件上限 2GB（不经过云端中转）。
+export async function readFileForUpload(handle, rel) {
+  await assertGranted(handle);
+  if (rel.split('/').some(skipEntry)) throw fail('CLOUD_DENIED', `不上传隐藏目录里的文件：${rel}`);
+  let file;
+  try {
+    const h = await resolve(handle, rel, 'file');
+    file = await h.getFile();
+  } catch (e) {
+    throw mapFsError(e, rel);
+  }
+  const base = rel.split('/').pop();
+  if (skipEntry(base) || !localUploadAllowed(base) || !localUploadAllowed(file.name)) {
+    throw fail('CLOUD_DENIED', `不上传这种本地文件：${base}`);
+  }
+  if (!file.size) throw fail('BAD_PARAMS', `文件是空的：${base}`);
+  if (file.size > MEDIA_MAX) throw fail('CLOUD_DENIED', `「${base}」有 ${sizeText(file.size)}，超过单文件 2GB 上限`);
   return file;
 }
 

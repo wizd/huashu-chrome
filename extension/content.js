@@ -1842,8 +1842,20 @@
   // 「该投给哪个 input」这件事有两个调用方：base64 路径的 doUpload，和走 CDP 的
   // uploadTarget（大文件不经过桥，只把 selector 交出去）。抽出来是为了两条路
   // 永远挑中同一个 input——两边各写一份的话，小文件和大文件会投到不同的框里。
+  function querySelectorDeep(sel, root = document) {
+    const direct = root.querySelector(sel);
+    if (direct) return direct;
+    for (const el of root.querySelectorAll('*')) {
+      if (el.shadowRoot) {
+        const hit = querySelectorDeep(sel, el.shadowRoot);
+        if (hit) return hit;
+      }
+    }
+    return null;
+  }
+
   function findFileInput(p) {
-    if (p.selector) return document.querySelector(p.selector);
+    if (p.selector) return querySelectorDeep(p.selector);
     return [...document.querySelectorAll('input[type=file]')].find((el) => {
       const acc = el.getAttribute('accept') || '';
       return !acc || acc.split(',').some((a) => {
@@ -2256,4 +2268,44 @@
     })();
     return true; // 异步响应
   });
+  // 本地文件夹分片直传：SW 通过 Port 逐片把 FileSystemFileHandle 的字节送进当前标签页，
+  // 不经过云端中转，在这里拼回 File 并走同一套 putFile（支持 input[type=file] 与拖放）。
+  chrome.runtime.onConnect.addListener((port) => {
+    if (port.name !== 'hc-local-upload') return;
+    let meta = null;
+    const chunks = [];
+    let total = 0;
+    port.onMessage.addListener((msg) => {
+      try {
+        if (msg?.type === 'init') {
+          meta = {
+            name: msg.name || 'file',
+            type: msg.mime || 'application/octet-stream',
+            selector: msg.selector,
+            dropSelector: msg.dropSelector,
+          };
+          port.postMessage({ type: 'ack' });
+          return;
+        }
+        if (msg?.type === 'chunk') {
+          const bin = atob(msg.data || '');
+          const bytes = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+          chunks.push(bytes);
+          total += bytes.length;
+          port.postMessage({ type: 'ack' });
+          return;
+        }
+        if (msg?.type === 'done') {
+          if (!meta) throw fail('INTERNAL', '本地直传缺少文件元信息');
+          const file = new File(chunks, meta.name, { type: meta.type });
+          const res = putFile(file, meta, total);
+          port.postMessage({ type: 'result', ok: true, data: res.data });
+        }
+      } catch (e) {
+        try { port.postMessage({ type: 'result', ok: false, error: { code: e?.code || 'INTERNAL', message: e?.message || String(e) } }); } catch {}
+      }
+    });
+  });
+
 })();

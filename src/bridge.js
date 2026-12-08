@@ -448,6 +448,8 @@ export function startBridge({ port = DEFAULT_PORT, token = newToken(), writeInfo
         for (const [k, v] of pending) if (v.id === msg.id) { key = k; p = v; break; }
       }
       if (!p) return; // 已超时，丢弃
+      // 回执只能由承接该命令的实例（或其重连后的同 instanceId）交回，防跨实例伪造回执
+      if (p.ext && p.ext !== ws && p.ext.instanceId !== ws.instanceId) return;
       clearTimeout(p.timer);
       clearTimeout(p.orphanTimer);   // 断线宽限期里补发回来的，正是宽限的意义
       pending.delete(key);
@@ -588,20 +590,30 @@ export function startBridge({ port = DEFAULT_PORT, token = newToken(), writeInfo
 // 产品又一次亲手把凭据引到了没脱敏的字段上。键名脱敏对它结构性无效：
 // 字段叫 prompt，而 prompt 的全部价值就是那段话，整条脱掉审计就废了。
 // 补法见 extension/redact.js 的 scrubProse：按词切，只挖像凭据的词。
-const SECRET_KEYS = new Set(['text', 'value', 'password', 'token', 'secret', 'code']);
+const SECRET_KEYS = new Set([
+  'text', 'value', 'password', 'token', 'secret', 'code',
+  'authorization', 'cookie', 'set-cookie', 'x-api-key', 'apikey', 'api_key', 'body',
+]);
 
 function scrub(v, depth = 0) {
-  if (v == null || depth > 8) return v;
+  if (v == null) return v;
+  if (depth > 8) return '<truncated>';
   if (Array.isArray(v)) return v.map((x) => scrub(x, depth + 1));
   // 任何还没被键名接走的字符串都过一遍正文层：不点名 prompt，
   // 是因为下一个带正文的命令叫什么现在还不知道，而下一个人不会记得回来改这里
   if (typeof v !== 'object') return typeof v === 'string' ? scrubProse(v) : v;
   const out = {};
   for (const [k, val] of Object.entries(v)) {
-    if (typeof val === 'string' && SECRET_KEYS.has(k)) out[k] = `<${val.length}字>`;
+    const lk = k.toLowerCase();
+    if (typeof val === 'string' && SECRET_KEYS.has(lk)) out[k] = `<${val.length}字>`;
+    else if (lk === 'headers' && val && typeof val === 'object' && !Array.isArray(val)) {
+      const h = {};
+      for (const [hk, hv] of Object.entries(val)) h[hk] = typeof hv === 'string' ? `<${hv.length}字>` : scrub(hv, depth + 1);
+      out[k] = h;
+    }
     // upload 的 base64 是整个文件，进日志等于把文件抄一遍
-    else if (k === 'base64' && typeof val === 'string') out[k] = `<${Math.round(val.length * 0.75 / 1024)}KB>`;
-    else if (k === 'expr' && typeof val === 'string' && val.length > 200) out[k] = val.slice(0, 200) + '…';
+    else if (lk === 'base64' && typeof val === 'string') out[k] = `<${Math.round(val.length * 0.75 / 1024)}KB>`;
+    else if (lk === 'expr' && typeof val === 'string' && val.length > 200) out[k] = scrubProse(val.slice(0, 200)) + '…';
     else out[k] = scrub(val, depth + 1);
   }
   return out;

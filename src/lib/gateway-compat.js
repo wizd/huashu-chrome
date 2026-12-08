@@ -15,6 +15,8 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import dns from 'node:dns/promises';
+import net from 'node:net';
 
 const ASPECT = { landscape: '16:9', portrait: '9:16', square: '1:1', 'four-three': '4:3', 'three-four': '3:4' };
 const IMG_FAMILY = {
@@ -84,15 +86,81 @@ export function listModels() {
 const IMG_MAX = 20 * 1024 * 1024;
 const EXT = { 'image/png': '.png', 'image/jpeg': '.jpg', 'image/jpg': '.jpg', 'image/webp': '.webp', 'image/gif': '.gif' };
 
+function isPrivateIp(ip) {
+  const s = String(ip || '').toLowerCase();
+  if (s.startsWith('::ffff:')) return isPrivateIp(s.slice(7));
+  if (net.isIPv4(s)) {
+    const [a, b] = s.split('.').map(Number);
+    return a === 0 || a === 10 || a === 127 || (a === 169 && b === 254)
+      || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
+  }
+  if (net.isIPv6(s)) {
+    return s === '::' || s === '::1' || s.startsWith('fe80:') || s.startsWith('fc') || s.startsWith('fd');
+  }
+  return true;
+}
+
+async function assertPublicUrl(raw) {
+  let u;
+  try { u = new URL(raw); } catch { throw Object.assign(new Error('非法 URL'), { status: 400, code: 'BAD_IMAGE' }); }
+  if (!/^https?:$/.test(u.protocol)) throw Object.assign(new Error('仅支持 http/https URL'), { status: 400, code: 'BAD_IMAGE' });
+  const host = u.hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  if (!host || host === 'localhost' || host.endsWith('.localhost') || host.endsWith('.local')) {
+    throw Object.assign(new Error('不允许访问本机或内网地址'), { status: 400, code: 'BAD_IMAGE' });
+  }
+  if (net.isIP(host)) {
+    if (isPrivateIp(host)) throw Object.assign(new Error('不允许访问本机或内网 IP'), { status: 400, code: 'BAD_IMAGE' });
+    return u;
+  }
+  const addrs = await dns.lookup(host, { all: true }).catch(() => []);
+  if (!addrs.length || addrs.some((a) => isPrivateIp(a.address))) {
+    throw Object.assign(new Error('不允许访问解析到本机或内网的地址'), { status: 400, code: 'BAD_IMAGE' });
+  }
+  return u;
+}
+
+async function readStreamLimited(res, maxBytes, errCode = 'BAD_IMAGE', errStatus = 400) {
+  const cl = Number(res.headers.get('content-length'));
+  if (Number.isFinite(cl) && cl > maxBytes) {
+    throw Object.assign(new Error(`响应体超过 ${Math.round(maxBytes / 1048576)}MB 上限`), { status: errStatus, code: errCode });
+  }
+  if (!res.body) return Buffer.from(await res.arrayBuffer());
+  const chunks = [];
+  let total = 0;
+  for await (const c of res.body) {
+    total += c.length;
+    if (total > maxBytes) {
+      throw Object.assign(new Error(`响应体超过 ${Math.round(maxBytes / 1048576)}MB 上限`), { status: errStatus, code: errCode });
+    }
+    chunks.push(c);
+  }
+  return Buffer.concat(chunks, total);
+}
+
+async function fetchPublic(raw, { timeoutMs = 60000, maxRedirects = 5 } = {}) {
+  let cur = (await assertPublicUrl(raw)).href;
+  for (let i = 0; i <= maxRedirects; i++) {
+    const r = await fetch(cur, { redirect: 'manual', signal: AbortSignal.timeout(timeoutMs) });
+    if (r.status >= 300 && r.status < 400) {
+      const loc = r.headers.get('location');
+      if (!loc) return r;
+      cur = (await assertPublicUrl(new URL(loc, cur).href)).href;
+      continue;
+    }
+    return r;
+  }
+  throw Object.assign(new Error('重定向次数过多'), { status: 400, code: 'BAD_IMAGE' });
+}
+
 async function saveImage(src, dir, i) {
   let buf; let type;
   const d = /^data:([^;,]+)?(;base64)?,(.*)$/s.exec(src.uri || '');
   if (src.data) { buf = Buffer.from(src.data, 'base64'); type = src.mimeType; }
   else if (d) { buf = d[2] ? Buffer.from(d[3], 'base64') : Buffer.from(decodeURIComponent(d[3])); type = d[1]; }
   else if (/^https?:\/\//i.test(src.uri || '')) {
-    const r = await fetch(src.uri, { signal: AbortSignal.timeout(60000) });
+    const r = await fetchPublic(src.uri, { timeoutMs: 60000 });
     if (!r.ok) throw Object.assign(new Error(`取输入图失败 ${r.status}：${src.uri.slice(0, 120)}`), { status: 400, code: 'BAD_IMAGE' });
-    buf = Buffer.from(await r.arrayBuffer());
+    buf = await readStreamLimited(r, IMG_MAX, 'BAD_IMAGE', 400);
     type = r.headers.get('content-type')?.split(';')[0];
   } else throw Object.assign(new Error('输入图只接受 data URI、http(s) URL 或 inlineData'), { status: 400, code: 'BAD_IMAGE' });
   if (!buf.length || buf.length > IMG_MAX) throw Object.assign(new Error('输入图为空或超过 20MB'), { status: 400, code: 'BAD_IMAGE' });
@@ -279,11 +347,11 @@ export function createCompat({ submit, cancel, readJson, json, findMedia = () =>
       return;
     }
     let r;
-    try { r = await fetch(u, { redirect: 'follow', signal: AbortSignal.timeout(120000) }); } catch (e) {
+    try { r = await fetchPublic(u.href, { timeoutMs: 120000 }); } catch (e) {
       throw Object.assign(new Error(`下载媒体失败：${e.message}`), { status: 502, code: 'MEDIA_DOWNLOAD_FAILED' });
     }
     if (!r.ok) throw Object.assign(new Error(`下载媒体失败：HTTP ${r.status}（签名约 6 小时过期）`), { status: r.status === 403 || r.status === 404 ? 404 : 502, code: 'MEDIA_DOWNLOAD_FAILED' });
-    const buf = Buffer.from(await r.arrayBuffer());
+    const buf = await readStreamLimited(r, MEDIA_MAX, 'MEDIA_DOWNLOAD_FAILED', 502);
     if (!buf.length || buf.length > MEDIA_MAX) throw Object.assign(new Error('媒体为空或超过 200MB'), { status: 502, code: 'MEDIA_DOWNLOAD_FAILED' });
     res.writeHead(200, { 'content-type': r.headers.get('content-type') || (m[1] === 'video' ? 'video/mp4' : 'image/jpeg'), 'content-length': buf.length, 'cache-control': 'no-store' });
     res.end(buf);

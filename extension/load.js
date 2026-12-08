@@ -34,7 +34,7 @@ export function loadHostAllowed(def, url) {
   let host = '', web = false;
   try { const u = new URL(url); host = u.hostname; web = /^https?:$/.test(u.protocol); } catch { /* 非网页地址 */ }
   if (def.hosts === 'task') return web && !!host;
-  return hostMatches(host, def.hosts);
+  return web && hostMatches(host, def.hosts);
 }
 
 export const hostsText = (def) => (def.hosts === 'task' ? '本任务允许的网站' : def.hosts.join('、'));

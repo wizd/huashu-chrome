@@ -48,19 +48,23 @@ export function isBrowserMainTitle(title) {
   return BROWSER_TITLE.test(String(title ?? ''));
 }
 
-// 快照树里有没有系统文件对话框的那组控件
+// 快照树里有没有系统文件对话框的那组控件；若树内含网页文档节点（document / root_web_area），
+// 则属于浏览器网页内容而非系统原生文件对话框，防网页用 id="1148" / id="1" 伪造。
 export function isFileDialogTree(tree) {
   let name = false;
   let ok = false;
+  let web = false;
   const walk = (n, depth) => {
-    if (!n || typeof n !== 'object' || depth > 40 || (name && ok)) return;
+    if (!n || typeof n !== 'object' || depth > 40 || web) return;
+    const role = String(n.role || '').toLowerCase();
+    if (role === 'document' || role === 'root_web_area' || role === 'webarea') { web = true; return; }
     const id = n.native_id?.value;
     if (id === '1148') name = true;
-    if (id === '1' && n.role === 'button') ok = true;
+    if (id === '1' && role === 'button') ok = true;
     for (const c of Array.isArray(n.children) ? n.children : []) walk(c, depth + 1);
   };
   walk(tree, 0);
-  return name && ok;
+  return !web && name && ok;
 }
 
 // 两条通道都不碰的：密码管理器（凭据不进上下文）
@@ -232,6 +236,9 @@ export function checkDesktop(params, ctx = {}) {
       app = rec.app;
       title = rec.window?.title || '';
       target = rec.refs[/:(e\d+)$/.exec(ref)[1]] || null;
+      if (spec.ref && !target && !full) {
+        throw err('DESKTOP_DENIED', `快照里没有记录 ${ref}：先重新 snapshot 再点，不能按猜测编号操作`);
+      }
     }
     if (spec.ref) argv.push(ref);
     else argv.push('--root', ref);
@@ -316,6 +323,16 @@ export function checkDesktop(params, ctx = {}) {
     case 'press': {
       const combo = str(p.keys, 40);
       if (!COMBO_RE.test(combo)) throw err('DESKTOP_DENIED', 'keys 要写成 return / escape / ctrl+s 这样');
+      if (channel === 'cloud' && !full) {
+        const parts = combo.toLowerCase().split('+');
+        const has = (k) => parts.includes(k);
+        const sys = has('win') || has('super') || has('meta')
+          || (has('cmd') && (has('space') || has('tab') || has('q')))
+          || (has('alt') && (has('tab') || has('f4') || has('space')))
+          || (has('ctrl') && has('alt'))
+          || (has('ctrl') && has('shift') && has('esc'));
+        if (sys) throw err('DESKTOP_DENIED', `云端不能发送系统级快捷键：${combo}`);
+      }
       argv.push(combo);
       where();
       break;

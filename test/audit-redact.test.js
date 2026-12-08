@@ -74,6 +74,11 @@ test('不炸在循环引用和奇怪输入上', () => {
   assert.doesNotThrow(() => redact(a));
   assert.equal(redact(null), null);
   assert.equal(redact('字符串'), '字符串');
+  // 超过深度上限不再原样泄露，headers/Authorization/body 均脱敏
+  const deep = { a: { b: { c: { d: { e: { f: { g: { h: { i: { secret: 'plain-leak' } } } } } } } } } };
+  assert.doesNotMatch(JSON.stringify(redact(deep)), /plain-leak/);
+  const req = redact({ init: { headers: { Authorization: 'Bearer sk-1234567890abcdef', Cookie: 'sid=xyz' }, body: '{"pwd":"abc"}' } });
+  assert.doesNotMatch(JSON.stringify(req), /sk-1234567890|sid=xyz|abc/);
 });
 
 // ——— 按键名脱敏漏掉的第二条路：写在正文里的凭据 ———

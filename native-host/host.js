@@ -77,14 +77,33 @@ function readMessage() {
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
+    let expected = null;
+    let done = false;
+    const finish = (err, val) => {
+      if (done) return;
+      done = true;
+      if (err) reject(err);
+      else resolve(val);
+    };
     process.stdin.on('data', (b) => {
+      if (done) return;
       chunks.push(b);
       size += b.length;
-      if (size > IN_MAX + 4) reject(new Error('消息太大'));
-      const buf = Buffer.concat(chunks);
-      if (buf.length >= 4 && buf.length >= 4 + buf.readUInt32LE(0)) resolve(JSON.parse(buf.subarray(4, 4 + buf.readUInt32LE(0)).toString('utf8')));
+      if (size > IN_MAX + 4) return finish(new Error('消息太大'));
+      if (expected === null && size >= 4) {
+        expected = Buffer.concat(chunks, size).readUInt32LE(0);
+        if (expected > IN_MAX) return finish(new Error('消息太大'));
+      }
+      if (expected !== null && size >= 4 + expected) {
+        try {
+          const buf = Buffer.concat(chunks, size);
+          finish(null, JSON.parse(buf.subarray(4, 4 + expected).toString('utf8')));
+        } catch {
+          finish(new Error('消息 JSON 不合法'));
+        }
+      }
     });
-    process.stdin.on('end', () => reject(new Error('没有收到消息')));
+    process.stdin.on('end', () => finish(new Error('没有收到消息')));
   });
 }
 

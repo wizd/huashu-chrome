@@ -150,8 +150,8 @@ export function saveSite({ id, doc, args, code }) {
   const { domain, name } = parseId(id);
   const file = path.join(LOCAL_SITES, domain, `${name}.js`);
   const head = [
-    `// @doc ${String(doc || '').replace(/\n/g, ' ').trim() || '(没写说明)'}`,
-    args ? `// @args ${typeof args === 'string' ? args : JSON.stringify(args)}` : null,
+    `// @doc ${String(doc || '').replace(/[\r\n]+/g, ' ').trim() || '(没写说明)'}`,
+    args ? `// @args ${String(typeof args === 'string' ? args : JSON.stringify(args)).replace(/[\r\n]+/g, ' ').trim()}` : null,
     `// @saved ${new Date().toISOString().slice(0, 10)}`,
     '// 由 script({save}) 生成：这段代码在真实页面上跑通过一次才会被存下来。改它就是改这个文件，或再 save 一次覆盖。',
   ].filter(Boolean).join('\n');

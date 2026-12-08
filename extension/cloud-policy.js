@@ -133,10 +133,10 @@ export const FS_EXTS = new Set([
   '.md', '.markdown', '.txt', '.pdf', '.docx', '.xlsx', '.pptx', '.csv', '.json', '.html', '.htm',
   '.png', '.jpg', '.jpeg', '.gif', '.webp',
 ]);
-// 写进用户文件夹的文件：能读的那些，加上音视频和字幕。可执行文件、脚本、快捷方式、
-// SVG、压缩包一律不写——它们放进用户的文件夹后，双击就能跑。
+// 写进用户文件夹的文件：能读的文档和图片（不含 .html/.htm，防双击执行脚本），加上音视频和字幕。
+// 可执行文件、脚本、快捷方式、HTML、SVG、压缩包一律不写——它们放进用户的文件夹后，双击就能跑。
 export const FS_WRITE_EXTS = new Set([
-  ...FS_EXTS,
+  ...[...FS_EXTS].filter((ext) => ext !== '.html' && ext !== '.htm'),
   '.mp4', '.mov', '.webm', '.mkv', '.m4v', '.m4a', '.mp3', '.wav', '.aac', '.flac', '.ogg', '.opus',
   '.srt', '.vtt', '.ass',
 ]);
@@ -302,18 +302,22 @@ export function writeAllowed(name) {
   return FS_WRITE_EXTS.has(base.slice(dot).toLowerCase());
 }
 
-// 只支持 *（一段里）和 **（跨目录）。不解释 shell，不接收 ..。
+// 只支持 *（一段里）和 **（跨目录）。不解释 shell，不接收 ..；合并连续通配并限制数量防 ReDoS。
 export function matchGlob(rel, glob) {
   const g = String(glob || '').trim();
   if (!g) return true;
+  const s = g.replace(/\\/g, '/').replace(/\*{3,}/g, '**').replace(/(?:\*\*\/){2,}/g, '**/');
   let re = '';
-  const s = g.replace(/\\/g, '/');
+  let wild = 0;
   for (let i = 0; i < s.length; i++) {
     if (s[i] === '*' && s[i + 1] === '*') {
+      if (++wild > 6) return false;
       if (s[i + 2] === '/') { re += '(?:.*/)?'; i += 2; }
       else { re += '.*'; i += 1; }
-    } else if (s[i] === '*') re += '[^/]*';
-    else if (s[i] === '?') re += '[^/]';
+    } else if (s[i] === '*') {
+      if (++wild > 6) return false;
+      re += '[^/]*';
+    } else if (s[i] === '?') re += '[^/]';
     else re += s[i].replace(/[.+^${}()|[\]\\]/g, '\\$&');
   }
   return new RegExp(`^${re}$`).test(rel);

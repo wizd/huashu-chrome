@@ -10,7 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {
-  checkDesktop, checkObserved, recordOf, filterWindows, checkSteps, cleanApps, appsToAsk, deskAutoFor, sensitivity, STEPS_MAX,
+  checkDesktop, checkObserved, recordOf, filterWindows, checkSteps, cleanApps, appsToAsk, deskAutoFor, sensitivity, STEPS_MAX, isFileDialogTree,
 } from '../extension/desktop-policy.js';
 import { resolveTarget, routeHere, stampFrom, cleanDevice, capOf, browserIdentity, defaultDeviceName, cleanDeviceName, DEVICE_NAME_MAX } from '../extension/device.js';
 import { DesktopSession, formatExitError, prepareBinaryEnv } from '../src/lib/desktop.js';
@@ -246,6 +246,20 @@ test('云端命令表：desktop / apps 可用，apps 申请过滤掉浏览器和
   assert.ok(recheck(['launch', '--session=cloud-j1', '--', 'powershell']));
   assert.ok(recheck(['launch', '--session=cloud-j1', '--', 'Google Chrome']));
   assert.ok(recheck(['snapshot', '--app=C:\\Windows\\System32\\cmd.exe', '--session=cloud-j1']));
+
+  // 云端 press 禁止系统级快捷键
+  for (const keys of ['win+r', 'cmd+space', 'alt+tab', 'ctrl+shift+esc', 'alt+f4']) {
+    denied(() => checkDesktop({ cmd: 'press', app: 'notepad', keys }, ctx({ channel: 'cloud', apps: ['notepad'], session: 'cloud-j1' })), 'DESKTOP_DENIED');
+  }
+  // 未记录在快照里的 ref 编号禁止盲猜绕过敏感校验
+  denied(() => checkDesktop({ cmd: 'click', ref: '@snote01:e999' }, ctx({ channel: 'cloud', apps: ['notepad'], session: 'cloud-j1' })), 'DESKTOP_DENIED');
+  // 含网页 document 节点的树不能伪造系统文件对话框
+  assert.equal(isFileDialogTree(node('window', 'x', null, { children: [
+    node('document', 'page', null, { children: [
+      node('textfield', 'f', '@s1:e1', { native_id: { value: '1148' } }),
+      node('button', 'ok', '@s1:e2', { native_id: { value: '1' } }),
+    ] }),
+  ] })), false);
 });
 
 // ---------- 设备 ----------

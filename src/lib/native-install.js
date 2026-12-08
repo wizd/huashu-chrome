@@ -54,15 +54,23 @@ function manifestDirs() {
   return ['google-chrome', 'chromium', 'microsoft-edge', 'BraveSoftware/Brave-Browser'].map((b) => path.join(h, '.config', b, 'NativeMessagingHosts'));
 }
 
+const shQuote = (s) => `'${String(s).replace(/'/g, "'\\''")}'`;
+const cmdPath = (s) => {
+  const v = String(s);
+  if (/[\r\n"]/.test(v)) throw new Error(`启动路径含非法字符：${v}`);
+  return v.replace(/%/g, '%%');
+};
+
 export function install({ extraExtIds = [] } = {}) {
   ensureHome();
-  fs.mkdirSync(DIR, { recursive: true });
+  fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
   const win = process.platform === 'win32';
   const launcher = path.join(DIR, win ? 'vcorp-desktop-host.cmd' : 'vcorp-desktop-host');
   fs.writeFileSync(launcher, win
-    ? `@echo off\r\n"${process.execPath}" "${HOST_JS}" %*\r\n`
-    : `#!/bin/sh\nexec "${process.execPath}" "${HOST_JS}" "$@"\n`);
-  if (!win) fs.chmodSync(launcher, 0o755);
+    ? `@echo off\r\n"${cmdPath(process.execPath)}" "${cmdPath(HOST_JS)}" %*\r\n`
+    : `#!/bin/sh\nexec ${shQuote(process.execPath)} ${shQuote(HOST_JS)} "$@"\n`,
+  { mode: 0o700 });
+  if (!win) fs.chmodSync(launcher, 0o700);
   const id = ourExtensionId();
   const origins = allowedOrigins(id, extraExtIds);
   fs.writeFileSync(MANIFEST, JSON.stringify({
@@ -71,7 +79,7 @@ export function install({ extraExtIds = [] } = {}) {
     path: launcher,
     type: 'stdio',
     allowed_origins: origins,
-  }, null, 2));
+  }, null, 2), { mode: 0o600 });
   const placed = [];
   if (win) {
     for (const key of REG_KEYS) {

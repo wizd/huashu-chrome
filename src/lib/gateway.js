@@ -340,11 +340,16 @@ export function createGateway({ log = () => {}, touch = () => {}, token = apiTok
     try {
       const url = new URL(req.url, 'http://127.0.0.1');
       parts = url.pathname.split('/').filter(Boolean).map(decodeURIComponent);
-      // 网页不许调：浏览器发起的请求一定带 Origin（含 DNS rebinding 过来的），本机程序不带
+      // 校验 Host 头防 DNS rebinding（浏览器同源 GET 不带 Origin，靠 Host 兜底）
+      const host = String(req.headers.host || '').trim();
+      if (host && !/^(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$/i.test(host)) {
+        throw httpErr(403, 'FORBIDDEN_HOST', '不接受非本机 Host 头');
+      }
+      // 网页不许调：浏览器发起的跨域请求带 Origin，本机程序不带
       if (req.headers.origin) throw httpErr(403, 'FORBIDDEN_ORIGIN', '不接受浏览器网页发起的请求');
       // token 三种放法：Authorization: Bearer（OpenAI）、x-goog-api-key 头或 ?key=（Gemini SDK）
       const got = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '') || String(req.headers['x-goog-api-key'] || '') || url.searchParams.get('key') || '';
-      if (!tokenEquals(got, token)) throw httpErr(401, 'BAD_TOKEN', `缺少或错误的 API token（Authorization: Bearer / x-goog-api-key / ?key=）。token 在 ${API_FILE}`);
+      if (!tokenEquals(got, token)) throw httpErr(401, 'BAD_TOKEN', '缺少或错误的 API token（Authorization: Bearer / x-goog-api-key / ?key=）');
 
       if (await compat.handle(req, res, url, parts)) return;
       if (parts[0] !== 'v1') throw httpErr(404, 'NOT_FOUND', '接口在 /v1、/v1beta 下');

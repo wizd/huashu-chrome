@@ -74,6 +74,7 @@ test('hosts 判定：含子域，不含相似域名', () => {
   assert.ok(loadHostAllowed(def, 'https://pro.easyeda.com/editor'));
   assert.ok(!loadHostAllowed(def, 'https://pro.lceda.cn.evil.com/'));
   assert.ok(!loadHostAllowed(def, 'https://lceda.cn/'));
+  assert.ok(!loadHostAllowed(def, 'file://pro.lceda.cn/editor'));
   assert.ok(!loadHostAllowed(def, 'chrome://extensions'));
 });
 

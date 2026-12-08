@@ -12,6 +12,7 @@ import {
   checkDesktop, checkObserved, recordOf, filterWindows, checkSteps, snapshotIdOf,
 } from '../../extension/desktop-policy.js';
 import { renderEnvelope } from '../../extension/desktop-render.js';
+import { HOME, ensureHome } from './paths.js';
 
 const require = createRequire(import.meta.url);
 
@@ -186,7 +187,10 @@ export class DesktopSession {
     }
     let shot = null;
     if (chk.cmd === 'screenshot') {
-      shot = path.join(os.tmpdir(), `vcorp-desktop-${process.pid}-${Date.now()}.png`);
+      ensureHome();
+      const shotDir = path.join(HOME, 'shots');
+      fs.mkdirSync(shotDir, { recursive: true, mode: 0o700 });
+      shot = path.join(shotDir, `shot-${process.pid}-${Date.now()}.png`);
       chk.argv.push(shot);
     }
     const env = await this.runner(chk.argv, { bin: this.bin, timeoutMs });

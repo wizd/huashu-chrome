@@ -336,18 +336,20 @@ export function itemHash(item, fields) {
 export function diffItems(items, seen, fields) {
   const old = seen && typeof seen === 'object' ? seen : {};
   const fresh = [];
-  const next = {};
+  const next = Object.create(null);
   for (const it of items) {
+    if (it.key === '__proto__' || it.key === 'constructor' || it.key === 'prototype') continue;
     const h = itemHash(it, fields);
-    if (old[it.key] !== h) fresh.push(it);
+    if (!Object.hasOwn(old, it.key) || old[it.key] !== h) fresh.push(it);
     next[it.key] = h;
   }
   let n = Object.keys(next).length;
   for (const [k, h] of Object.entries(old)) {
     if (n >= WATCH_SEEN_MAX) break;
-    if (!(k in next)) { next[k] = h; n++; }
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue;
+    if (!Object.hasOwn(next, k)) { next[k] = h; n++; }
   }
-  return { fresh, seen: next };
+  return { fresh, seen: { ...next } };
 }
 
 // 包含/排除关键词：在声明的字段里找，不分大小写

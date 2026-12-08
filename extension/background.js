@@ -1298,7 +1298,8 @@ async function snapshotAll(tabId, p = {}, allowedHosts = null) {
     if (rows) parts.push(`\n--- iframe f${f.frameId} · ${f.url} ---\n${body.split('\n--- 正文节选')[0].split('\n').slice(2).join('\n')}`);
   }
   await setFrameSnaps(tabId, snaps);
-  return parts.length ? { ...top, text: top.text + '\n' + parts.join('\n') } : top;
+  const out = parts.length ? { ...top, text: top.text + '\n' + parts.join('\n') } : top;
+  return guardCreds(tabId, out);
 }
 
 // 拆框架号、还原 ref、换上那个框架自己的 snapshotId。
@@ -2506,7 +2507,7 @@ const HANDLERS = {
   // 读一个元素的状态/文本，或按文本找元素。给 act 的 read 步用；也可单独调
   async read(p, tabId, ctx) {
     const id = await resolveTab(tabId);
-    return (await toFrame(id, 'read', p, ctx?.allowedHosts)).data;
+    return guardCreds(id, (await toFrame(id, 'read', p, ctx?.allowedHosts)).data);
   },
 
   // 看这个页面调了哪些接口、返回了什么。抓数据的首选入口。
@@ -3116,49 +3117,61 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
   }
 });
 
+const OFFSCREEN_URL = chrome.runtime.getURL('offscreen.html');
+const UI_PREFIXES = ['panel.html', 'welcome.html', 'desktop-setup.html'].map((f) => chrome.runtime.getURL(f));
+const fromOffscreen = (sender) => sender?.id === chrome.runtime.id && !sender.tab && sender.url === OFFSCREEN_URL;
+const fromExtUi = (sender) => sender?.id === chrome.runtime.id && !sender.tab
+  && typeof sender.url === 'string' && UI_PREFIXES.some((u) => sender.url === u || sender.url.startsWith(`${u}?`) || sender.url.startsWith(`${u}#`));
+
 chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
+  if (!m || sender?.id !== chrome.runtime.id) return false;
   // offscreen 递进来的：桥发来的命令/事件。这条消息同时把被回收的 SW 叫醒——
   // 这正是把 socket 搬出去之后，SW 仍然能及时干活的原因。
-  if (m?.__hcBridge === 'in') {
-    onMessage(m.msg);
-    return false;
-  }
-  // offscreen 真的连上了，把 SW 自己那条兜底 socket 关掉——
-  // 两条同时连着的话，桥「同时只认一个扩展」，会互相踢，命令随机丢
-  if (m?.__hcBridge === 'up') {
-    setBadge(true);
-    noteBridgeVersion(m.bridge);
-    if (directWs) { stopDirectPing(); try { directWs.close(); } catch { /* 已经废了 */ } directWs = null; }
-    // 断线期间攒下的回执，连上就补发——桥那侧留着宽限等它们
-    void flushOutbox((msg) => chrome.runtime.sendMessage({ __hcBridge: 'out', msg }).catch(() => null));
-    return false;
-  }
-  // offscreen 拿不到 chrome.runtime.getManifest()，握手身份只能由这边供给
-  if (m?.__hcBridge === 'identity') {
-    instanceId().then((iid) => sendResponse({
-      extId: chrome.runtime.id,
-      version: chrome.runtime.getManifest().version,
-      instanceId: iid,
-      headless: isHeadless(),
-    }));
-    return true;   // 异步回答，通道要留着
-  }
-  // 同理，它也够不着 chrome.storage，连接状态托这边落盘
-  if (m?.__hcBridge === 'status') {
-    chrome.storage.session.set({ bridgeConnected: !!m.connected }).catch(() => {});
-    setBadge(!!m.connected);
+  if (m.__hcBridge) {
+    if (!fromOffscreen(sender)) return false;
+    if (m.__hcBridge === 'in') {
+      onMessage(m.msg);
+      return false;
+    }
+    // offscreen 真的连上了，把 SW 自己那条兜底 socket 关掉——
+    // 两条同时连着的话，桥「同时只认一个扩展」，会互相踢，命令随机丢
+    if (m.__hcBridge === 'up') {
+      setBadge(true);
+      noteBridgeVersion(m.bridge);
+      if (directWs) { stopDirectPing(); try { directWs.close(); } catch { /* 已经废了 */ } directWs = null; }
+      // 断线期间攒下的回执，连上就补发——桥那侧留着宽限等它们
+      void flushOutbox((msg) => chrome.runtime.sendMessage({ __hcBridge: 'out', msg }).catch(() => null));
+      return false;
+    }
+    // offscreen 拿不到 chrome.runtime.getManifest()，握手身份只能由这边供给
+    if (m.__hcBridge === 'identity') {
+      instanceId().then((iid) => sendResponse({
+        extId: chrome.runtime.id,
+        version: chrome.runtime.getManifest().version,
+        instanceId: iid,
+        headless: isHeadless(),
+      }));
+      return true;   // 异步回答，通道要留着
+    }
+    // 同理，它也够不着 chrome.storage，连接状态托这边落盘
+    if (m.__hcBridge === 'status') {
+      chrome.storage.session.set({ bridgeConnected: !!m.connected }).catch(() => {});
+      setBadge(!!m.connected);
+      return false;
+    }
     return false;
   }
 
   // 页内小头像被点了：打开这个窗口的侧栏。sidePanel.open 要求用户手势，
   // 内容脚本在 click 里发来的消息带着这次手势（Chrome 116+）。
-  if (m?.__hcPanel === 'open' && sender.tab) {
+  if (m.__hcPanel === 'open' && sender.tab) {
     chrome.sidePanel.open({ windowId: sender.tab.windowId })
       .then(() => sendResponse({ ok: true }), (e) => sendResponse({ ok: false, error: e.message }));
     return true;
   }
+  if (!m.__hcPopup || !fromExtUi(sender)) return false;
   // 侧栏里点某个会话：切到它正在控的那一页
-  if (m?.__hcPopup === 'focusTab' && m.tabId) {
+  if (m.__hcPopup === 'focusTab' && m.tabId) {
     chrome.tabs.update(m.tabId, { active: true }).then(
       (t) => chrome.windows.update(t.windowId, { focused: true }).catch(() => {}),
     ).catch(() => {}).finally(() => sendResponse({ ok: true }));

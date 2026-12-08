@@ -5,7 +5,21 @@
 // 只有拖放（页面没有 file input）真的需要字节，那时才在这一侧读文件；
 // base64 始终不经过 agent 的 context。
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
+import { HOME } from './paths.js';
+
+const DENIED_UPLOAD_DIRS = [HOME, path.join(os.homedir(), '.ssh'), path.join(os.homedir(), '.aws'), path.join(os.homedir(), '.gnupg')];
+function assertUploadAllowed(file) {
+  const abs = fs.existsSync(file) ? fs.realpathSync(file) : path.resolve(file);
+  for (const dir of DENIED_UPLOAD_DIRS) {
+    const base = path.resolve(dir);
+    const rel = path.relative(base, abs);
+    if (rel === '' || (!rel.startsWith('..') && !path.isAbsolute(rel))) {
+      throw Object.assign(new Error(`禁止上传敏感目录里的文件：${base}`), { code: 'PATH_DENIED' });
+    }
+  }
+}
 
 const MIME = {
   '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp',
@@ -17,6 +31,7 @@ const MIME = {
 export const DROP_MAX = 48 * 1024 * 1024;
 
 export async function uploadFile(bridge, { path: file, selector, dropSelector, tabId }, device) {
+  assertUploadAllowed(file);
   const st = fs.statSync(file);
   const mime = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
   const base = { path: file, name: path.basename(file), type: mime, bytes: st.size, selector, dropSelector };

@@ -189,8 +189,9 @@ function stopPing() {
 // 但 chrome.storage 在 offscreen 里够不着，只能回报给 SW，由它去落盘。
 const setStatus = (connected) => post({ __hcBridge: 'status', connected });
 
-chrome.runtime.onMessage.addListener((m, _s, sendResponse) => {
-  if (m?.__hcBridge === 'out') {                    // SW 要往桥上发一条（res / event）
+chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
+  if (!m || sender?.id !== chrome.runtime.id || sender.tab) return false;
+  if (m.__hcBridge === 'out') {                    // SW 要往桥上发一条（res / event）
     if (ws?.readyState === 1) ws.send(JSON.stringify(m.msg));
     sendResponse({ sent: ws?.readyState === 1 });
     return true;

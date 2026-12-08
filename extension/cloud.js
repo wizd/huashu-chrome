@@ -1617,7 +1617,7 @@ async function exec(m) {
     try { p = checkWatchProbe(m.params, hosts); } catch (e) { throw err('CLOUD_DENIED', e.message); }
     return watches.probeWatch(p);
   }
-  const p = policy.checkCommand(m.cmd, m.params, { hosts, origin: cfg.origin, allowEval: evalOn(cfg) && !updated.share });
+  const p = policy.checkCommand(m.cmd, m.params, { hosts, origin: cfg.origin, allowEval: evalOn(cfg) && !updated.share && !updated.grant });
   if (m.cmd === 'sites') return requestSites(updated, p, cfg);
   if (m.cmd === 'folders') return requestFolders(updated, p, cfg);
   if (m.cmd === 'apps') return requestApps(updated, p, cfg);
@@ -2081,7 +2081,7 @@ async function onPanel(m) {
       await log({ ev: m.auto ? 'auto_on' : 'auto_off' });
       // 已经挂着「允许」的任务跟着放行。追加网站和文件夹不在 pending 上，这里碰不到。
       if (m.auto) {
-        const pending = Object.values(await getTasks()).filter((t) => t.state === 'pending' && !t.grant);
+        const pending = Object.values(await getTasks()).filter((t) => t.state === 'pending' && !t.grant && !t.share);
         for (const t of pending) await decide(t.jobId, true, { auto: true });
       }
       return panelState();

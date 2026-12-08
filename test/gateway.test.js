@@ -224,3 +224,34 @@ test('POST /v1/jobs 拒绝本机路径形式的 args.images（防任意本地文
   assert.equal(r.status, 400);
   assert.equal(r.json.error.code, 'BAD_ARGS');
 });
+
+test('Gateway 防 DNS rebinding（校验 Host 头）、401 不泄露本机路径、输入图拒绝内网 SSRF', async () => {
+  const badHost = await fetch(`${base}/capabilities`, { headers: { host: 'evil.example:8899', authorization: `Bearer ${TOKEN}` } });
+  // Node fetch 忽略手设 Host，这里直接用 http.request 测 Host 头
+  const http = await import('node:http');
+  const status = await new Promise((resolve, reject) => {
+    const u = new URL(`${base}/capabilities`);
+    const req = http.request({ hostname: u.hostname, port: u.port, path: u.pathname, headers: { Host: 'evil.example:8899', Authorization: `Bearer ${TOKEN}` } }, (res) => {
+      res.resume();
+      resolve(res.statusCode);
+    });
+    req.on('error', reject);
+    req.end();
+  });
+  assert.equal(status, 403);
+  void badHost;
+
+  const unauth = await fetch(`${base}/capabilities`);
+  assert.equal(unauth.status, 401);
+  assert.doesNotMatch(await unauth.text(), /api\.json/);
+
+  const ssrf = await call('/chat/completions', {
+    method: 'POST',
+    body: {
+      model: 'gemini-3.1-flash-image-square',
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'x' }, { type: 'image_url', image_url: { url: 'http://169.254.169.254/latest/meta-data/' } }] }],
+    },
+  });
+  assert.equal(ssrf.status, 400);
+  assert.equal(ssrf.json.error.code, 'BAD_IMAGE');
+});

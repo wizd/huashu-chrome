@@ -311,7 +311,7 @@ test('fs_write：只写素材接口的字节，不写可执行文件和隐藏目
   assert.deepEqual(w, { folder: 'share', path: 'videos/a.mp4', media: { url: MEDIA, size: 1024 }, overwrite: false });
   assert.equal(checkCommand('fs_write', { folder: 'share', path: 'a.srt', media: { url: MEDIA, size: 1 }, overwrite: true }, ctx).overwrite, true);
   for (const ok of ['a.mp4', 'a.MKV', 'a.webm', 'a.m4a', 'a.mp3', 'a.vtt', 'a.md', 'a.png', '报告.docx']) assert.ok(writeAllowed(ok), ok);
-  for (const bad of ['a.exe', 'a.bat', 'a.ps1', 'a.lnk', 'a.js', 'a.svg', 'a.zip', 'a.html.', 'a.mp4 ', '.a.mp4', 'mp4', 'a:b.mp4', 'a?.mp4', 'a.mp4\u0000']) {
+  for (const bad of ['a.exe', 'a.bat', 'a.ps1', 'a.lnk', 'a.js', 'a.svg', 'a.zip', 'a.html', 'a.htm', 'a.html.', 'a.mp4 ', '.a.mp4', 'mp4', 'a:b.mp4', 'a?.mp4', 'a.mp4\u0000']) {
     assert.equal(writeAllowed(bad), false, bad);
   }
   const base = { folder: 'share', media: { url: MEDIA, size: 10 } };

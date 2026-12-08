@@ -12,6 +12,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import { spawn, execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { HOME, ensureHome } from './lib/paths.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.join(HERE, '..');
@@ -311,8 +312,9 @@ export function extensionId() {
 // 那一步让用户回终端跑 `extension --reveal`，文件夹自己在访达里选中。
 
 function writeGuide(rows = []) {
-  const dir = path.join(os.tmpdir(), 'vcorp-chrome');
-  fs.mkdirSync(dir, { recursive: true });
+  ensureHome();
+  const dir = path.join(HOME, 'guide');
+  fs.mkdirSync(dir, { recursive: true, mode: 0o700 });
   const file = path.join(dir, 'install.html');
   const esc = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
@@ -340,7 +342,7 @@ function writeGuide(rows = []) {
     .replaceAll('{{AGENT_COUNT}}', `${ok} / ${rows.length}`)
     .replaceAll('{{AGENT_ROWS}}', agentRows)
     .replaceAll('{{AGENT_FOOT}}', esc(foot));
-  fs.writeFileSync(file, html);
+  fs.writeFileSync(file, html, { mode: 0o600 });
   return file;
 }
 

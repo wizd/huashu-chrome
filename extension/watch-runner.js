@@ -582,11 +582,27 @@ async function fetchApi(watch, { id = '', conditional = false } = {}) {
       if (cached.etag) headers['If-None-Match'] = cached.etag;
       if (cached.lastModified) headers['If-Modified-Since'] = cached.lastModified;
     }
-    const r = await fetch(watch.target.url, {
-      method: 'GET', credentials: 'include', cache: 'no-store', redirect: 'follow', signal: ctl.signal,
-      headers,
-    });
-    if (!hostMatches(hostOf(r.url), watch.target.site)) return { ok: false, error: `被转到了别的网站（${hostOf(r.url)}），可能是登录过期了` };
+    let cur = watch.target.url;
+    let r;
+    for (let hop = 0; hop <= 5; hop++) {
+      r = await fetch(cur, {
+        method: 'GET', credentials: 'include', cache: 'no-store', redirect: 'manual', signal: ctl.signal,
+        headers,
+      });
+      if (r.status >= 300 && r.status < 400) {
+        const loc = r.headers?.get?.('location');
+        if (!loc) break;
+        const nextUrl = new URL(loc, cur).href;
+        if (!hostMatches(hostOf(nextUrl), watch.target.site)) {
+          return { ok: false, error: `被转到了别的网站（${hostOf(nextUrl)}），可能是登录过期了` };
+        }
+        cur = nextUrl;
+        if (hop === 5) return { ok: false, error: '重定向次数过多' };
+        continue;
+      }
+      break;
+    }
+    if (r.url && !hostMatches(hostOf(r.url), watch.target.site)) return { ok: false, error: `被转到了别的网站（${hostOf(r.url)}），可能是登录过期了` };
     if (r.status === 304) {
       if (id) {
         const etag = r.headers?.get?.('etag') || cached?.etag || '';

@@ -10,6 +10,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { HOME, ensureHome } from '../src/lib/paths.js';
 
 const OUT_MAX = 4 * 1024 * 1024;          // shell 的 stdout / stderr 各留这么多
 const SHELL_TIMEOUT_MAX = 7 * 60 * 1000;  // 服务器那边一条命令等 8 分钟
@@ -135,6 +136,7 @@ export async function fileOp(p = {}) {
       case 'read': {
         const st = await fsp.stat(abs);
         if (st.isDirectory()) return fail('IS_DIR', `${abs} 是目录：用 action:"list"`);
+        if (!st.isFile()) return fail('FS_ERROR', `${abs} 不是普通文件`);
         const offset = Math.max(Math.floor(Number(p.offset) || 0), 0);
         const length = Math.min(Math.max(Math.floor(Number(p.length) || FILE_READ_MAX), 0), FILE_READ_MAX);
         const fh = await fsp.open(abs, 'r');
@@ -182,16 +184,23 @@ export async function fileOp(p = {}) {
 // 宿主 → Chrome 一条最多 1MB。超出的回包整份写进临时目录，先回 { paged }，
 // 扩展再一段一段 page 取回、拼好再解析。最后一段取走时删文件；没取完的十分钟后清掉。
 
-const PAGE_DIR = path.join(os.tmpdir(), 'vcorp-desktop-pages');
+const PAGE_DIR = path.join(HOME, 'pages');
 const PAGE_RAW = 600 * 1024;   // 每段原始字节，base64 后约 800KB
 const PAGE_TTL_MS = 10 * 60 * 1000;
 const PAGE_ID_RE = /^[a-f0-9]{24}$/;
+const PAGE_FILE_RE = /^[a-f0-9]{24}\.json$/;
 
 export function pageOut(body) {
-  fs.mkdirSync(PAGE_DIR, { recursive: true });
+  ensureHome();
+  fs.mkdirSync(PAGE_DIR, { recursive: true, mode: 0o700 });
   const now = Date.now();
   for (const f of fs.readdirSync(PAGE_DIR)) {
-    try { if (now - fs.statSync(path.join(PAGE_DIR, f)).mtimeMs > PAGE_TTL_MS) fs.rmSync(path.join(PAGE_DIR, f), { force: true }); } catch { /* 别的进程在删 */ }
+    if (!PAGE_FILE_RE.test(f)) continue;
+    try {
+      const p = path.join(PAGE_DIR, f);
+      const st = fs.lstatSync(p);
+      if (st.isFile() && now - st.mtimeMs > PAGE_TTL_MS) fs.rmSync(p, { force: true });
+    } catch { /* 别的进程在删 */ }
   }
   const id = crypto.randomBytes(12).toString('hex');
   fs.writeFileSync(path.join(PAGE_DIR, `${id}.json`), body, { mode: 0o600 });
@@ -202,7 +211,8 @@ export function pageRead(id, offset) {
   if (!PAGE_ID_RE.test(String(id))) return fail('BAD_PARAMS', 'page id 不合法');
   const file = path.join(PAGE_DIR, `${id}.json`);
   let fd;
-  try { fd = fs.openSync(file, 'r'); } catch { return fail('NOT_FOUND', '这一页已经过期或取完了'); }
+  const flags = fs.constants.O_RDONLY | (fs.constants.O_NOFOLLOW || 0);
+  try { fd = fs.openSync(file, flags); } catch { return fail('NOT_FOUND', '这一页已经过期或取完了'); }
   try {
     const size = fs.fstatSync(fd).size;
     const at = Math.max(Math.floor(Number(offset) || 0), 0);

@@ -21,6 +21,16 @@
 #                                  staged=过审后暂存（STAGED_PUBLISH）；留空或 false=仅上传草稿不提审
 #       CWS_CANCEL_PENDING_REVIEW （可选）true=检测到更低版本处于 PENDING_REVIEW 时自动 :cancelSubmission 撤回后再传；
 #                                  留空或 false=不自动撤回（同版已审/已发始终幂等跳过，更高版/缺版本/STAGED 始终保留现状）
+#       QFS_S3_ENDPOINT           （可选）MinIO/S3 端点，如 https://qfs.vcorp.ai；未设时跳过手动包同步
+#       QFS_S3_BUCKET             （可选）MinIO 存储桶名，如 releases
+#       QFS_S3_PREFIX             （可选）对象前缀，默认 ext
+#       QFS_S3_REGION             （可选）签名区域，默认 us-east-1
+#       OEM_EXT_TARGETS           （可选）OEM 变体 JSON 数组，每项 { "name", "origin", "key" }
+#       EXT_REFRESH_WEBHOOK_URLS  （可选）逗号或换行分隔的刷新 webhook 地址，如 https://maker.vcorp.ai/api/webhooks/ext-release
+#   - 仓库 Secrets（Settings → Secrets and variables → Actions → Secrets）配置（仅启用 QFS 手动包同步时需要）：
+#       QFS_S3_ACCESS_KEY         MinIO 专用 Service Account Access Key（仅授 <bucket>/ext/* PutObject）
+#       QFS_S3_SECRET_KEY         MinIO 专用 Service Account Secret Key
+#       EXT_REFRESH_WEBHOOK_SECRET HMAC-SHA256 webhook 密钥（与服务端 OVM_EXT_WEBHOOK_SECRET 一致）
 #   - npm 网页 Settings → Trusted Publisher 需绑定：
 #       Repository: wizd/huashu-chrome | Workflow: publish.yml | Environment: 留空 | Allowed actions: 勾选 npm publish
 #     新建绑定必须在 48 小时内完成首次 CI 成功发布，否则会自动过期（过期需先删除再重建）。
@@ -235,3 +245,52 @@ jobs:
             fi
           fi
           node scripts/cws-upload.mjs "${args[@]}"
+
+  publish-manual-qfs:
+    needs: [publish]
+    runs-on: ubuntu-latest
+    # 串行推送，避免并发覆盖 latest.json
+    concurrency:
+      group: publish-manual-qfs
+      cancel-in-progress: false
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check QFS configuration
+        id: qfs-check
+        shell: bash
+        env:
+          QFS_S3_ENDPOINT: ${{ vars.QFS_S3_ENDPOINT }}
+          QFS_S3_BUCKET: ${{ vars.QFS_S3_BUCKET }}
+        run: |
+          if [ -z "${QFS_S3_ENDPOINT}" ] || [ -z "${QFS_S3_BUCKET}" ]; then
+            echo "::notice::未配置 QFS_S3_ENDPOINT / QFS_S3_BUCKET，跳过手动安装包推送到 MinIO。"
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - if: steps.qfs-check.outputs.enabled == 'true'
+        uses: actions/checkout@v5
+
+      - if: steps.qfs-check.outputs.enabled == 'true'
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+
+      - if: steps.qfs-check.outputs.enabled == 'true'
+        name: Pack manual ZIPs, upload to MinIO (QFS), and notify webhooks
+        shell: bash
+        env:
+          QFS_S3_ENDPOINT: ${{ vars.QFS_S3_ENDPOINT }}
+          QFS_S3_BUCKET: ${{ vars.QFS_S3_BUCKET }}
+          QFS_S3_PREFIX: ${{ vars.QFS_S3_PREFIX || 'ext' }}
+          QFS_S3_REGION: ${{ vars.QFS_S3_REGION || 'us-east-1' }}
+          QFS_S3_ACCESS_KEY: ${{ secrets.QFS_S3_ACCESS_KEY }}
+          QFS_S3_SECRET_KEY: ${{ secrets.QFS_S3_SECRET_KEY }}
+          OEM_EXT_TARGETS: ${{ vars.OEM_EXT_TARGETS }}
+          EXT_REFRESH_WEBHOOK_URLS: ${{ vars.EXT_REFRESH_WEBHOOK_URLS }}
+          EXT_REFRESH_WEBHOOK_SECRET: ${{ secrets.EXT_REFRESH_WEBHOOK_SECRET }}
+        run: node scripts/publish-manual-qfs.mjs

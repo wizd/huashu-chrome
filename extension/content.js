@@ -1867,20 +1867,53 @@
 
   // 云端任务的素材：页面里直接去配对服务器取（那个接口带 CORS），在这里造 File。
   // 不走消息通道，几百 MB 的视频不用转 base64；SW 已核对过 url 指向配对服务器。
+  // 慢不要紧，停住才放弃：每收到一块字节就重置 stall 计时器，总时长封顶 fetchMs。
   // 取不到报 FETCH_FAILED，上游会改由扩展取了再转交。
   async function doUploadUrl(p) {
+    const stallMs = p.stallMs || 60000;
+    const maxMs = p.fetchMs || 15 * 60 * 1000;
+    const ctl = new AbortController();
+    const t0 = Date.now();
+    let got = 0, why = '';
+    const stop = (reason) => { why = reason; ctl.abort(); };
+    let stall = setTimeout(() => stop('stall'), stallMs);
+    const cap = setTimeout(() => stop('cap'), maxMs);
+    const bump = () => { clearTimeout(stall); stall = setTimeout(() => stop('stall'), stallMs); };
+    const slow = () => {
+      const secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
+      const kbs = Math.round(got / 1024 / secs);
+      const mb = ((p.bytes || 0) / 1048576).toFixed(1);
+      const head = why === 'cap'
+        ? `素材 ${mb}MB 在 ${secs} 秒内只下载到 ${got} / ${p.bytes || '?'} 字节（约 ${kbs}KB/s）`
+        : `素材 ${mb}MB 连续 ${Math.round(stallMs / 1000)} 秒没有数据，已下载 ${got} / ${p.bytes || '?'} 字节（约 ${kbs}KB/s）`;
+      return fail('UPLOAD_SLOW', `${head}，已取消，文件没有进页面。压缩后再传，或请用户手动上传。`);
+    };
     let blob;
     try {
-      // 到点取消，文件就不会在报错之后才进页面，重试不会传出第二份
-      const signal = p.fetchMs ? AbortSignal.timeout(p.fetchMs) : undefined;
-      const res = await fetch(p.url, { credentials: 'omit', cache: 'no-store', signal });
+      const res = await fetch(p.url, { credentials: 'omit', cache: 'no-store', signal: ctl.signal });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      blob = await res.blob();
-    } catch (e) {
-      if (e?.name === 'TimeoutError') {
-        throw fail('UPLOAD_SLOW', `素材 ${Math.round((p.bytes || 0) / 1048576)}MB 在 ${Math.round(p.fetchMs / 1000)} 秒内没有下载完，已取消，文件没有进页面。压缩后再传，或请用户手动上传。`);
+      bump();
+      if (res.body && typeof res.body.getReader === 'function') {
+        const reader = res.body.getReader();
+        const chunks = [];
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          chunks.push(value);
+          got += value.byteLength;
+          bump();
+        }
+        blob = new Blob(chunks, { type: p.type || res.headers.get('content-type') || 'application/octet-stream' });
+      } else {
+        blob = await res.blob();
+        got = blob.size;
       }
+    } catch (e) {
+      if (why || e?.name === 'TimeoutError' || e?.name === 'AbortError') throw slow();
       throw fail('FETCH_FAILED', `页面里取素材失败：${e.message}`);
+    } finally {
+      clearTimeout(stall);
+      clearTimeout(cap);
     }
     if (p.bytes && blob.size !== p.bytes) throw fail('INTERNAL', `素材大小不对：应为 ${p.bytes}，实际 ${blob.size}`);
     return putFile(new File([blob], p.name, { type: p.type || blob.type || 'application/octet-stream' }), p, blob.size);

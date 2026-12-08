@@ -113,12 +113,14 @@ export const TASK_CMD_CAP = 24000;       // 一个任务所有命令加起来
 export const SITE_CMD_CAP = 5000;        // 一个任务里落在同一个网站上的命令
 export const TASK_IDLE_MS = 3 * 3600e3;  // 批准过的任务闲置 3 小时作废，下次要重新点头
 export const MEDIA_MAX = 2 * 1024 ** 3;  // 素材上限，与 maker 那侧的上传上限一致
-// 页面取一份素材最多等多久：按 1MB/s 估，封顶 7 分钟，留在服务器 8 分钟的命令超时之内。
-export const mediaFetchMs = (size) => Math.min(30000 + Math.ceil(size / 1048576) * 1000, 7 * 60 * 1000);
-// 往文件夹写素材：用户的线路可能只有 100KB/s，按速度估会误杀。只在这么久一个字节都没来时放弃，
-// 总时长仍封顶 7 分钟（服务器的命令超时是 8 分钟）。
-export const MEDIA_STALL_MS = 30000;
-export const MEDIA_WRITE_MAX_MS = 7 * 60 * 1000;
+// 页面取一份素材的硬上限：按 50KB/s 估（最低 5 分钟，封顶 15 分钟），留在服务器 20 分钟的媒体命令超时之内。
+// 真正防卡死靠下方的 MEDIA_STALL_MS（停住才放弃，只要还在来字节就不杀）。
+export const MEDIA_FETCH_MAX_MS = 15 * 60 * 1000;
+export const mediaFetchMs = (size) => Math.min(Math.max(5 * 60 * 1000, Math.ceil(size / 1048576) * 20000), MEDIA_FETCH_MAX_MS);
+// 取素材 / 往文件夹写素材：用户的跨国线路可能只有几十~百 KB/s，按速度估会误杀。
+// 只在这么久一个字节都没来时放弃，总时长封顶 15 分钟（服务器的媒体命令超时是 20 分钟）。
+export const MEDIA_STALL_MS = 60000;
+export const MEDIA_WRITE_MAX_MS = 15 * 60 * 1000;
 
 // 本地文件夹。数字和 opus-video-maker/extlink.js 的 PULL_MAX 必须一致：
 // 扩展拒绝超限的文件，服务器拒绝超限的上传，两边对不齐就会一截一放。
@@ -324,7 +326,7 @@ export function pullUrlAllowed(url, origin) {
 export const PULL_CHUNK_MAX = 32 * 1024 * 1024;
 // 一个任务累计取走的媒体字节。2 小时的 1080p 也就几 GB，再多就是失控循环。
 export const PULL_TASK_MAX = 8 * 1024 ** 3;
-export const PULL_FETCH_MS = 5 * 60 * 1000;
+export const PULL_FETCH_MS = 10 * 60 * 1000;
 
 // 只收 http(s)、不带账号密码、在本任务允许的网站上的地址。about:blank 在这里没有意义。
 export function pullSourceAllowed(url, hosts) {

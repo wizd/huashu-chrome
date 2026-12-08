@@ -20,8 +20,8 @@ export async function uploadFile(bridge, { path: file, selector, dropSelector, t
   const st = fs.statSync(file);
   const mime = MIME[path.extname(file).toLowerCase()] || 'application/octet-stream';
   const base = { path: file, name: path.basename(file), type: mime, bytes: st.size, selector, dropSelector };
-  // 上传本身可能很慢（本机→浏览器只是投喂，但页面自己的上传要时间），给足预算
-  const timeoutMs = Math.max(60000, Math.round(st.size / (1024 * 1024)) * 1000);
+  // 上传本身可能很慢（本机→浏览器只是投喂，但页面自己的上传和跨国拉取要时间），给足预算（至少 5 分钟，封顶 15 分钟）
+  const timeoutMs = Math.min(Math.max(300000, Math.ceil(st.size / (1024 * 1024)) * 10000), 15 * 60 * 1000);
   let out = dropSelector ? null : await bridge.call('upload', base, { tabId, timeoutMs, device });
   if (!out || out.needBytes) {
     if (st.size > DROP_MAX) {

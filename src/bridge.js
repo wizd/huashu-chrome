@@ -381,7 +381,7 @@ export function startBridge({ port = DEFAULT_PORT, token = newToken(), writeInfo
     }
 
     // 下载、上传这类命令天然比一次点击慢得多，让调用方自己说要等多久
-    const ms = Math.min(Math.max(Number(msg.timeout) || CMD_TIMEOUT, 1000), 600000);
+    const ms = Math.min(Math.max(Number(msg.timeout) || CMD_TIMEOUT, 1000), 18 * 60 * 1000);
     const key = `${ws.connId}:${msg.id}`;
     const timer = setTimeout(() => {
       clearTimeout(pending.get(key)?.orphanTimer);

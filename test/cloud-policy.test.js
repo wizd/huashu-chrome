@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   cleanShares, cleanNotices, mergeNotices, noticeUrl, popupWanted, NOTICES_MAX,
-  checkCommand, urlAllowed, initialTask, normalizeOrigin, mediaAllowed, mediaFetchMs, MEDIA_MAX, CLOUD_CMDS,
+  checkCommand, urlAllowed, initialTask, normalizeOrigin, mediaAllowed, mediaFetchMs, MEDIA_FETCH_MAX_MS, MEDIA_STALL_MS, MEDIA_WRITE_MAX_MS, PULL_FETCH_MS, MEDIA_MAX, CLOUD_CMDS,
   normalizeSite, cleanSites, cleanAllowList, SITES_MAX, taskHosts, sitesToAsk,
   cleanFolderName, cleanFolderNames, foldersToAsk, normalizeRelPath, fileAllowed, writeAllowed, skipEntry, matchGlob, pullUrlAllowed,
   FS_EXTS, FS_DEPTH_MAX, FS_FOLDERS_MAX, mediaBody, PULL_CHUNK_MAX,
@@ -349,11 +349,16 @@ test('load/call：只认注册表里的包和白名单里的 action', () => {
   assert.equal(checkCommand('call', { name: 'eda', action: 'pcb.route.auto', timeout: 9e9 }, ctx).timeout, 600000);
 });
 
-test('取素材的时限随大小增长，且留在服务器 8 分钟的命令超时之内', () => {
-  assert.equal(mediaFetchMs(1), 31000);
-  assert.equal(mediaFetchMs(100 * 1048576), 130000);
-  assert.equal(mediaFetchMs(MEDIA_MAX), 420000);
-  assert.ok(mediaFetchMs(MEDIA_MAX) + 15000 < 8 * 60 * 1000);
+test('取素材的时限留足慢速跨国线路余量，且留在服务器 20 分钟的媒体命令超时之内', () => {
+  assert.equal(mediaFetchMs(1), 5 * 60 * 1000);
+  assert.equal(mediaFetchMs(3 * 1048576), 5 * 60 * 1000);
+  assert.equal(mediaFetchMs(17 * 1048576), 340000);
+  assert.equal(mediaFetchMs(30 * 1048576), 600000);
+  assert.equal(mediaFetchMs(MEDIA_MAX), MEDIA_FETCH_MAX_MS);
+  assert.equal(MEDIA_STALL_MS, 60000);
+  assert.ok(mediaFetchMs(MEDIA_MAX) + 60000 < 20 * 60 * 1000);
+  assert.ok(MEDIA_WRITE_MAX_MS < 20 * 60 * 1000);
+  assert.ok(PULL_FETCH_MS < 20 * 60 * 1000);
 });
 
 // 取媒体字节：用户的登录只用来取视频，取不了接口数据，字节只能去配对服务器

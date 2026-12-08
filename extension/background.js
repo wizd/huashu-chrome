@@ -1045,8 +1045,9 @@ function routeOf(p) {
 const contentBudget = (p) => {
   if (p?.__hc === 'wait') return Math.max(Number(p.timeout) || 10000, Math.min(Number(p.ms) || 0, 30000)) + 5000;
   if (p?.__hc === 'scroll') return Math.min(Number(p.times) || 1, 50) * (Number(p.wait) || 700) + 10000;
-  // 云端上传要先在页面里取完整个视频。fetchMs 是扩展按素材大小算的，内容脚本到点自己取消
-  if (p?.__hc === 'upload' && p.fetchMs) return p.fetchMs + 15000;
+  // 云端上传要先在页面里取完整个视频。fetchMs 是扩展按素材大小算的硬上限，留足余量让内容脚本自己报 UPLOAD_SLOW，不要抢先报 PAGE_BUSY。
+  // 即使是 base64 / 本机拖放上传，大文件解码和页面的 change 回调也可能耗时，不该落在 15 秒默认档。
+  if (p?.__hc === 'upload') return (p.fetchMs || 120000) + 60000;
   return 15000;
 };
 
@@ -2406,10 +2407,11 @@ const HANDLERS = {
     const filename = p.filename || `vcorp-chrome/${Date.now()}-${(p.url.split('/').pop() || 'file').split('?')[0].slice(0, 60)}`;
     const dlId = await chrome.downloads.download({ url: p.url, filename, conflictAction: 'uniquify', saveAs: false });
     return new Promise((resolve, reject) => {
+      const dlTimeout = p.timeout || 10 * 60 * 1000;
       const timer = setTimeout(() => {
         chrome.downloads.onChanged.removeListener(onChanged);
-        reject(err('TIMEOUT', `下载超过 ${(p.timeout || 120000) / 1000}s 未完成`));
-      }, p.timeout || 120000);
+        reject(err('TIMEOUT', `下载超过 ${dlTimeout / 1000}s 未完成`));
+      }, dlTimeout);
       const onChanged = (d) => {
         if (d.id !== dlId) return;
         if (d.state?.current === 'complete') {

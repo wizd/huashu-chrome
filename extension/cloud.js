@@ -847,7 +847,11 @@ async function mediaPull(p, task, hosts) {
     throw err('CLOUD_DENIED', `这个任务取媒体已到 ${policy.PULL_TASK_MAX / 1024 ** 3}GB 上限`);
   }
   const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), policy.PULL_FETCH_MS);
+  let why = '';
+  const stop = (reason) => { why = reason; ctl.abort(); };
+  let stall = setTimeout(() => stop('stall'), policy.MEDIA_STALL_MS);
+  const timer = setTimeout(() => stop('cap'), policy.PULL_FETCH_MS);
+  const bump = () => { clearTimeout(stall); stall = setTimeout(() => stop('stall'), policy.MEDIA_STALL_MS); };
   const want = p.range ? p.range[1] - p.range[0] + 1 : policy.PULL_CHUNK_MAX;
   try {
     let res;
@@ -857,8 +861,11 @@ async function mediaPull(p, task, hosts) {
         headers: p.range ? { range: `bytes=${p.range[0]}-${p.range[1]}` } : {},
       }));
     } catch (e) {
-      throw err('MEDIA_FAILED', ctl.signal.aborted ? `${policy.PULL_FETCH_MS / 60000} 分钟没取完，放弃` : `取不到：${e.message || e}`);
+      throw err('MEDIA_FAILED', ctl.signal.aborted
+        ? (why === 'stall' ? `连续 ${policy.MEDIA_STALL_MS / 1000} 秒没有收到数据，放弃` : `${policy.PULL_FETCH_MS / 60000} 分钟没取完，放弃`)
+        : `取不到：${e.message || e}`);
     }
+    bump();
     // 重定向到名单外的地址：Chrome 已经跟过去了，但那边的响应一个字节都不出门
     if (!policy.pullSourceAllowed(res.url, hosts)) {
       ctl.abort();
@@ -880,8 +887,18 @@ async function mediaPull(p, task, hosts) {
     const chunks = [];
     let got = 0, checked = null, rangeIgnored = false;
     for (;;) {
-      const { done, value } = await reader.read();
+      let step;
+      try { step = await reader.read(); } catch (e) {
+        if (ctl.signal.aborted) {
+          throw err('MEDIA_FAILED', why === 'stall'
+            ? `连续 ${policy.MEDIA_STALL_MS / 1000} 秒没有收到数据（已取 ${got} 字节），放弃`
+            : `${policy.PULL_FETCH_MS / 60000} 分钟没取完（已取 ${got} 字节），放弃`);
+        }
+        throw err('MEDIA_FAILED', `读取中断：${e.message || e}`);
+      }
+      const { done, value } = step;
       if (done) break;
+      bump();
       chunks.push(value);
       got += value.byteLength;
       if (!checked && got >= 1024) {
@@ -928,7 +945,7 @@ async function mediaPull(p, task, hosts) {
       ...(res.url !== p.url ? { finalUrl: res.url } : {}),
       audit: `pull ${policy.hostOf(p.url)} ${got}`,
     };
-  } finally { clearTimeout(timer); }
+  } finally { clearTimeout(stall); clearTimeout(timer); }
 }
 
 async function binaryOut(bytes, type, p, task, data) {
@@ -1746,7 +1763,7 @@ async function uploadMedia(p, tid, sid, label) {
   const base = { name: media.name, type: media.type, bytes: media.size, selector: p.selector, dropSelector: p.dropSelector };
   let why = '';
   try {
-    return await deps.run('upload', { ...base, url: media.url, fetchMs: policy.mediaFetchMs(media.size) }, tid, sid, label);
+    return await deps.run('upload', { ...base, url: media.url, fetchMs: policy.mediaFetchMs(media.size), stallMs: policy.MEDIA_STALL_MS }, tid, sid, label);
   } catch (e) {
     if (e.code !== 'FETCH_FAILED') throw e;
     why = e.message;
@@ -1754,9 +1771,48 @@ async function uploadMedia(p, tid, sid, label) {
   if (media.size > DROP_MAX) {
     throw err('INTERNAL', `页面里取不到素材（${why}），而素材 ${(media.size / 1048576).toFixed(0)}MB 超过 48MB，没法改由扩展转交。`);
   }
-  const res = await fetch(media.url, { credentials: 'omit', cache: 'no-store' });
-  if (!res.ok) throw err('INTERNAL', `取素材失败：${res.status}`);
-  const bytes = new Uint8Array(await res.arrayBuffer());
+  const ctl = new AbortController();
+  const t0 = Date.now();
+  let got = 0, abortWhy = '';
+  const stop = (reason) => { abortWhy = reason; ctl.abort(); };
+  let stall = setTimeout(() => stop('stall'), policy.MEDIA_STALL_MS);
+  const cap = setTimeout(() => stop('cap'), policy.mediaFetchMs(media.size));
+  const bump = () => { clearTimeout(stall); stall = setTimeout(() => stop('stall'), policy.MEDIA_STALL_MS); };
+  let bytes;
+  try {
+    const res = await fetch(media.url, { credentials: 'omit', cache: 'no-store', signal: ctl.signal });
+    if (!res.ok) throw err('INTERNAL', `取素材失败：${res.status}`);
+    bump();
+    if (res.body && typeof res.body.getReader === 'function') {
+      const reader = res.body.getReader();
+      const chunks = [];
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        chunks.push(value);
+        got += value.byteLength;
+        bump();
+      }
+      bytes = new Uint8Array(got);
+      let off = 0;
+      for (const c of chunks) { bytes.set(c, off); off += c.byteLength; }
+    } else {
+      bytes = new Uint8Array(await res.arrayBuffer());
+      got = bytes.length;
+    }
+  } catch (e) {
+    if (e?.code) throw e;
+    if (abortWhy || e?.name === 'AbortError' || e?.name === 'TimeoutError') {
+      const secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
+      const kbs = Math.round(got / 1024 / secs);
+      const mb = (media.size / 1048576).toFixed(1);
+      throw err('UPLOAD_SLOW', `扩展取素材 ${mb}MB 超时（已取 ${got} / ${media.size} 字节，约 ${kbs}KB/s），已取消，文件没有进页面。压缩后再传，或请用户手动上传。`);
+    }
+    throw err('INTERNAL', `取素材失败：${e.message || e}`);
+  } finally {
+    clearTimeout(stall);
+    clearTimeout(cap);
+  }
   if (bytes.length !== media.size) throw err('INTERNAL', `素材大小不对：应为 ${media.size}，实际 ${bytes.length}`);
   let s = '';
   for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));

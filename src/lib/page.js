@@ -302,9 +302,47 @@ function inPage(op, spec, arg) {
     case 'putFile': return (async () => {
       const { el } = one(spec);
       if (!el) notFound(spec);
-      const res = await fetch(arg.url, { credentials: 'omit', cache: 'no-store' });
-      if (!res.ok) throw new Error(`页面里取素材失败：HTTP ${res.status}`);
-      const file = new File([await res.blob()], arg.name, { type: arg.type || 'application/octet-stream' });
+      const stallMs = arg.stallMs || 60000;
+      const maxMs = arg.fetchMs || 15 * 60 * 1000;
+      const ctl = new AbortController();
+      let got = 0, why = '';
+      const t0 = Date.now();
+      const stop = (reason) => { why = reason; ctl.abort(); };
+      let stall = setTimeout(() => stop('stall'), stallMs);
+      const cap = setTimeout(() => stop('cap'), maxMs);
+      const bump = () => { clearTimeout(stall); stall = setTimeout(() => stop('stall'), stallMs); };
+      let blob;
+      try {
+        const res = await fetch(arg.url, { credentials: 'omit', cache: 'no-store', signal: ctl.signal });
+        if (!res.ok) throw new Error(`页面里取素材失败：HTTP ${res.status}`);
+        bump();
+        if (res.body && typeof res.body.getReader === 'function') {
+          const reader = res.body.getReader();
+          const chunks = [];
+          for (;;) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            chunks.push(value);
+            got += value.byteLength;
+            bump();
+          }
+          blob = new Blob(chunks, { type: arg.type || res.headers.get('content-type') || 'application/octet-stream' });
+        } else {
+          blob = await res.blob();
+          got = blob.size;
+        }
+      } catch (e) {
+        if (why || e?.name === 'AbortError' || e?.name === 'TimeoutError') {
+          const secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
+          const kbs = Math.round(got / 1024 / secs);
+          throw new Error(`页面里取素材超时（${why === 'cap' ? `超过 ${secs} 秒` : `连续 ${Math.round(stallMs / 1000)} 秒无数据`}，已下载 ${got} 字节，约 ${kbs}KB/s）`);
+        }
+        throw e;
+      } finally {
+        clearTimeout(stall);
+        clearTimeout(cap);
+      }
+      const file = new File([blob], arg.name, { type: arg.type || 'application/octet-stream' });
       const dt = new DataTransfer();
       dt.items.add(file);
       if (!arg.drop && el.tagName === 'INPUT' && el.type === 'file') {

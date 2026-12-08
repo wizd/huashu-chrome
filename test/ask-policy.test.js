@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  httpUrl, cleanText, cleanContext, menuContext, fromComposer, fromPage, taskUrl, askablePage, describe,
+  httpUrl, cleanText, cleanMode, cleanContext, menuContext, fromComposer, fromPage, taskUrl, askablePage, describe,
   SITES, siteFor, siteMatches, TEXT_MAX,
 } from '../extension/ask-policy.js';
 
@@ -34,6 +34,10 @@ test('那句话：只收字符串，裁到上限', () => {
   assert.equal(cleanText('  做个视频  '), '做个视频');
   assert.equal(cleanText({ toString: () => 'x' }), '');
   assert.equal(cleanText('a'.repeat(TEXT_MAX + 10)).length, TEXT_MAX);
+  assert.equal(cleanMode('fast'), 'fast');
+  assert.equal(cleanMode('serious'), 'serious');
+  assert.equal(cleanMode('claude-evil'), 'serious');
+  assert.equal(cleanMode(undefined), 'serious');
 });
 
 test('右键菜单：点的链接、图片、选中的字；iframe 的地址不用', () => {
@@ -112,7 +116,7 @@ test('网页够不着输入窗口，也不能直接给扩展发消息', () => {
 test('发送走 fromComposer，上下文从扩展自己的存储取；图标只认真实点击', () => {
   const ask = read('ask.js');
   assert.match(ask, /op === 'ctx' \|\| op === 'send'[\s\S]{0,80}fromComposer\(sender, chrome\.runtime\.id, COMPOSER\)/);
-  assert.match(ask, /startTask\(\{ text, context: p\.context \}\)/, '上下文是存下来的那份，不是消息里带的');
+  assert.match(ask, /startTask\(\{ text, context: p\.context, mode \}\)/, '上下文是存下来的那份，不是消息里带的');
   assert.ok(!/storage\.local/.test(ask), '待发的上下文放 storage.session：内容脚本读不到');
   assert.match(read('ask-site.js'), /if \(!e\.isTrusted\) return;/);
   assert.match(read('ask-site.js'), /askIconDisabled/);

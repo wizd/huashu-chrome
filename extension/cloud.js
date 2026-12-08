@@ -387,7 +387,7 @@ const ASK_ACK_MS = 8000;
 const ASK_MS = 6 * 60 * 1000;   // 安排一件事是一次模型调用，慢的时候要一两分钟
 const askWaits = new Map();     // id → { ack, done, lost }
 
-export async function startTask({ text, context }) {
+export async function startTask({ text, context, mode = 'serious' }) {
   const cfg = await getCfg();
   if (!cfg?.deviceId) throw err('CLOUD_UNPAIRED', '这个浏览器还没有和 maker 配对。点工具栏上的 vcorp-chrome，在侧栏里配对后再交办。');
   if (cfg.paused) throw err('CLOUD_PAUSED', '云端通道暂停着。在侧栏里恢复后再交办。');
@@ -408,7 +408,7 @@ export async function startTask({ text, context }) {
       done: (m) => (m.ok ? finish(null, m) : finish(err('CLOUD_REFUSED', String(m.error || 'maker 没有接下这件事').slice(0, 400)))),
       lost: () => finish(err('CLOUD_OFFLINE', '和 maker 的连接断了，结果不明。到 maker 网页上看看任务有没有开始，没有再交办一次。')),
     });
-    try { ws.send(JSON.stringify({ type: 'task', id, text, context })); }
+    try { ws.send(JSON.stringify({ type: 'task', id, text, context, mode: mode === 'fast' ? 'fast' : 'serious' })); }
     catch { finish(err('CLOUD_OFFLINE', '现在连不上 maker，稍后再试。')); }
   });
   const title = String(made.title || '').replace(/[\x00-\x1f]/g, ' ').slice(0, 80);

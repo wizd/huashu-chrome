@@ -32,6 +32,13 @@
              border: 1px solid var(--line); background: var(--card); color: var(--ink); outline: none; }
   textarea:focus { border-color: var(--accent); }
   .foot { display: flex; align-items: center; gap: 10px; }
+  .mode-row { display: flex; align-items: center; gap: 8px; }
+  .mode-group { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line); gap: 2px; }
+  .mode-btn { font: inherit; font-size: 12px; border: 0; border-radius: 6px; padding: 3px 10px; cursor: pointer;
+              background: transparent; color: var(--mute); }
+  .mode-btn.on { background: var(--card); color: var(--ink); font-weight: 600; box-shadow: 0 1px 2px rgba(0,0,0,.08); }
+  .mode-btn:disabled { opacity: .5; cursor: default; }
+  .mode-note { color: var(--mute); font-size: 11.5px; }
   .hint { color: var(--mute); font-size: 11.5px; flex: 1; }
   .msg { font-size: 12.5px; flex: 1; }
   .msg.bad { color: var(--bad); }
@@ -52,6 +59,13 @@
     <div class="excerpt" id="excerpt"></div>
   </div>
   <textarea id="text" maxlength="2000" placeholder="针对这项内容，想让 maker 做什么？例：总结要点，写成一篇小红书笔记。" data-en-placeholder="What should maker do with this? e.g. Summarize the key points into a short post." autofocus></textarea>
+  <div class="mode-row">
+    <div class="mode-group" id="modeGroup" role="radiogroup" aria-label="模型模式">
+      <button type="button" class="mode-btn on" data-mode="serious" role="radio" aria-checked="true" data-en="Serious">严肃</button>
+      <button type="button" class="mode-btn" data-mode="fast" role="radio" aria-checked="false" data-en="Fast">快速</button>
+    </div>
+    <span class="mode-note" id="modeNote"></span>
+  </div>
   <div class="foot">
     <span class="hint" id="hint" data-en="Enter to send · Shift+Enter for new line · Esc to close">Enter 发送 · Shift+Enter 换行 · Esc 关闭</span>
     <span class="msg" id="msg" hidden></span>

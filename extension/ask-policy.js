@@ -36,6 +36,7 @@ const block = (v, max) => (typeof v === 'string' ? v : '').replace(/\r\n?/g, '\n
   .replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim().slice(0, max);
 
 export const cleanText = (v) => block(v, TEXT_MAX);
+export const cleanMode = (v) => (v === 'fast' ? 'fast' : 'serious');
 
 // 不管是谁给的上下文（右键菜单、快捷键、内容脚本），都只留这几个字段
 export function cleanContext(raw) {

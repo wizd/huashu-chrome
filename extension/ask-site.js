@@ -24,6 +24,11 @@
       btn: 'width:20px;height:20px;border-radius:5px;opacity:.82;',
       size: 18,
     },
+    'yt-card': {
+      host: 'display:flex;align-items:center;justify-content:center;width:40px;height:28px;flex:none;',
+      btn: 'width:22px;height:22px;border-radius:6px;opacity:.85;',
+      size: 18,
+    },
     'yt-action': {
       host: 'display:inline-flex;align-items:center;justify-content:center;margin-left:8px;flex:none;vertical-align:middle;',
       btn: 'width:36px;height:36px;border-radius:18px;background:rgba(128,128,128,.12);opacity:.92;',
@@ -103,7 +108,14 @@
       }
     }
     const btn = makeButton(item, rule, tag);
-    if (rule.insert === 'append') anchor.appendChild(btn);
+    if (rule.insert === 'append') {
+      if (rule.col) {
+        anchor.style.display = 'flex';
+        anchor.style.flexDirection = 'column';
+        anchor.style.alignItems = 'center';
+      }
+      anchor.appendChild(btn);
+    }
     else if (rule.insert === 'after') anchor.parentElement?.insertBefore(btn, anchor.nextSibling);
     else anchor.parentElement?.insertBefore(btn, anchor);
   }

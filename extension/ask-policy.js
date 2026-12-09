@@ -155,10 +155,12 @@ export const SITES = [
         author: 'yt-reel-channel-bar-view-model a, ytd-channel-name a',
       },
       {
-        // 首页 / 订阅 / 播放页右侧推荐（新版 Lockup 卡片）
+        // 首页 / 订阅 / 播放页右侧推荐（新版 Lockup 卡片）：叠在 ⋮ 菜单槽下方，不遮挡标题文字
         item: 'yt-lockup-view-model',
-        anchor: ['.ytLockupMetadataViewModelMenuButton button', 'button[aria-label="More actions"]', '.ytLockupMetadataViewModelMenuButton'],
-        row: true,
+        anchor: ['.ytLockupMetadataViewModelMenuButton'],
+        insert: 'append',
+        col: true,
+        variant: 'yt-card',
         link: ['a.ytLockupMetadataViewModelTitle[href*="/watch"]', 'a[href*="/watch"]', 'a[href*="/shorts/"]'],
         linkRe: '^/(?:watch|shorts/[A-Za-z0-9_-]+)',
         keepQuery: ['v'],

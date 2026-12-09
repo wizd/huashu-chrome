@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   httpUrl, cleanText, cleanMode, cleanContext, menuContext, fromComposer, fromPage, taskUrl, askablePage, describe,
-  SITES, siteFor, siteMatches, TEXT_MAX,
+  SITES, siteRules, siteFor, siteMatches, TEXT_MAX,
 } from '../extension/ask-policy.js';
 
 const EXT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'extension');
@@ -91,14 +91,35 @@ test('输入窗口里那一行', () => {
 test('站点配置：域名含子域名，不认长得像的域名；只有选择器', () => {
   assert.equal(siteFor('https://x.com/home')?.name, 'x');
   assert.equal(siteFor('https://mobile.twitter.com/a')?.name, 'x');
+  assert.equal(siteFor('https://www.youtube.com/watch?v=1')?.name, 'youtube');
+  assert.equal(siteFor('https://m.youtube.com/shorts/abc')?.name, 'youtube');
+  assert.equal(siteFor('https://www.tiktok.com/@a/video/1')?.name, 'tiktok');
+  assert.equal(siteFor('https://tiktok.com/explore')?.name, 'tiktok');
   assert.equal(siteFor('https://notx.com/'), null);
   assert.equal(siteFor('https://x.com.evil.example/'), null);
+  assert.equal(siteFor('https://notyoutube.com/'), null);
+  assert.equal(siteFor('https://tiktok.com.evil.example/'), null);
   assert.equal(siteFor('not a url'), null);
-  assert.ok(siteMatches().includes('*://x.com/*') && siteMatches().includes('*://*.x.com/*'));
+  const matches = siteMatches();
+  for (const h of ['x.com', 'twitter.com', 'youtube.com', 'tiktok.com']) {
+    assert.ok(matches.includes(`*://${h}/*`) && matches.includes(`*://*.${h}/*`), h);
+  }
+  const assertNoFn = (obj, label) => {
+    for (const v of Object.values(obj)) {
+      assert.notEqual(typeof v, 'function', `${label} 配置里不放代码`);
+      if (v && typeof v === 'object') assertNoFn(v, label);
+    }
+  };
   for (const s of SITES) {
-    assert.ok(s.name && s.hosts.length && s.item && s.anchor.length && s.link.length, s.name);
-    if (s.linkRe) new RegExp(s.linkRe);
-    for (const v of Object.values(s)) assert.notEqual(typeof v, 'function', '配置里不放代码');
+    assert.ok(s.name && s.hosts.length, s.name);
+    const rules = siteRules(s);
+    assert.ok(rules.length > 0, `${s.name} 至少有一条规则`);
+    for (const r of rules) {
+      assert.ok(r.item && Array.isArray(r.anchor) && r.anchor.length, `${s.name} 缺少 item/anchor`);
+      assert.ok((Array.isArray(r.link) && r.link.length) || r.pageLink, `${s.name} 需要 link 或 pageLink`);
+      if (r.linkRe) new RegExp(r.linkRe);
+    }
+    assertNoFn(s, s.name);
   }
 });
 

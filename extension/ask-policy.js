@@ -100,25 +100,115 @@ export function describe(ctx) {
 // 只有选择器，没有代码——以后可以由服务器下发而不必发新版扩展。
 // 选择器对不上时这个网站只是没有图标，右键菜单和快捷键照常能用。
 //
-//   hosts   这些域名（含子域名）上生效
-//   item    一项的容器
-//   anchor  图标插在这个元素前面（在 item 里找，按顺序取第一个找到的）
-//   link    这一项自己的链接（a[href]），按顺序取第一个
-//   linkRe  链接的 pathname 要满足的正则（排除头像、话题等别的链接）
+//   hosts      这些域名（含子域名）上生效
+//   rules      同一站点多种页面/卡片形态（可省略，直接把下列字段写在顶层）
+//   item       一项的容器
+//   anchor     图标插在这个元素旁边（在 item 里找，按顺序取第一个找到的）
+//   up         从 anchor 往上走几层（默认 0）
+//   row        为 true 时若目标父容器是纵向 flex-column，则继续往上找到横向容器，避免竖着叠在一起
+//   insert     插法：before（默认，插在 anchor 前）/ after（插在 anchor 后）/ append（追加到 anchor 末尾）
+//   variant    外观：inline（默认 20px 行内图标）/ row-end（靠右行内图标）/ yt-action（36px 圆按钮）/ rail（44px 侧边竖排圆按钮）
+//   link       这一项自己的链接（a[href]），按顺序取第一个
+//   linkRe     链接的 pathname 要满足的正则（排除头像、话题等别的链接）
+//   keepQuery  命中 linkRe 后保留的查询参数名（如 YouTube /watch 的 ['v']）
+//   pageLink   为 true 且 link 没找到时，用当前页面地址（按 linkRe/keepQuery 规整）
 //   title / author / text  取文字的选择器（可缺）
 export const SITES = [
   {
     name: 'x',
     hosts: ['x.com', 'twitter.com'],
     item: 'article[data-testid="tweet"]',
-    anchor: ['button[aria-label="Grok actions"]', '[data-testid="caret"]'],
-    up: 1,   // 图标插在 anchor 往上第几层的前面：Grok 和三个点各包着一层 div，并排在同一行里
+    anchor: ['[data-testid="caret"]', 'button[aria-label="Grok actions"]'],
+    up: 2,
+    row: true,
     link: ['a[href*="/status/"]:has(time)', 'a[href*="/status/"]'],
     linkRe: '^/[^/]+/status/\\d+',
     author: '[data-testid="User-Name"]',
     text: '[data-testid="tweetText"]',
   },
+  {
+    name: 'youtube',
+    hosts: ['youtube.com'],
+    rules: [
+      {
+        // 播放页主视频：操作栏（赞/分享/更多）里，「更多」前面
+        item: 'ytd-watch-metadata',
+        anchor: ['#actions ytd-menu-renderer #button-shape', '#actions ytd-menu-renderer yt-button-shape', '#actions ytd-menu-renderer'],
+        row: true,
+        variant: 'yt-action',
+        pageLink: true,
+        linkRe: '^/watch',
+        keepQuery: ['v'],
+        title: 'h1 yt-formatted-string, h1',
+        author: 'ytd-video-owner-renderer #channel-name a, #owner #channel-name a, ytd-channel-name a',
+        text: '#description-inline-expander, #snippet',
+      },
+      {
+        // Shorts 播放器：右侧竖排操作栏末尾
+        item: 'ytd-reel-video-renderer',
+        anchor: ['#actions'],
+        insert: 'append',
+        variant: 'rail',
+        pageLink: true,
+        linkRe: '^/shorts/[A-Za-z0-9_-]+',
+        title: 'yt-shorts-video-title-view-model h1, h2.title',
+        author: 'yt-reel-channel-bar-view-model a, ytd-channel-name a',
+      },
+      {
+        // 首页 / 订阅 / 播放页右侧推荐（新版 Lockup 卡片）
+        item: 'yt-lockup-view-model',
+        anchor: ['.ytLockupMetadataViewModelMenuButton button', 'button[aria-label="More actions"]', '.ytLockupMetadataViewModelMenuButton'],
+        row: true,
+        link: ['a.ytLockupMetadataViewModelTitle[href*="/watch"]', 'a[href*="/watch"]', 'a[href*="/shorts/"]'],
+        linkRe: '^/(?:watch|shorts/[A-Za-z0-9_-]+)',
+        keepQuery: ['v'],
+        title: 'h3, a.ytLockupMetadataViewModelTitle',
+        author: '.ytLockupMetadataViewModelMetadata a, .ytContentMetadataViewModelMetadataText',
+      },
+      {
+        // 搜索结果 / 旧版视频卡片
+        item: 'ytd-video-renderer, ytd-grid-video-renderer, ytd-compact-video-renderer',
+        anchor: ['#menu ytd-menu-renderer', '#menu'],
+        row: true,
+        link: ['a#video-title[href*="/watch"]', 'a#thumbnail[href*="/watch"]', 'a[href*="/watch"]', 'a[href*="/shorts/"]'],
+        linkRe: '^/(?:watch|shorts/[A-Za-z0-9_-]+)',
+        keepQuery: ['v'],
+        title: '#video-title',
+        author: 'ytd-channel-name a, #channel-name a, #text.ytd-channel-name',
+      },
+    ],
+  },
+  {
+    name: 'tiktok',
+    hosts: ['tiktok.com'],
+    rules: [
+      {
+        // 推荐流（For You）与视频详情页：右侧竖排互动栏末尾
+        item: 'main',
+        anchor: ['[class*="DivVerticalEngagement"]', '[class*="SectionActionBarContainer"]'],
+        insert: 'append',
+        variant: 'rail',
+        pageLink: true,
+        linkRe: '^/@[^/]+/video/\\d+',
+        author: '[class*="DivCreatorUsername"] a, [data-e2e="browser-nickname"], [data-e2e="browse-username"], [data-e2e="video-author-uniqueid"]',
+        text: '[data-e2e="browse-video-desc"], [data-e2e="video-desc"], [class*="DivDescriptionContentWrapper"]',
+      },
+      {
+        // Explore / 个人主页 / 搜索网格卡片：作者行右侧
+        item: '[data-e2e="explore-item"], [data-e2e="user-post-item"], [class*="DivItemContainerV2"]',
+        anchor: ['[class*="DivPlayLine"]'],
+        insert: 'append',
+        variant: 'row-end',
+        link: ['a[class*="AVideoContainer"][href*="/video/"]', 'a[href*="/video/"]'],
+        linkRe: '^/@[^/]+/video/\\d+',
+        author: '[class*="DivPlayLine"] a, a[href*="/@"]',
+        text: 'a[class*="AVideoContainer"]',
+      },
+    ],
+  },
 ];
+
+export const siteRules = (site) => (Array.isArray(site?.rules) && site.rules.length ? site.rules : site?.item ? [site] : []);
 
 const hostMatches = (host, base) => host === base || host.endsWith(`.${base}`);
 

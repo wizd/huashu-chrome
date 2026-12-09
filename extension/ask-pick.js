@@ -8,32 +8,72 @@
 
   const abs = (h) => { try { return new URL(h, location.href).href; } catch { return ''; } };
   const textOf = (el, max) => String(el?.innerText || '').trim().slice(0, max);
+  const rulesOf = (site) => (Array.isArray(site?.rules) && site.rules.length ? site.rules : site?.item ? [site] : []);
+
+  function matchUrl(href, re, keepQuery) {
+    if (!href) return '';
+    if (!re) return href;
+    let u;
+    try { u = new URL(href); } catch { return ''; }
+    const m = u.pathname.match(re);
+    if (!m) return '';
+    if (Array.isArray(keepQuery) && keepQuery.length) {
+      const qs = new URLSearchParams();
+      for (const k of keepQuery) {
+        const v = u.searchParams.get(k);
+        if (v) qs.set(k, v);
+      }
+      const q = qs.toString();
+      if (m[0] === '/watch' && !q) return '';
+      return u.origin + m[0] + (q ? `?${q}` : '');
+    }
+    return u.origin + m[0];
+  }
 
   // 按站点配置取：item 是配置里说的「一项」
-  function fromSite(site, item) {
+  function fromSite(rule, item) {
     let url = '';
     let re = null;
-    try { re = site.linkRe ? new RegExp(site.linkRe) : null; } catch { re = null; }
-    for (const sel of site.link || []) {
+    try { re = rule.linkRe ? new RegExp(rule.linkRe) : null; } catch { re = null; }
+    for (const sel of rule.link || []) {
       let links = [];
       try { links = [...item.querySelectorAll(sel)]; } catch { links = []; }
       for (const a of links) {
-        const href = abs(a.getAttribute('href'));
-        if (!href) continue;
-        if (!re) { url = href; break; }
-        const u = new URL(href);
-        const m = u.pathname.match(re);
-        if (m) { url = u.origin + m[0]; break; }
+        const matched = matchUrl(abs(a.getAttribute('href')), re, rule.keepQuery);
+        if (matched) { url = matched; break; }
       }
       if (url) break;
+    }
+    if (!url && rule.pageLink) {
+      url = matchUrl(location.href, re, rule.keepQuery);
     }
     const q = (sel) => { try { return sel ? item.querySelector(sel) : null; } catch { return null; } };
     return {
       url,
-      title: textOf(q(site.title), 200),
-      author: textOf(q(site.author), 200).split('\n').slice(0, 2).join(' '),
-      excerpt: textOf(q(site.text), 1500),
+      title: textOf(q(rule.title), 200),
+      author: textOf(q(rule.author), 200).split('\n').slice(0, 2).join(' '),
+      excerpt: textOf(q(rule.text), 1500),
     };
+  }
+
+  function depthOf(el) {
+    let d = 0;
+    for (let n = el; n; n = n.parentElement) d++;
+    return d;
+  }
+
+  function matchRule(site, target) {
+    let best = null;
+    let bestDepth = -1;
+    for (const rule of rulesOf(site)) {
+      if (!rule?.item) continue;
+      let item = null;
+      try { item = target.closest(rule.item); } catch { item = null; }
+      if (!item) continue;
+      const d = depthOf(item);
+      if (d > bestDepth) { best = { rule, item }; bestDepth = d; }
+    }
+    return best;
   }
 
   // 不认识的网站：鼠标指着链接就是那个链接；否则往上找一张「有很多同样的兄弟、里面带链接」的卡片
@@ -59,9 +99,8 @@
     const selected = String(globalThis.getSelection?.() || '').trim().slice(0, 1500);
     let picked = {};
     if (target) {
-      let item = null;
-      try { item = site ? target.closest(site.item) : null; } catch { item = null; }
-      picked = item ? fromSite(site, item) : generic(target);
+      const m = site ? matchRule(site, target) : null;
+      picked = m ? fromSite(m.rule, m.item) : generic(target);
     }
     return { ...picked, page: location.href, excerpt: selected || picked.excerpt || '' };
   };

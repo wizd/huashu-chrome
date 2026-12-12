@@ -1,5 +1,5 @@
 // Tool-only MCP client. Upstream endpoints and credentials come exclusively from
-// the trusted extension side panel and are kept in browser-session storage.
+// the trusted extension side panel and use the extension's encrypted local vault.
 const STORE = 'localMcpConnections';
 const MAX_BYTES = 192 * 1024;
 const TIMEOUT = 15_000;

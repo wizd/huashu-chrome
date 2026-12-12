@@ -263,7 +263,7 @@
       <div class="msg" id="deviceNameMsg" role="status" aria-live="polite" hidden></div>
       <details>
         <summary data-en="Local MCP connections">本地 MCP 连接</summary>
-        <p data-en="Allowed tools can be called by Agent Manager tasks pinned to this device. Tool results can reach the cloud. Connections and keys clear when Chrome restarts.">锁定到本机的 Agent Manager 任务可调用已授权的工具。工具结果可能传到云端。Chrome 重启后清除连接和密钥。</p>
+        <p data-en="Select these services in Agent Manager task settings. Tool results can reach the cloud. Connections and API keys are saved encrypted on this device and survive Chrome restarts and extension updates.">在 Agent Manager 任务参数中勾选要用的服务。工具结果可能传到云端。连接和 API Key 在本机加密保存，Chrome 重启或扩展升级后保留。</p>
         <form id="localMcpForm">
           <label><span data-en="Service name">服务名称</span> <input name="name" required maxlength="64" placeholder="例如 微信 MCP" data-en-placeholder="For example, WeChat MCP"></label>
           <label><span data-en="MCP URL">MCP 地址</span> <input name="url" type="url" required maxlength="2048"></label>

@@ -29,7 +29,7 @@ const mcpForm = $('localMcpForm');
 async function localMcpSettings(request) {
   const response = await send({ __hcCloud: 'localMcp', ...request });
   if (!response?.ok) {
-    if (request.action !== 'list') $('localMcpStatus').textContent = response?.error || L('保存失败', 'Could not save');
+    $('localMcpStatus').textContent = response?.error || L('无法读取或保存 MCP 配置', 'Could not read or save MCP settings');
     return false;
   }
   $('localMcpStatus').textContent = '';

@@ -17,6 +17,7 @@
 // 20 秒一次心跳足够；SW 真被回收了，30 秒的 alarm 会把它连回来（见 background.js）。
 
 import { createLocalMcp } from './local-mcp.js';
+import { createLocalMcpStorage } from './local-mcp-storage.js';
 import * as policy from './cloud-policy.js';
 import * as folders from './folders.js';
 import { checkDesktop, checkObserved, recordOf, filterWindows, appsToAsk, appKey, deskAutoFor, APPS_MAX } from './desktop-policy.js';
@@ -30,8 +31,9 @@ import { checkWatchProbe } from './watch-policy.js';
 // background 的 30 秒 alarm 和标签页事件也交给哨兵（live 常驻标签页自愈/重挂）
 export { tickWatches, onWatchTabRemoved, onWatchTabUpdated } from './watch-runner.js';
 
+const localMcpStorage = createLocalMcpStorage({ legacy: chrome.storage.session });
 const localMcp = createLocalMcp({
-  storage: chrome.storage.session,
+  storage: localMcpStorage,
   onApproval: () => chrome.notifications.create('hc-local-mcp', {
     type: 'basic', iconUrl: 'icons/icon128.png',
     title: '本地 MCP 请求确认',
@@ -196,7 +198,8 @@ async function confirmClaim(rawName) {
 // 解除配对：先告诉服务器作废这个设备，再把本机的密钥、任务、云端开的标签页全部清掉。
 // 服务器那一步失败也照样清本机——用户点了「断开」，本机就不能再听那边的话。
 async function unpair() {
-  await chrome.storage.session.remove('localMcpConnections');
+  localMcp.clear();
+  await localMcpStorage.remove();
   const cfg = await getCfg();
   if (ws?.readyState === 1) { try { ws.send(JSON.stringify({ type: 'unpair' })); } catch { /* 下面照样清 */ } }
   await sleep(200);

@@ -38,6 +38,31 @@ const block = (v, max) => (typeof v === 'string' ? v : '').replace(/\r\n?/g, '\n
 export const cleanText = (v) => block(v, TEXT_MAX);
 export const cleanMode = (v) => (v === 'fast' ? 'fast' : 'serious');
 
+// 输入历史：最近交办过的几句话，新的在前，不重复。只存在 ask.html 自己的 localStorage 里
+// （扩展源，内容脚本读不到也写不进），点一下只是填进输入框，发送仍要用户自己按。
+export const HISTORY_MAX = 3;
+export function askHistory(raw) {
+  const out = [];
+  for (const v of Array.isArray(raw) ? raw : []) {
+    const t = cleanText(v);
+    if (t && !out.includes(t)) out.push(t);
+    if (out.length >= HISTORY_MAX) break;
+  }
+  return out;
+}
+export const rememberAsk = (list, text) => askHistory([text, ...askHistory(list)]);
+
+// 输入窗口的大小：用户调过就记住（storage.local，只是尺寸，读出来一律夹在合理范围内）
+export const WIN_SIZE_KEY = 'askWinSize';
+export const WIN_SIZE = { width: 560, height: 580 };
+const clampSize = (v, min, max, dflt) => (Number.isFinite(v) ? Math.round(Math.min(max, Math.max(min, v))) : dflt);
+export function cleanWinSize(raw) {
+  return {
+    width: clampSize(raw?.width, 420, 1600, WIN_SIZE.width),
+    height: clampSize(raw?.height, 400, 1400, WIN_SIZE.height),
+  };
+}
+
 // 不管是谁给的上下文（右键菜单、快捷键、内容脚本），都只留这几个字段
 export function cleanContext(raw) {
   const c = raw && typeof raw === 'object' ? raw : {};

@@ -5,7 +5,7 @@
 //   2. 上下文存在 storage.session 里（内容脚本读不到），窗口凭 id 取；发送时也从这里取，不从消息里取。
 //   3. 「发送」只认 ask.html 自己发来的消息。
 
-import { menuContext, cleanContext, cleanText, cleanMode, fromComposer, fromPage, askablePage, describe, siteFor, siteMatches } from './ask-policy.js';
+import { menuContext, cleanContext, cleanText, cleanMode, fromComposer, fromPage, askablePage, describe, siteFor, siteMatches, cleanWinSize, WIN_SIZE_KEY } from './ask-policy.js';
 import { startTask, askTarget } from './cloud.js';
 import { L, LANG_KEY, initLang } from './i18n.js';
 
@@ -32,9 +32,9 @@ async function openComposer(context, tab) {
       return;
     }
   }
-  // 开在用户正看着的那个窗口中间
-  const width = 460;
-  const height = 400;
+  // 开在用户正看着的那个窗口中间，大小按用户上次调好的来
+  const { [WIN_SIZE_KEY]: saved } = await chrome.storage.local.get(WIN_SIZE_KEY).catch(() => ({}));
+  const { width, height } = cleanWinSize(saved);
   const over = tab?.windowId != null ? await chrome.windows.get(tab.windowId).catch(() => null) : null;
   const place = over && over.width && over.height ? {
     left: Math.max(0, Math.round(over.left + (over.width - width) / 2)),

@@ -10,6 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
   httpUrl, cleanText, cleanMode, cleanContext, menuContext, fromComposer, fromPage, taskUrl, askablePage, describe,
+  askHistory, rememberAsk, HISTORY_MAX, cleanWinSize, WIN_SIZE,
   SITES, siteRules, siteFor, siteMatches, TEXT_MAX,
 } from '../extension/ask-policy.js';
 
@@ -38,6 +39,24 @@ test('那句话：只收字符串，裁到上限', () => {
   assert.equal(cleanMode('serious'), 'serious');
   assert.equal(cleanMode('claude-evil'), 'serious');
   assert.equal(cleanMode(undefined), 'serious');
+});
+
+test('输入历史：最近几句，新的在前，不重复，坏数据丢掉', () => {
+  assert.equal(HISTORY_MAX, 3);
+  assert.deepEqual(rememberAsk([], '  总结要点 '), ['总结要点']);
+  assert.deepEqual(rememberAsk(['a', 'b', 'c'], 'd'), ['d', 'a', 'b']);
+  assert.deepEqual(rememberAsk(['a', 'b', 'c'], 'b'), ['b', 'a', 'c']);
+  assert.deepEqual(rememberAsk(['a'], '   '), ['a']);
+  assert.deepEqual(askHistory(null), []);
+  assert.deepEqual(askHistory([1, {}, '', 'x', 'x', 'y']), ['x', 'y']);
+  assert.equal(rememberAsk([], 'z'.repeat(TEXT_MAX + 50))[0].length, TEXT_MAX);
+});
+
+test('窗口大小：记住的值夹在合理范围，坏数据用默认', () => {
+  assert.deepEqual(cleanWinSize(undefined), WIN_SIZE);
+  assert.deepEqual(cleanWinSize({ width: 'x', height: null }), WIN_SIZE);
+  assert.deepEqual(cleanWinSize({ width: 700.4, height: 820 }), { width: 700, height: 820 });
+  assert.deepEqual(cleanWinSize({ width: 10, height: 99999 }), { width: 420, height: 1400 });
 });
 
 test('右键菜单：点的链接、图片、选中的字；iframe 的地址不用', () => {
@@ -138,7 +157,8 @@ test('发送走 fromComposer，上下文从扩展自己的存储取；图标只�
   const ask = read('ask.js');
   assert.match(ask, /op === 'ctx' \|\| op === 'send'[\s\S]{0,80}fromComposer\(sender, chrome\.runtime\.id, COMPOSER\)/);
   assert.match(ask, /startTask\(\{ text, context: p\.context, mode \}\)/, '上下文是存下来的那份，不是消息里带的');
-  assert.ok(!/storage\.local/.test(ask), '待发的上下文放 storage.session：内容脚本读不到');
+  assert.ok(!/storage\.local/.test(ask.replace('chrome.storage.local.get(WIN_SIZE_KEY)', '')),
+    '待发的上下文放 storage.session：内容脚本读不到（storage.local 只用来读窗口大小）');
   assert.match(read('ask-site.js'), /if \(!e\.isTrusted\) return;/);
   assert.match(read('ask-site.js'), /askIconDisabled/);
   assert.match(read('panel.html'), /id="askIcon"/);

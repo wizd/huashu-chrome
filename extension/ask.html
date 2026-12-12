@@ -19,6 +19,7 @@
   body { margin: 0; background: var(--bg); color: var(--ink);
          font: 13px/1.6 -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif; }
   main { height: 100%; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+  main > * { flex-shrink: 0; }
   header { display: flex; align-items: center; gap: 8px; }
   header img { width: 20px; height: 20px; }
   header h1 { margin: 0; font-size: 14px; }
@@ -28,9 +29,19 @@
   .item .what { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .item .url { color: var(--mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .item .excerpt { color: var(--mute); margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  textarea { flex: 1; min-height: 70px; resize: none; font: inherit; padding: 8px 10px; border-radius: 10px;
+  textarea { flex: 1 1 auto; height: 120px; min-height: 90px; resize: vertical; font: inherit; padding: 8px 10px; border-radius: 10px;
              border: 1px solid var(--line); background: var(--card); color: var(--ink); outline: none; }
   textarea:focus { border-color: var(--accent); }
+  .history { display: flex; flex-direction: column; gap: 1px; margin-top: -4px; }
+  .hist-row { display: flex; align-items: center; border-radius: 6px; }
+  .hist-row:hover { background: var(--soft); }
+  .history button { background: transparent; border-radius: 6px; font-size: 12px; }
+  .hist { flex: 1 1 auto; min-width: 0; text-align: left; color: var(--ink); padding: 3px 8px;
+          white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hist::before { content: "↺"; color: var(--mute); margin-right: 6px; }
+  .hist-del { color: var(--mute); padding: 3px 8px; visibility: hidden; }
+  .hist-row:hover .hist-del, .hist-del:focus-visible { visibility: visible; }
+  .hist-del:hover { color: var(--ink); }
   .foot { display: flex; align-items: center; gap: 10px; }
   .mode-row { display: flex; align-items: center; gap: 8px; }
   .mode-group { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--soft); border: 1px solid var(--line); gap: 2px; }
@@ -59,6 +70,7 @@
     <div class="excerpt" id="excerpt"></div>
   </div>
   <textarea id="text" maxlength="2000" placeholder="针对这项内容，想让 maker 做什么？例：总结要点，写成一篇小红书笔记。" data-en-placeholder="What should maker do with this? e.g. Summarize the key points into a short post." autofocus></textarea>
+  <div class="history" id="history" hidden></div>
   <div class="mode-row">
     <div class="mode-group" id="modeGroup" role="radiogroup" aria-label="模型模式">
       <button type="button" class="mode-btn on" data-mode="serious" role="radio" aria-checked="true" data-en="Serious">严肃</button>

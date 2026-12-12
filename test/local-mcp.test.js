@@ -65,7 +65,7 @@ test('credentials and MCP session IDs stay in local HTTP headers, with a filtere
   const f = fixture(t);
   const configured = await f.save();
   assert.ok(!JSON.stringify(configured).includes(key));
-  assert.deepEqual(await f.gateway.execute(cfg, { op: 'services' }), { ids: ['notes'] });
+  assert.deepEqual(await f.gateway.execute(cfg, { op: 'services' }), { ids: ['notes'], services: [{ id: 'notes', name: 'notes' }] });
   assert.deepEqual(await f.execute(), { tools: [tool] });
   assert.deepEqual(f.requests.map(r => r.body.method), ['initialize', 'notifications/initialized', 'tools/list']);
   for (const request of f.requests) {
@@ -77,7 +77,7 @@ test('credentials and MCP session IDs stay in local HTTP headers, with a filtere
   }
   assert.equal(f.requests[2].headers['Mcp-Session-Id'], 'LOCAL-SESSION-ONLY');
   assert.equal(f.requests[2].headers['MCP-Protocol-Version'], '2025-11-25');
-  assert.deepEqual(await f.gateway.execute({ ...cfg, origin: 'https://other.example' }, { op: 'services' }), { ids: [] });
+  assert.deepEqual(await f.gateway.execute({ ...cfg, origin: 'https://other.example' }, { op: 'services' }), { ids: [], services: [] });
   await assert.rejects(f.gateway.execute({ ...cfg, paused: true }, { op: 'services' }));
 });
 
@@ -89,6 +89,9 @@ test('Chinese service names receive an internal ID and all tools are allowed by 
   assert.match(saved.id, /^mcp-[a-f0-9]{16}$/);
   assert.equal(saved.tools, null);
   assert.ok(!JSON.stringify(saved).includes(key));
+  assert.deepEqual(await f.gateway.execute(cfg, { op: 'services' }), {
+    ids: [saved.id], services: [{ id: saved.id, name: '微信MCP' }],
+  });
   assert.deepEqual(await f.execute({ service: saved.id }), {
     tools: [tool, { ...tool, name: 'delete_notes' }],
   });

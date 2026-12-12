@@ -207,7 +207,10 @@ export function createLocalMcp({ storage, fetcher = fetch, onApproval = () => {}
     await settings;
     const entries = await registry(cfg);
     if (generation !== epoch) throw failure();
-    if (data.op === 'services') return { ids: entries.map(({ id }) => id) };
+    if (data.op === 'services') return {
+      ids: entries.map(({ id }) => id),
+      services: entries.map(({ id, name }) => ({ id, name: name || id })),
+    };
     if (!LEASE.test(data.lease || '') || !SERVICE.test(data.service || '')) throw failure();
     const key = data.lease + ':' + data.service;
     for (const [id, expires] of closed) if (expires <= Date.now()) closed.delete(id);

@@ -81,6 +81,42 @@ test('credentials and MCP session IDs stay in local HTTP headers, with a filtere
   await assert.rejects(f.gateway.execute({ ...cfg, paused: true }, { op: 'services' }));
 });
 
+test('Chinese service names receive an internal ID and all tools are allowed by default', async t => {
+  const f = fixture(t, body => body?.method === 'tools/call'
+    ? Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: 'done' }] } }) : undefined);
+  const [saved] = await f.save({ id: undefined, name: '微信MCP', tools: '' });
+  assert.equal(saved.name, '微信MCP');
+  assert.match(saved.id, /^mcp-[a-f0-9]{16}$/);
+  assert.equal(saved.tools, null);
+  assert.ok(!JSON.stringify(saved).includes(key));
+  assert.deepEqual(await f.execute({ service: saved.id }), {
+    tools: [tool, { ...tool, name: 'delete_notes' }],
+  });
+  const call = f.execute({ service: saved.id, op: 'call', name: 'delete_notes', args: {} });
+  const approval = await pending(f.gateway);
+  assert.equal(approval.service, '微信MCP');
+  assert.equal(f.requests.some(request => request.body?.method === 'tools/call'), false);
+  await f.gateway.configure(cfg, { action: 'decide', request: approval.id, allow: true });
+  assert.equal((await call).content[0].text, 'done');
+  const updated = await f.save({ id: undefined, name: '微信', tools: '', toolAccess: 'all' });
+  assert.equal(updated.length, 1);
+  assert.equal(updated[0].id, saved.id, 'Saving the same URL updates its registered connection.');
+  assert.equal(updated[0].name, '微信');
+});
+
+test('selected-tool mode requires names and keeps existing restrictions when reading older records', async t => {
+  const f = fixture(t);
+  await assert.rejects(f.save({ toolAccess: 'selected', tools: '' }), /tool names/);
+  await assert.rejects(f.save({ toolAccess: 'invalid', tools: '' }));
+  await f.save({ toolAccess: 'selected' });
+  const stored = (await f.storage.get('localMcpConnections')).localMcpConnections;
+  delete stored.entries[0].name;
+  await f.storage.set({ localMcpConnections: stored });
+  assert.equal((await f.gateway.configure(cfg, { action: 'list' }))[0].name, 'notes');
+  assert.deepEqual(await f.execute(), { tools: [tool] });
+  await assert.rejects(f.execute({ op: 'call', name: 'delete_notes', args: {} }));
+});
+
 test('only local decisions authorize exact arguments and tool names', async t => {
   const f = fixture(t, body => body?.method === 'tools/call'
     ? Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: 'done' }] } }) : undefined);

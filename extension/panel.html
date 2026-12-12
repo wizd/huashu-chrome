@@ -265,13 +265,20 @@
         <summary data-en="Local MCP connections">本地 MCP 连接</summary>
         <p data-en="Allowed tools can be called by Agent Manager tasks pinned to this device. Tool results can reach the cloud. Connections and keys clear when Chrome restarts.">锁定到本机的 Agent Manager 任务可调用已授权的工具。工具结果可能传到云端。Chrome 重启后清除连接和密钥。</p>
         <form id="localMcpForm">
-          <label><span data-en="Service ID">服务 ID</span> <input name="id" required maxlength="32" pattern="[a-z][a-z0-9_\-]{0,31}"></label>
+          <label><span data-en="Service name">服务名称</span> <input name="name" required maxlength="64" placeholder="例如 微信 MCP" data-en-placeholder="For example, WeChat MCP"></label>
           <label><span data-en="MCP URL">MCP 地址</span> <input name="url" type="url" required maxlength="2048"></label>
+          <div class="muted" data-en="Use HTTPS for network services. HTTP is supported on this computer at 127.0.0.1 or [::1].">内网或公网服务使用 HTTPS。同机服务可使用 http://127.0.0.1 或 http://[::1]。</div>
           <label><span data-en="Key header">密钥请求头</span>
             <select name="header"><option value="bearer">Authorization: Bearer</option><option value="x-api-key">X-API-Key</option></select>
           </label>
           <label><span>API Key</span> <input name="key" type="password" required minlength="8" maxlength="2048" autocomplete="off"></label>
-          <label><span data-en="Allowed tool names (comma-separated)">允许的工具名（逗号分隔）</span> <input name="tools" required maxlength="8256"></label>
+          <label><span data-en="Tool access">工具权限</span>
+            <select name="toolAccess">
+              <option value="all" data-en="Allow all tools (default)">允许全部工具（默认）</option>
+              <option value="selected" data-en="Allow selected tools only">仅允许指定工具</option>
+            </select>
+          </label>
+          <label id="localMcpTools" hidden><span data-en="Allowed tool names (comma-separated)">允许的工具名（逗号分隔）</span> <input name="tools" disabled maxlength="8256" placeholder="例如 read_messages, send_message" data-en-placeholder="For example, read_messages, send_message"></label>
           <button type="submit" class="btn ghost" data-en="Enable this service">启用该服务</button>
         </form>
         <p id="localMcpStatus" role="status"></p>

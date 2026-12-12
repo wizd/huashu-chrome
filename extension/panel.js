@@ -30,23 +30,33 @@ async function localMcpSettings(request) {
   const response = await send({ __hcCloud: 'localMcp', ...request });
   if (!response?.ok) {
     if (request.action !== 'list') $('localMcpStatus').textContent = response?.error || L('保存失败', 'Could not save');
-    return;
+    return false;
   }
   $('localMcpStatus').textContent = '';
-  $('localMcpList').replaceChildren(...response.state.map(({ id, url, tools }) => {
-    const item = el('li', '', id + ' · ' + url + ' · ' + tools.join(', ') + ' ');
+  $('localMcpList').replaceChildren(...response.state.map(({ id, name, url, tools }) => {
+    const access = tools === null ? L('全部工具', 'All tools')
+      : tools.length ? tools.join(', ') : L('未授权任何工具', 'No tools allowed');
+    const item = el('li', '', (name || id) + ' · ' + url + ' · ' + access + ' ');
     const revoke = el('button', 'btn ghost', L('撤销', 'Revoke'));
     revoke.type = 'button';
     revoke.onclick = () => localMcpSettings({ action: 'remove', id });
     item.append(revoke);
     return item;
   }));
+  return true;
 }
+function syncMcpToolAccess() {
+  const selected = mcpForm.elements.toolAccess.value === 'selected';
+  $('localMcpTools').hidden = !selected;
+  mcpForm.elements.tools.disabled = !selected;
+  mcpForm.elements.tools.required = selected;
+}
+mcpForm.elements.toolAccess.addEventListener('change', syncMcpToolAccess);
+syncMcpToolAccess();
 mcpForm.addEventListener('submit', async event => {
   event.preventDefault();
   const fields = Object.fromEntries(new FormData(mcpForm));
-  mcpForm.elements.key.value = '';
-  await localMcpSettings({ ...fields, action: 'save' });
+  if (await localMcpSettings({ ...fields, action: 'save' })) mcpForm.elements.key.value = '';
 });
 const mcpDetails = mcpForm.closest('details');
 const mcpApprovals = $('localMcpApprovals');

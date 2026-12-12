@@ -11,6 +11,9 @@ const MAX_SESSIONS = 24;
 const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
 const failure = () => new Error('Local MCP request failed or was denied.');
 const missing = () => new Error('Local MCP connection is disabled or expired.');
+const allowsTool = (entry, name) => typeof name === 'string' && TOOL.test(name) &&
+  (entry.tools === null || (Array.isArray(entry.tools) && entry.tools.includes(name)));
+const connectionView = ({ id, name, url, tools, header }) => ({ id, name: name || id, url, tools, header });
 
 export function localMcpEndpoint(value) {
   const url = new URL(String(value));
@@ -82,7 +85,7 @@ export function createLocalMcp({ storage, fetcher = fetch, onApproval = () => {}
     };
     const cancelled = () => finish(false);
     const timer = setTimeout(cancelled, 60_000);
-    approvals.set(id, { view: { id, service: session.entry.id, job: session.job, name, args }, finish });
+    approvals.set(id, { view: { id, service: session.entry.name || session.entry.id, job: session.job, name, args }, finish });
     void Promise.resolve().then(onApproval).catch(() => {});
     signal.addEventListener('abort', cancelled, { once: true });
     if (signal.aborted) cancelled();
@@ -112,28 +115,43 @@ export function createLocalMcp({ storage, fetcher = fetch, onApproval = () => {}
         approvals.get(data.request)?.finish(data.allow === true);
         return [];
       }
-      if (data.action === 'list') return entries.map(({ id, url, tools, header }) => ({ id, url, tools, header }));
-      if (!SERVICE.test(data.id || '')) throw new Error('Use a service ID of 1–32 lowercase letters, digits, dashes or underscores.');
-      const next = entries.filter(item => item.id !== data.id);
+      if (data.action === 'list') return entries.map(connectionView);
+      let id = data.id;
+      let connection;
       if (data.action === 'save') {
-        if (next.length >= 8) throw new Error('At most eight local MCP connections are allowed.');
-        const tools = [...new Set(String(data.tools || '').trim().split(/\s*,\s*/))];
-        if (tools.length > 64 || tools.some(name => !TOOL.test(name))) throw new Error('Enter the exact allowed tool names, separated by commas.');
+        const url = localMcpEndpoint(data.url);
+        const name = String(data.name ?? data.id ?? '').trim();
+        if (!name || name.length > 64 || /[\u0000-\u001f\u007f]/.test(name)) {
+          throw new Error('Enter a service name of 1–64 characters. Chinese names are supported.');
+        }
+        id ||= entries.find(item => item.url === url)?.id || 'mcp-' + crypto.randomUUID().replace(/-/g, '').slice(0, 16);
+        if (data.toolAccess !== undefined && !['all', 'selected'].includes(data.toolAccess)) throw failure();
+        const selected = data.toolAccess === 'selected' ||
+          (data.toolAccess === undefined && String(data.tools || '').trim() !== '');
+        const tools = selected ? [...new Set(String(data.tools || '').trim().split(/\s*,\s*/))] : null;
+        if (tools && (tools.length > 64 || tools.some(name => !TOOL.test(name)))) {
+          throw new Error('Enter the exact allowed tool names, separated by commas.');
+        }
         const key = String(data.key || '');
         if (!/^[\x21-\x7e]{8,2048}$/.test(key)) throw new Error('Enter an API key of 8–2048 printable characters without spaces.');
         if (!['bearer', 'x-api-key'].includes(data.header)) throw failure();
-        const url = localMcpEndpoint(data.url);
         if (url.includes(key) || url.includes(encodeURIComponent(key))) throw failure();
-        next.push({ id: data.id, url, key, tools, header: data.header, revision: crypto.randomUUID() });
+        connection = { id, name, url, key, tools, header: data.header, revision: crypto.randomUUID() };
       } else if (data.action !== 'remove') {
         throw failure();
       }
+      if (!SERVICE.test(id || '')) throw failure();
+      const next = entries.filter(item => item.id !== id);
+      if (connection) {
+        if (next.length >= 8) throw new Error('At most eight local MCP connections are allowed.');
+        next.push(connection);
+      }
       generation++;
       for (const [key, session] of sessions) {
-        if (session.entry.id === data.id) removeSession(key, session);
+        if (session.entry.id === id) removeSession(key, session);
       }
       await storage.set({ [STORE]: { scope: scope(cfg), entries: next } });
-      return next.map(({ id, url, tools, header }) => ({ id, url, tools, header }));
+      return next.map(connectionView);
     });
     settings = task.catch(() => {});
     return task;
@@ -197,7 +215,7 @@ export function createLocalMcp({ storage, fetcher = fetch, onApproval = () => {}
     const current = sessions.get(key);
     if (data.op !== 'list' && data.op !== 'call') throw failure();
     const entry = entries.find(item => item.id === data.service);
-    if (!entry || (data.op === 'call' && (!entry.tools.includes(data.name) || !object(data.args)))) throw missing();
+    if (!entry || (data.op === 'call' && (!allowsTool(entry, data.name) || !object(data.args)))) throw missing();
     if (data.op === 'call' && new TextEncoder().encode(JSON.stringify(data.args)).length > 64 * 1024) throw failure();
     if (!current && sessions.size >= MAX_SESSIONS) throw failure();
     if (current && (current.inUse || current.entry.revision !== entry.revision || current.abort.signal.aborted)) throw failure();
@@ -232,7 +250,7 @@ export function createLocalMcp({ storage, fetcher = fetch, onApproval = () => {}
           const list = await send(session, 'POST', 'tools/list', cursor ? { cursor } : undefined);
           if (!Array.isArray(list.tools)) throw failure();
           for (const tool of list.tools) {
-            if (entry.tools.includes(tool?.name) && !seen.has(tool.name)) {
+            if (allowsTool(entry, tool?.name) && !seen.has(tool.name)) {
               seen.add(tool.name);
               tools.push(tool);
             }

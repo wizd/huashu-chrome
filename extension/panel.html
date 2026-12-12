@@ -279,11 +279,19 @@
             </select>
           </label>
           <label id="localMcpTools" hidden><span data-en="Allowed tool names (comma-separated)">允许的工具名（逗号分隔）</span> <input name="tools" disabled maxlength="8256" placeholder="例如 read_messages, send_message" data-en-placeholder="For example, read_messages, send_message"></label>
+          <label><span data-en="Confirmation">调用确认</span>
+            <select name="confirm">
+              <option value="never" data-en="Run the calls of tasks that selected this service (default)">勾选了该服务的任务直接调用（默认）</option>
+              <option value="always" data-en="Ask me in this panel before every call">每次调用都在侧栏问我</option>
+            </select>
+          </label>
           <button type="submit" class="btn ghost" data-en="Enable this service">启用该服务</button>
         </form>
         <p id="localMcpStatus" role="status"></p>
         <div id="localMcpApprovals"></div>
         <ul id="localMcpList"></ul>
+        <div class="lab" style="margin-top:8px" data-en="Recent calls">最近的调用</div>
+        <ul id="localMcpCalls"></ul>
       </details>
       <div id="cloudTasks"></div>
       <div class="lab" style="margin-top:10px"><span data-en="Sites it may use">允许它使用的网站</span><span class="sites-n" id="cloudSitesN"></span></div>

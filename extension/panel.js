@@ -33,10 +33,11 @@ async function localMcpSettings(request) {
     return false;
   }
   $('localMcpStatus').textContent = '';
-  $('localMcpList').replaceChildren(...response.state.map(({ id, name, url, tools }) => {
+  $('localMcpList').replaceChildren(...response.state.map(({ id, name, url, tools, confirm }) => {
     const access = tools === null ? L('全部工具', 'All tools')
       : tools.length ? tools.join(', ') : L('未授权任何工具', 'No tools allowed');
-    const item = el('li', '', (name || id) + ' · ' + url + ' · ' + access + ' ');
+    const asking = confirm === 'always' ? L('每次调用都确认', 'Confirm every call') : L('任务勾选即可调用', 'Runs for tasks that selected it');
+    const item = el('li', '', (name || id) + ' · ' + url + ' · ' + access + ' · ' + asking + ' ');
     const revoke = el('button', 'btn ghost', L('撤销', 'Revoke'));
     revoke.type = 'button';
     revoke.onclick = () => localMcpSettings({ action: 'remove', id });
@@ -88,12 +89,52 @@ async function showMcpApprovals() {
     return request;
   }));
 }
+const MCP_OUTCOME = {
+  ok: () => L('成功', 'Succeeded'),
+  denied: () => L('被拒绝', 'Denied'),
+  approval_timeout: () => L('等待确认超时', 'No answer to the prompt'),
+  not_configured: () => L('连接已失效', 'Connection gone'),
+  tool_not_allowed: () => L('工具不在允许名单', 'Tool not allowed'),
+  busy: () => L('服务正忙', 'Service busy'),
+  revoked: () => L('连接已撤销', 'Connection revoked'),
+  too_large: () => L('内容过大', 'Too large'),
+  upstream_auth: () => L('服务端拒绝 API Key', 'Server rejected the API key'),
+  upstream_session: () => L('服务端会话过期', 'Server session expired'),
+  upstream_unreachable: () => L('连不上服务端', 'Server unreachable'),
+  upstream_timeout: () => L('服务端超时', 'Server timed out'),
+  upstream_protocol: () => L('服务端响应不合协议', 'Malformed server reply'),
+  internal: () => L('内部错误', 'Internal error'),
+};
+const mcpCalls = $('localMcpCalls');
+let shownMcpCalls = '';
+async function showMcpCalls() {
+  if (!mcpDetails.open) return;
+  const response = await send({ __hcCloud: 'localMcp', action: 'calls' });
+  const calls = response?.ok ? response.state : [];
+  const signature = calls.map(call => call.at + call.outcome).join(',');
+  if (signature === shownMcpCalls) return;
+  shownMcpCalls = signature;
+  mcpCalls.replaceChildren(...calls.map(call => {
+    const when = new Date(call.at).toLocaleTimeString();
+    const outcome = (MCP_OUTCOME[call.outcome] || (() => call.outcome))();
+    const item = el('li', '', `${when} · ${call.service} · ${call.tool} · ${outcome}`);
+    if (call.job?.title || call.job?.id) item.append(el('div', 'muted', call.job.title || call.job.id));
+    if (call.args) {
+      const args = el('div', 'muted', call.args);
+      args.style.overflowWrap = 'anywhere';
+      item.append(args);
+    }
+    return item;
+  }));
+}
 mcpDetails.addEventListener('toggle', () => {
   if (!mcpDetails.open) return;
   void localMcpSettings({ action: 'list' });
   void showMcpApprovals();
+  void showMcpCalls();
 });
 setInterval(() => { void showMcpApprovals(); }, 1000);
+setInterval(() => { void showMcpCalls(); }, 3000);
 // 扩展在 chrome://extensions 上被重新加载之后，已经打开的侧栏还是旧文档，
 // 版本号会停在重载前（控制台里的 service worker 已经是新的）。上下文一失效就刷新。
 setInterval(() => {
@@ -390,6 +431,7 @@ const LOG_TEXT = LANG === 'zh' ? {
   notes_saved: '记下网站经验', notes_deleted: '删除网站经验',
   eval_on: '允许云端执行脚本', eval_off: '禁止云端执行脚本', confirm_on: '打开对外动作免确认', confirm_off: '关闭对外动作免确认', ask_auto: '免确认放行', confirm_task: '本任务内都同意',
   paused: '暂停', resumed: '恢复', asked: '交给 maker：',
+  mcp_call: '本地 MCP 调用', mcp_failed: '本地 MCP 调用失败',
   watch_on: '允许了哨兵', watch_off: '拒绝了哨兵', watch_deleted: '删除哨兵',
 } : {
   paired: 'Paired', unpaired: 'Unpaired', renamed: 'Renamed to', approved: 'Approved task', denied: 'Denied task', ended: 'Task ended',
@@ -403,6 +445,7 @@ const LOG_TEXT = LANG === 'zh' ? {
   notes_saved: 'Saved site notes', notes_deleted: 'Deleted site notes',
   eval_on: 'Allowed cloud scripts', eval_off: 'Blocked cloud scripts', confirm_on: 'Turned on skip-confirmation', confirm_off: 'Turned off skip-confirmation', ask_auto: 'Let through without asking', confirm_task: 'Approved for the rest of this task',
   paused: 'Paused', resumed: 'Resumed', asked: 'Handed to maker:',
+  mcp_call: 'Local MCP call', mcp_failed: 'Local MCP call failed',
   watch_on: 'Allowed sentinel', watch_off: 'Declined sentinel', watch_deleted: 'Deleted sentinel',
 };
 

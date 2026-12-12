@@ -34,10 +34,12 @@ export { tickWatches, onWatchTabRemoved, onWatchTabUpdated } from './watch-runne
 const localMcpStorage = createLocalMcpStorage({ legacy: chrome.storage.session });
 const localMcp = createLocalMcp({
   storage: localMcpStorage,
-  onApproval: () => chrome.notifications.create('hc-local-mcp', {
+  notify: ({ kind, service, tool }) => chrome.notifications.create('hc-local-mcp', {
     type: 'basic', iconUrl: 'icons/icon128.png',
-    title: '本地 MCP 请求确认',
-    message: '请打开 vcorp-chrome 侧栏的「本地 MCP 连接」，核对工具和参数。',
+    title: kind === 'approval' ? '本地 MCP 请求确认' : '云端任务开始调用本地 MCP',
+    message: kind === 'approval'
+      ? `「${service}」请求调用 ${tool}。请打开 vcorp-chrome 侧栏的「本地 MCP 连接」核对参数。`
+      : `「${service}」已开始为云端任务工作，首个工具是 ${tool}。侧栏可随时查看调用记录或停用。`,
   }),
 });
 const CFG = 'cloud';                 // storage.local：配对信息和用户的选择
@@ -322,8 +324,16 @@ export async function connect() {
             try {
               const data = await localMcp.execute(active, m.params || {});
               if (ws === sock) send({ type: 'res', id: m.id, ok: true, data });
-            } catch {
-              if (ws === sock) send({ type: 'res', id: m.id, ok: false });
+              if (m.params?.op === 'call') {
+                void log({ ev: 'mcp_call', job: String(m.params?.job?.id || ''), msg: `${m.params.service} · ${m.params.name}` });
+              }
+            } catch (e) {
+              // Only the fixed reason code travels; upstream bodies stay local.
+              const code = String(e?.code || 'internal');
+              if (ws === sock) send({ type: 'res', id: m.id, ok: false, error: { code } });
+              if (m.params?.op === 'call') {
+                void log({ ev: 'mcp_failed', job: String(m.params?.job?.id || ''), msg: `${m.params.service} · ${m.params.name} · ${code}` });
+              }
             }
             return;
           }

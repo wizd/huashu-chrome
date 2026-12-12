@@ -95,16 +95,17 @@ test('Chinese service names receive an internal ID and all tools are allowed by 
   assert.deepEqual(await f.execute({ service: saved.id }), {
     tools: [tool, { ...tool, name: 'delete_notes' }],
   });
-  const call = f.execute({ service: saved.id, op: 'call', name: 'delete_notes', args: {} });
-  const approval = await pending(f.gateway);
-  assert.equal(approval.service, '微信MCP');
-  assert.equal(f.requests.some(request => request.body?.method === 'tools/call'), false);
-  await f.gateway.configure(cfg, { action: 'decide', request: approval.id, allow: true });
-  assert.equal((await call).content[0].text, 'done');
+  const call = await f.execute({ service: saved.id, op: 'call', name: 'delete_notes', args: {} });
+  assert.equal(call.content[0].text, 'done', 'A task that selected this service calls it without a second prompt.');
+  const [record] = await f.gateway.configure(cfg, { action: 'calls' });
+  assert.equal(record.service, '微信MCP');
+  assert.equal(record.tool, 'delete_notes');
+  assert.equal(record.outcome, 'ok');
   const updated = await f.save({ id: undefined, name: '微信', tools: '', toolAccess: 'all' });
   assert.equal(updated.length, 1);
   assert.equal(updated[0].id, saved.id, 'Saving the same URL updates its registered connection.');
   assert.equal(updated[0].name, '微信');
+  assert.equal(updated[0].confirm, 'never');
 });
 
 test('selected-tool mode requires names and keeps existing restrictions when reading older records', async t => {
@@ -123,8 +124,10 @@ test('selected-tool mode requires names and keeps existing restrictions when rea
 test('only local decisions authorize exact arguments and tool names', async t => {
   const f = fixture(t, body => body?.method === 'tools/call'
     ? Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: 'done' }] } }) : undefined);
-  await f.save();
-  await assert.rejects(f.execute({ op: 'call', name: 'delete_notes', args: {} }));
+  const [saved] = await f.save({ confirm: 'always' });
+  assert.equal(saved.confirm, 'always');
+  await assert.rejects(f.execute({ op: 'call', name: 'delete_notes', args: {} }),
+    error => error.code === 'tool_not_allowed');
   const call = f.execute({ op: 'call', name: tool.name, args: { note: 'hello' }, job: { id: 'job-1', title: 'Read notes' } });
   const approval = await pending(f.gateway);
   assert.equal(f.requests.length, 0, 'No upstream call before local approval.');
@@ -134,36 +137,76 @@ test('only local decisions authorize exact arguments and tool names', async t =>
   assert.equal((await call).content[0].text, 'done');
   assert.deepEqual(f.requests.at(-1).body.params, { name: tool.name, arguments: { note: 'hello' } });
   const denied = f.execute({ op: 'call', name: tool.name, args: { note: 'different' } });
-  const rejection = assert.rejects(denied);
+  const rejection = assert.rejects(denied, error => error.code === 'denied');
   const second = await pending(f.gateway);
   await f.gateway.configure(cfg, { action: 'decide', request: second.id, allow: false });
   await rejection;
   assert.equal(f.requests.filter(r => r.body?.method === 'tools/call').length, 1);
+  assert.deepEqual((await f.gateway.configure(cfg, { action: 'calls' })).map(item => item.outcome), ['denied', 'ok']);
+});
+
+test('a refused or failing call leaves the service usable for the rest of the task', async t => {
+  let refuse = true;
+  const f = fixture(t, body => {
+    if (body?.method !== 'tools/call') return undefined;
+    if (refuse) return new Response('busy', { status: 503 });
+    return Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: 'done' }] } });
+  });
+  await f.save();
+  await assert.rejects(f.execute({ op: 'call', name: tool.name, args: {} }),
+    error => error.code === 'upstream_unreachable');
+  refuse = false;
+  const call = await f.execute({ op: 'call', name: tool.name, args: {} });
+  assert.equal(call.content[0].text, 'done');
+  assert.equal(f.requests.filter(request => request.body?.method === 'initialize').length, 1,
+    'The upstream session survives a single failed call.');
+});
+
+test('a retired upstream session id is renegotiated once', async t => {
+  let retire = true;
+  const f = fixture(t, (body, init) => {
+    if (body?.method !== 'tools/call') return undefined;
+    if (retire && init.headers['Mcp-Session-Id']) {
+      retire = false;
+      return new Response('gone', { status: 404 });
+    }
+    return Response.json({ jsonrpc: '2.0', id: body.id, result: { content: [{ type: 'text', text: 'done' }] } });
+  });
+  await f.save();
+  const call = await f.execute({ op: 'call', name: tool.name, args: {} });
+  assert.equal(call.content[0].text, 'done');
+  assert.equal(f.requests.filter(request => request.body?.method === 'initialize').length, 2);
+});
+
+test('the cloud receives a stated reason instead of a single opaque failure', async t => {
+  const f = fixture(t, () => new Response('nope', { status: 401 }));
+  await f.save();
+  await assert.rejects(f.execute(), error => error.code === 'upstream_auth' && !error.message.includes(key));
 });
 
 test('revocation cancels pending confirmation and delayed requests cannot reopen a closed lease', async t => {
   const f = fixture(t);
-  await f.save();
+  await f.save({ confirm: 'always' });
   const call = f.execute({ op: 'call', name: tool.name, args: {} });
-  const rejected = assert.rejects(call);
+  const rejected = assert.rejects(call, error => error.code === 'denied');
   await pending(f.gateway);
   await f.execute({ op: 'close' });
   await rejected;
-  await assert.rejects(f.execute());
+  await assert.rejects(f.execute(), error => error.code === 'revoked');
   assert.equal(f.requests.length, 0);
   assert.deepEqual(await f.gateway.configure(cfg, { action: 'pending' }), []);
 });
 
 test('remove and reconfigure abort active sessions and cancel pending operations', async t => {
   const f = fixture(t);
-  await f.save();
+  await f.save({ confirm: 'always' });
   const call = f.execute({ op: 'call', name: tool.name, args: {} });
   const rejected = assert.rejects(call);
   await pending(f.gateway);
   await f.gateway.configure(cfg, { action: 'remove', id: 'notes' });
   await rejected;
   await assert.rejects(f.execute());
-  await f.save();
+  await f.save({ confirm: 'always' });
   assert.deepEqual(await f.execute({ lease: 'b'.repeat(32) }), { tools: [tool] });
   f.gateway.clear();
   assert.equal(f.requests[0].signal.aborted, true);
@@ -231,7 +274,8 @@ test('malformed, oversized, and server-initiated RPC responses are rejected', as
   ]) {
     const f = fixture(t, response);
     await f.save();
-    await assert.rejects(f.execute(), /Local MCP request failed or was denied/);
+    await assert.rejects(f.execute(), error =>
+      ['upstream_protocol', 'too_large'].includes(error.code) && !error.message.includes(key));
   }
 });
 
@@ -265,9 +309,7 @@ test('the local connector negotiates a stateful standard SDK server and calls it
     key, header: 'bearer', tools: tool.name,
   });
   assert.deepEqual(await gateway.execute(cfg, { op: 'list', service: 'notes', lease }), { tools: [tool] });
-  const call = gateway.execute(cfg, { op: 'call', service: 'notes', lease, name: tool.name, args: { note: 'hello' } });
-  const approval = await pending(gateway);
-  await gateway.configure(cfg, { action: 'decide', request: approval.id, allow: true });
-  assert.equal((await call).content[0].text, 'read hello');
+  const call = await gateway.execute(cfg, { op: 'call', service: 'notes', lease, name: tool.name, args: { note: 'hello' } });
+  assert.equal(call.content[0].text, 'read hello');
   await gateway.execute(cfg, { op: 'close', service: 'notes', lease });
 });

@@ -24,6 +24,66 @@ const el = (tag, cls, text) => {
 };
 const send = (msg) => chrome.runtime.sendMessage(msg).catch(() => null);
 const MINE = chrome.runtime.getManifest().version;
+
+const mcpForm = $('localMcpForm');
+async function localMcpSettings(request) {
+  const response = await send({ __hcCloud: 'localMcp', ...request });
+  if (!response?.ok) {
+    if (request.action !== 'list') $('localMcpStatus').textContent = response?.error || L('保存失败', 'Could not save');
+    return;
+  }
+  $('localMcpStatus').textContent = '';
+  $('localMcpList').replaceChildren(...response.state.map(({ id, url, tools }) => {
+    const item = el('li', '', id + ' · ' + url + ' · ' + tools.join(', ') + ' ');
+    const revoke = el('button', 'btn ghost', L('撤销', 'Revoke'));
+    revoke.type = 'button';
+    revoke.onclick = () => localMcpSettings({ action: 'remove', id });
+    item.append(revoke);
+    return item;
+  }));
+}
+mcpForm.addEventListener('submit', async event => {
+  event.preventDefault();
+  const fields = Object.fromEntries(new FormData(mcpForm));
+  mcpForm.elements.key.value = '';
+  await localMcpSettings({ ...fields, action: 'save' });
+});
+const mcpDetails = mcpForm.closest('details');
+const mcpApprovals = $('localMcpApprovals');
+let shownMcpApprovals = '';
+async function showMcpApprovals() {
+  if (!mcpDetails.open) return;
+  const response = await send({ __hcCloud: 'localMcp', action: 'pending' });
+  const pending = response?.ok ? response.state : [];
+  const ids = pending.map(item => item.id).join(',');
+  if (ids === shownMcpApprovals) return;
+  shownMcpApprovals = ids;
+  mcpApprovals.replaceChildren(...pending.map(item => {
+    const request = el('section');
+    request.append(el('p', '', (item.job?.title || item.job?.id || L('云端任务', 'Cloud task'))));
+    request.append(el('p', '', item.service + ' · ' + item.name));
+    const args = el('pre', '', JSON.stringify(item.args, null, 2));
+    args.style.whiteSpace = 'pre-wrap';
+    args.style.overflowWrap = 'anywhere';
+    request.append(args);
+    for (const allow of [true, false]) {
+      const button = el('button', 'btn ghost', allow ? L('允许本次调用', 'Allow this call') : L('拒绝', 'Deny'));
+      button.type = 'button';
+      button.onclick = async () => {
+        await send({ __hcCloud: 'localMcp', action: 'decide', request: item.id, allow });
+        await showMcpApprovals();
+      };
+      request.append(button);
+    }
+    return request;
+  }));
+}
+mcpDetails.addEventListener('toggle', () => {
+  if (!mcpDetails.open) return;
+  void localMcpSettings({ action: 'list' });
+  void showMcpApprovals();
+});
+setInterval(() => { void showMcpApprovals(); }, 1000);
 // 扩展在 chrome://extensions 上被重新加载之后，已经打开的侧栏还是旧文档，
 // 版本号会停在重载前（控制台里的 service worker 已经是新的）。上下文一失效就刷新。
 setInterval(() => {

@@ -81,6 +81,11 @@
   .field input[type=text] { font: inherit; padding: 6px 8px; border-radius: 7px; border: 1px solid var(--line);
                             background: var(--bg); color: var(--ink); }
   .field input.code { font: 15px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing: 2px; text-transform: uppercase; }
+  #localMcpForm { display: grid; gap: 8px; margin: 10px 0; }
+  #localMcpForm label { display: flex; flex-direction: column; gap: 4px; }
+  #localMcpForm input, #localMcpForm select { min-width: 0; width: 100%; padding: 6px 8px;
+    border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--ink); font: inherit; }
+  #localMcpList { padding-left: 16px; overflow-wrap: anywhere; }
   .row { display: flex; gap: 6px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
   .msg { font-size: 12px; margin-top: 6px; }
   .msg.bad { color: var(--bad); }
@@ -256,6 +261,23 @@
         </span>
       </label>
       <div class="msg" id="deviceNameMsg" role="status" aria-live="polite" hidden></div>
+      <details>
+        <summary data-en="Local MCP connections">本地 MCP 连接</summary>
+        <p data-en="Allowed tools can be called by Agent Manager tasks pinned to this device. Tool results can reach the cloud. Connections and keys clear when Chrome restarts.">锁定到本机的 Agent Manager 任务可调用已授权的工具。工具结果可能传到云端。Chrome 重启后清除连接和密钥。</p>
+        <form id="localMcpForm">
+          <label><span data-en="Service ID">服务 ID</span> <input name="id" required maxlength="32" pattern="[a-z][a-z0-9_\-]{0,31}"></label>
+          <label><span data-en="MCP URL">MCP 地址</span> <input name="url" type="url" required maxlength="2048"></label>
+          <label><span data-en="Key header">密钥请求头</span>
+            <select name="header"><option value="bearer">Authorization: Bearer</option><option value="x-api-key">X-API-Key</option></select>
+          </label>
+          <label><span>API Key</span> <input name="key" type="password" required minlength="8" maxlength="2048" autocomplete="off"></label>
+          <label><span data-en="Allowed tool names (comma-separated)">允许的工具名（逗号分隔）</span> <input name="tools" required maxlength="8256"></label>
+          <button type="submit" class="btn ghost" data-en="Enable this service">启用该服务</button>
+        </form>
+        <p id="localMcpStatus" role="status"></p>
+        <div id="localMcpApprovals"></div>
+        <ul id="localMcpList"></ul>
+      </details>
       <div id="cloudTasks"></div>
       <div class="lab" style="margin-top:10px"><span data-en="Sites it may use">允许它使用的网站</span><span class="sites-n" id="cloudSitesN"></span></div>
       <input type="search" class="sites-q" id="cloudSitesQ" placeholder="搜索网站" data-en-placeholder="Search sites" autocomplete="off" spellcheck="false" hidden />

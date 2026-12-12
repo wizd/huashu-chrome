@@ -16,6 +16,7 @@
 // socket 放在 SW 里，不放 offscreen：Chrome 116+ 上 WebSocket 收发消息会续 SW 的命，
 // 20 秒一次心跳足够；SW 真被回收了，30 秒的 alarm 会把它连回来（见 background.js）。
 
+import { createLocalMcp } from './local-mcp.js';
 import * as policy from './cloud-policy.js';
 import * as folders from './folders.js';
 import { checkDesktop, checkObserved, recordOf, filterWindows, appsToAsk, appKey, deskAutoFor, APPS_MAX } from './desktop-policy.js';
@@ -29,6 +30,14 @@ import { checkWatchProbe } from './watch-policy.js';
 // background 的 30 秒 alarm 和标签页事件也交给哨兵（live 常驻标签页自愈/重挂）
 export { tickWatches, onWatchTabRemoved, onWatchTabUpdated } from './watch-runner.js';
 
+const localMcp = createLocalMcp({
+  storage: chrome.storage.session,
+  onApproval: () => chrome.notifications.create('hc-local-mcp', {
+    type: 'basic', iconUrl: 'icons/icon128.png',
+    title: '本地 MCP 请求确认',
+    message: '请打开 vcorp-chrome 侧栏的「本地 MCP 连接」，核对工具和参数。',
+  }),
+});
 const CFG = 'cloud';                 // storage.local：配对信息和用户的选择
 const TASKS = 'cloudTasks';          // storage.local：任务（批准状态、自己开的标签页）
 const NOTES = 'siteNotes';           // storage.local：站点经验笔记 {site: {text, at, job}}，侧栏可看可删
@@ -187,6 +196,7 @@ async function confirmClaim(rawName) {
 // 解除配对：先告诉服务器作废这个设备，再把本机的密钥、任务、云端开的标签页全部清掉。
 // 服务器那一步失败也照样清本机——用户点了「断开」，本机就不能再听那边的话。
 async function unpair() {
+  await chrome.storage.session.remove('localMcpConnections');
   const cfg = await getCfg();
   if (ws?.readyState === 1) { try { ws.send(JSON.stringify({ type: 'unpair' })); } catch { /* 下面照样清 */ } }
   await sleep(200);
@@ -205,6 +215,7 @@ async function unpair() {
 // ---------- 连接 ----------
 
 function disconnect() {
+  localMcp.clear();
   clearInterval(pingTimer); pingTimer = null;
   clearTimeout(retryTimer); retryTimer = null;
   if (ws) { try { ws.onclose = null; ws.close(); } catch { /* 已经废了 */ } }
@@ -272,6 +283,7 @@ export async function connect() {
               sock.send(JSON.stringify({
                 type: 'hello', v: 1, deviceId: cfg.deviceId, sig,
                 version: chrome.runtime.getManifest().version, name: deviceName(cfg), ...identity(),
+                localMcp: 1,
                 sites: policy.cleanAllowList(cfg.sites), auto: !!cfg.auto, autoConfirm: !!cfg.autoConfirm, eval: evalOn(cfg), shareOk: !!cfg.shareOk, grantOk: !!cfg.grantOk, grantDesk: !!cfg.grantDesk,
                 folders: mounted,
                 // 手里最后一条通知的时间：断线期间的由服务器补发（它只留最近一天的）
@@ -299,6 +311,19 @@ export async function connect() {
           }
           // 服务器说这个设备已经被作废（用户在网页上删了它）：本机跟着解除，不再重连
           if (m.type === 'revoked') { await unpair(); await setStatus('off', '这个浏览器已在网页上被移除'); return; }
+          if (m.type === 'local_mcp') {
+            if (!welcomed || ws !== sock) return;
+            const active = await getCfg();
+            if (!active || active.paused || active.deviceId !== cfg.deviceId || active.origin !== cfg.origin ||
+                !active.origin.startsWith('https:') || ws !== sock) return;
+            try {
+              const data = await localMcp.execute(active, m.params || {});
+              if (ws === sock) send({ type: 'res', id: m.id, ok: true, data });
+            } catch {
+              if (ws === sock) send({ type: 'res', id: m.id, ok: false });
+            }
+            return;
+          }
           if (m.type === 'cmd') { await handle(m); return; }
           if (/^watch_/.test(String(m.type)) || m.type === 'event_ack') { await watches.onWatchMessage(m); return; }
           // 服务器的「验证」：一来一回量延迟，什么都不开。老版本这里还会探平台登录，已经去掉。
@@ -319,6 +344,7 @@ export async function connect() {
     };
     sock.onclose = (ev) => {
       if (ws !== sock) return;
+      localMcp.clear();
       ws = null;
       welcomed = false;
       // 没等到确认就断了：名字已存在本机，下次 hello 会带上
@@ -1951,6 +1977,11 @@ async function patchCfg(patch) {
 
 async function onPanel(m) {
   switch (m.op) {
+    case 'localMcp': {
+      const cfg = await getCfg();
+      if (!cfg?.origin?.startsWith('https:')) throw new Error('Pair with an HTTPS Maker server first.');
+      return localMcp.configure(cfg, m);
+    }
     case 'state': return panelState();
     case 'claim': await claim(m.origin, m.code); return panelState();
     case 'cancelClaim': await chrome.storage.session.remove(CLAIM); return panelState();
@@ -2087,6 +2118,7 @@ async function onPanel(m) {
       return panelState();
     }
     case 'setPaused': {
+      if (m.paused) localMcp.clear();
       await patchCfg({ paused: !!m.paused });
       await log({ ev: m.paused ? 'paused' : 'resumed' });
       if (m.paused) { disconnect(); await setStatus('paused', '已暂停：云端命令一律不接'); } else void connect();
@@ -2132,6 +2164,7 @@ export function initCloud(d) {
       return false;
     }
     if (!m?.__hcCloud) return false;
+    if (m.__hcCloud === 'localMcp' && sender.url !== chrome.runtime.getURL('panel.html')) return false;
     if (!fromPanel(sender)) { sendResponse({ ok: false, error: '只接受扩展侧栏发来的操作' }); return false; }
     onPanel({ ...m, op: m.__hcCloud }).then(
       (state) => sendResponse({ ok: true, state }),

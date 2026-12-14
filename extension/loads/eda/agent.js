@@ -1,4 +1,4 @@
-// 由 scripts/build-loads.mjs 生成，不要手改。上游：https://github.com/zhoushoujianwork/easyeda-agent.git @ 7a73a6834d8d76fd9765dd06f9d4e4bdd6b0556a（MIT AND Apache-2.0）
+// 由 scripts/build-loads.mjs 生成，不要手改。上游：https://github.com/zhoushoujianwork/easyeda-agent.git @ 82d64c67989b6ece9fc508465de8ac2faa950a00（MIT AND Apache-2.0）
 // 跑在上游代码之前（esbuild banner）。网页编辑器里没有扩展运行时，补上它给的全局变量：
 // eda 就是页面上的 _EXTAPI_ROOT_；E*_ / I*_ 枚举挂在内置扩展的脚本空间里，搬到 window 上。
 // 缺了枚举，上游有些 action 会报「EDMT_EditorDocumentType is not defined」。
@@ -53,7 +53,7 @@
   var define_LOAD_ACTIONS_default;
   var init_define_LOAD_ACTIONS = __esm({
     "<define:__LOAD_ACTIONS__>"() {
-      define_LOAD_ACTIONS_default = ["project.current", "project.find", "document.current", "document.source.get", "document.open", "document.close", "editor.panels", "view.fit", "view.zoom", "view.region", "board.list", "board.current", "schematic.pages.list", "schematic.page.open", "schematic.titleblock.get", "schematic.components.list", "schematic.attribute.inspect", "schematic.designators.list", "schematic.image.list", "schematic.text.list", "schematic.visible_text.bboxes", "schematic.read", "schematic.drc.check", "schematic.check", "schematic.bridgeCheck", "schematic.export.netlist", "schematic.export.image", "schematic.export.bom", "schematic.library.search", "schematic.library.get_by_lcsc", "library.list", "library.common.list", "library.footprint.get", "library.symbol.get", "library.symbol.export_source", "library.device.get", "pcb.documents.list", "pcb.board.info", "pcb.components.list", "pcb.layers.list", "pcb.layers.set_current", "pcb.layers.visibility", "pcb.view.side", "pcb.view.filter.get", "pcb.silk.list", "pcb.image.list", "pcb.nets.list", "pcb.net_class.list", "pcb.constraint.list", "pcb.report", "pcb.drc.check", "pcb.drc.rules", "pcb.config.get", "pcb.line.list", "pcb.via.list", "pcb.pour.list", "pcb.poured.list", "pcb.region.list", "pcb.fill.list", "pcb.outline.get", "pcb.origin.get", "pcb.snapshot", "pcb.export.dsn", "project.create", "project.open", "board.create", "board.new", "board.new_pcb", "board.rename", "board.copy", "board.rebind", "schematic.rename", "schematic.page.create", "schematic.page.rename", "schematic.titleblock.modify", "schematic.component.place", "schematic.component.modify", "schematic.component.delete", "schematic.component.replace", "schematic.component.resolve_lcsc", "schematic.rebind.footprint", "schematic.rebind.symbol", "schematic.attribute.move", "schematic.text.move", "schematic.group.move", "schematic.primitives.delete", "schematic.wire.create", "schematic.netflag.create", "schematic.power.connect_pin", "schematic.pin.set_no_connect", "schematic.pin.disconnect", "schematic.image.create", "schematic.image.modify", "schematic.save", "library.footprint.create", "library.footprint.copy", "library.footprint.build", "library.footprint.region_create", "library.symbol.create", "library.symbol.build", "library.device.create", "pcb.import_changes", "pcb.add_component", "pcb.component.attrs_backfill", "pcb.component.modify", "pcb.component.lock", "pcb.component.delete", "pcb.components.move", "pcb.components.arrange", "pcb.align", "pcb.distribute", "pcb.grid_snap", "pcb.stackup.set", "pcb.drc.rules.set", "pcb.config.set", "pcb.net.color.set", "pcb.net_class.create", "pcb.differential_pair.create", "pcb.differential_pair.delete", "pcb.differential_pair.rename", "pcb.equal_length_group.create", "pcb.equal_length_group.add_nets", "pcb.equal_length_group.delete", "pcb.outline.set", "pcb.outline.clear", "pcb.origin.set", "pcb.line.create", "pcb.via.create", "pcb.route.rip_up", "pcb.route.delete", "pcb.route.via_hop", "pcb.track.lock", "pcb.clear_routing", "pcb.route.auto", "pcb.import_autoroute", "pcb.pour.create", "pcb.pour.delete", "pcb.pour.rebuild", "pcb.region.create", "pcb.region.delete", "pcb.fill.create", "pcb.fill.delete", "pcb.silk.add", "pcb.silk.set", "pcb.silk.align", "pcb.silk.netnames", "pcb.silk.label_pads", "pcb.silk.import_svg", "pcb.image.create", "pcb.image.modify", "pcb.image.delete", "pcb.beautify", "pcb.save"];
+      define_LOAD_ACTIONS_default = ["project.current", "project.find", "document.current", "document.source.get", "document.open", "document.close", "editor.panels", "view.fit", "view.zoom", "view.region", "selection.get", "board.list", "board.current", "schematic.pages.list", "schematic.page.open", "schematic.titleblock.get", "schematic.components.list", "schematic.attribute.inspect", "schematic.designators.list", "schematic.image.list", "schematic.text.list", "schematic.visible_text.bboxes", "schematic.wire.list", "schematic.geometry.read", "schematic.read", "schematic.drc.check", "schematic.check", "schematic.bridgeCheck", "schematic.export.netlist", "schematic.export.image", "schematic.export.bom", "schematic.library.search", "schematic.library.get_by_lcsc", "library.list", "library.common.list", "library.footprint.get", "library.symbol.get", "library.symbol.export_source", "library.device.get", "pcb.documents.list", "pcb.board.info", "pcb.components.list", "pcb.footprint.holes", "pcb.layers.list", "pcb.layers.set_current", "pcb.layers.visibility", "pcb.view.side", "pcb.view.filter.get", "pcb.silk.list", "pcb.image.list", "pcb.model3d.list", "pcb.nets.list", "pcb.net_class.list", "pcb.constraint.list", "pcb.report", "pcb.drc.check", "pcb.drc.rules", "pcb.config.get", "pcb.line.list", "pcb.via.list", "pcb.pour.list", "pcb.poured.list", "pcb.region.list", "pcb.fill.list", "pcb.outline.get", "pcb.origin.get", "pcb.snapshot", "pcb.route.auto.status", "pcb.export.dsn", "pcb.export.gerber", "pcb.export.placement", "pcb.export.3d", "pcb.export.3d_shell", "project.create", "project.open", "board.create", "board.new", "board.new_pcb", "board.rename", "board.copy", "board.rebind", "schematic.rename", "schematic.page.create", "schematic.page.rename", "schematic.titleblock.modify", "schematic.component.place", "schematic.component.modify", "schematic.component.delete", "schematic.component.replace", "schematic.component.resolve_lcsc", "schematic.rebind.footprint", "schematic.rebind.symbol", "schematic.attribute.move", "schematic.text.create", "schematic.text.move", "schematic.group.move", "schematic.primitives.delete", "schematic.wire.create", "schematic.netflag.create", "schematic.power.connect_pin", "schematic.pin.set_no_connect", "schematic.pin.disconnect", "schematic.image.create", "schematic.image.modify", "schematic.save", "library.footprint.create", "library.footprint.copy", "library.footprint.build", "library.footprint.region_create", "library.symbol.create", "library.symbol.build", "library.device.create", "library.model3d.create", "pcb.import_changes", "pcb.add_component", "pcb.component.attrs_backfill", "pcb.component.modify", "pcb.component.lock", "pcb.component.delete", "pcb.components.move", "pcb.components.arrange", "pcb.align", "pcb.distribute", "pcb.grid_snap", "pcb.stackup.set", "pcb.drc.rules.set", "pcb.config.set", "pcb.net.color.set", "pcb.net_class.create", "pcb.differential_pair.create", "pcb.differential_pair.delete", "pcb.differential_pair.rename", "pcb.equal_length_group.create", "pcb.equal_length_group.add_nets", "pcb.equal_length_group.delete", "pcb.outline.set", "pcb.outline.clear", "pcb.origin.set", "pcb.line.create", "pcb.via.create", "pcb.via.modify", "pcb.route.rip_up", "pcb.route.delete", "pcb.route.via_hop", "pcb.track.lock", "pcb.clear_routing", "pcb.route.auto", "pcb.route.auto.start", "pcb.route.auto.cancel", "pcb.import_autoroute", "pcb.pour.create", "pcb.pour.delete", "pcb.pour.rebuild", "pcb.region.create", "pcb.region.delete", "pcb.fill.create", "pcb.fill.delete", "pcb.silk.add", "pcb.silk.set", "pcb.silk.delete", "pcb.silk.align", "pcb.silk.netnames", "pcb.silk.label_pads", "pcb.silk.import_svg", "pcb.image.create", "pcb.image.modify", "pcb.image.delete", "pcb.model3d.bind", "pcb.model3d.set_transform", "pcb.beautify", "pcb.save"];
     }
   });
 
@@ -1568,7 +1568,7 @@
             var t2;
             return e2 && e2.state ? (e2.total_in = e2.total_out = 0, e2.data_type = i, (t2 = e2.state).pending = 0, t2.pending_out = 0, t2.wrap < 0 && (t2.wrap = -t2.wrap), t2.status = t2.wrap ? C : E, e2.adler = 2 === t2.wrap ? 0 : 1, t2.last_flush = l, u._tr_init(t2), m) : R(e2, _);
           }
-          function K(e2) {
+          function K2(e2) {
             var t2 = G(e2);
             return t2 === m && function(e3) {
               e3.window_size = 2 * e3.w_size, D(e3.head), e3.max_lazy_match = h[e3.level].max_lazy, e3.good_match = h[e3.level].good_length, e3.nice_match = h[e3.level].nice_length, e3.max_chain_length = h[e3.level].max_chain, e3.strstart = 0, e3.block_start = 0, e3.lookahead = 0, e3.insert = 0, e3.match_length = e3.prev_length = x - 1, e3.match_available = 0, e3.ins_h = 0;
@@ -1580,7 +1580,7 @@
             if (t2 === g && (t2 = 6), n2 < 0 ? (a2 = 0, n2 = -n2) : 15 < n2 && (a2 = 2, n2 -= 16), i2 < 1 || y < i2 || r2 !== v || n2 < 8 || 15 < n2 || t2 < 0 || 9 < t2 || s2 < 0 || b < s2) return R(e2, _);
             8 === n2 && (n2 = 9);
             var o2 = new H();
-            return (e2.state = o2).strm = e2, o2.wrap = a2, o2.gzhead = null, o2.w_bits = n2, o2.w_size = 1 << o2.w_bits, o2.w_mask = o2.w_size - 1, o2.hash_bits = i2 + 7, o2.hash_size = 1 << o2.hash_bits, o2.hash_mask = o2.hash_size - 1, o2.hash_shift = ~~((o2.hash_bits + x - 1) / x), o2.window = new c.Buf8(2 * o2.w_size), o2.head = new c.Buf16(o2.hash_size), o2.prev = new c.Buf16(o2.w_size), o2.lit_bufsize = 1 << i2 + 6, o2.pending_buf_size = 4 * o2.lit_bufsize, o2.pending_buf = new c.Buf8(o2.pending_buf_size), o2.d_buf = 1 * o2.lit_bufsize, o2.l_buf = 3 * o2.lit_bufsize, o2.level = t2, o2.strategy = s2, o2.method = r2, K(e2);
+            return (e2.state = o2).strm = e2, o2.wrap = a2, o2.gzhead = null, o2.w_bits = n2, o2.w_size = 1 << o2.w_bits, o2.w_mask = o2.w_size - 1, o2.hash_bits = i2 + 7, o2.hash_size = 1 << o2.hash_bits, o2.hash_mask = o2.hash_size - 1, o2.hash_shift = ~~((o2.hash_bits + x - 1) / x), o2.window = new c.Buf8(2 * o2.w_size), o2.head = new c.Buf16(o2.hash_size), o2.prev = new c.Buf16(o2.w_size), o2.lit_bufsize = 1 << i2 + 6, o2.pending_buf_size = 4 * o2.lit_bufsize, o2.pending_buf = new c.Buf8(o2.pending_buf_size), o2.d_buf = 1 * o2.lit_bufsize, o2.l_buf = 3 * o2.lit_bufsize, o2.level = t2, o2.strategy = s2, o2.method = r2, K2(e2);
           }
           h = [new M(0, 0, 0, 0, function(e2, t2) {
             var r2 = 65535;
@@ -1597,7 +1597,7 @@
             return e2.insert = 0, t2 === f ? (N(e2, true), 0 === e2.strm.avail_out ? O : B) : (e2.strstart > e2.block_start && (N(e2, false), e2.strm.avail_out), A);
           }), new M(4, 4, 8, 4, Z), new M(4, 5, 16, 8, Z), new M(4, 6, 32, 32, Z), new M(4, 4, 16, 16, W), new M(8, 16, 32, 32, W), new M(8, 16, 128, 128, W), new M(8, 32, 128, 256, W), new M(32, 128, 258, 1024, W), new M(32, 258, 258, 4096, W)], r.deflateInit = function(e2, t2) {
             return Y(e2, t2, v, 15, 8, 0);
-          }, r.deflateInit2 = Y, r.deflateReset = K, r.deflateResetKeep = G, r.deflateSetHeader = function(e2, t2) {
+          }, r.deflateInit2 = Y, r.deflateReset = K2, r.deflateResetKeep = G, r.deflateSetHeader = function(e2, t2) {
             return e2 && e2.state ? 2 !== e2.state.wrap ? _ : (e2.state.gzhead = t2, m) : _;
           }, r.deflate = function(e2, t2) {
             var r2, n2, i2, s2;
@@ -2267,7 +2267,7 @@
             for (var n2 = e2.heap[r2], i2 = r2 << 1; i2 <= e2.heap_len && (i2 < e2.heap_len && H(t2, e2.heap[i2 + 1], e2.heap[i2], e2.depth) && i2++, !H(t2, n2, e2.heap[i2], e2.depth)); ) e2.heap[r2] = e2.heap[i2], r2 = i2, i2 <<= 1;
             e2.heap[r2] = n2;
           }
-          function K(e2, t2, r2) {
+          function K2(e2, t2, r2) {
             var n2, i2, s2, a2, o2 = 0;
             if (0 !== e2.last_lit) for (; n2 = e2.pending_buf[e2.d_buf + 2 * o2] << 8 | e2.pending_buf[e2.d_buf + 2 * o2 + 1], i2 = e2.pending_buf[e2.l_buf + o2], o2++, 0 === n2 ? L(e2, i2, t2) : (L(e2, (s2 = A[i2]) + u + 1, t2), 0 !== (a2 = w[s2]) && P(e2, i2 -= I[s2], a2), L(e2, s2 = N(--n2), r2), 0 !== (a2 = k[s2]) && P(e2, n2 -= T[s2], a2)), o2 < e2.last_lit; ) ;
             L(e2, m, t2);
@@ -2336,11 +2336,11 @@
               var t3;
               for (X(e3, e3.dyn_ltree, e3.l_desc.max_code), X(e3, e3.dyn_dtree, e3.d_desc.max_code), Y(e3, e3.bl_desc), t3 = c - 1; 3 <= t3 && 0 === e3.bl_tree[2 * S[t3] + 1]; t3--) ;
               return e3.opt_len += 3 * (t3 + 1) + 5 + 5 + 4, t3;
-            }(e2), i2 = e2.opt_len + 3 + 7 >>> 3, (s2 = e2.static_len + 3 + 7 >>> 3) <= i2 && (i2 = s2)) : i2 = s2 = r2 + 5, r2 + 4 <= i2 && -1 !== t2 ? J(e2, t2, r2, n2) : 4 === e2.strategy || s2 === i2 ? (P(e2, 2 + (n2 ? 1 : 0), 3), K(e2, z, C)) : (P(e2, 4 + (n2 ? 1 : 0), 3), function(e3, t3, r3, n3) {
+            }(e2), i2 = e2.opt_len + 3 + 7 >>> 3, (s2 = e2.static_len + 3 + 7 >>> 3) <= i2 && (i2 = s2)) : i2 = s2 = r2 + 5, r2 + 4 <= i2 && -1 !== t2 ? J(e2, t2, r2, n2) : 4 === e2.strategy || s2 === i2 ? (P(e2, 2 + (n2 ? 1 : 0), 3), K2(e2, z, C)) : (P(e2, 4 + (n2 ? 1 : 0), 3), function(e3, t3, r3, n3) {
               var i3;
               for (P(e3, t3 - 257, 5), P(e3, r3 - 1, 5), P(e3, n3 - 4, 4), i3 = 0; i3 < n3; i3++) P(e3, e3.bl_tree[2 * S[i3] + 1], 3);
               V(e3, e3.dyn_ltree, t3 - 1), V(e3, e3.dyn_dtree, r3 - 1);
-            }(e2, e2.l_desc.max_code + 1, e2.d_desc.max_code + 1, a2 + 1), K(e2, e2.dyn_ltree, e2.dyn_dtree)), W(e2), n2 && M(e2);
+            }(e2, e2.l_desc.max_code + 1, e2.d_desc.max_code + 1, a2 + 1), K2(e2, e2.dyn_ltree, e2.dyn_dtree)), W(e2), n2 && M(e2);
           }, r._tr_tally = function(e2, t2, r2) {
             return e2.pending_buf[e2.d_buf + 2 * e2.last_lit] = t2 >>> 8 & 255, e2.pending_buf[e2.d_buf + 2 * e2.last_lit + 1] = 255 & t2, e2.pending_buf[e2.l_buf + e2.last_lit] = 255 & r2, e2.last_lit++, 0 === t2 ? e2.dyn_ltree[2 * r2]++ : (e2.matches++, t2--, e2.dyn_ltree[2 * (A[r2] + u + 1)]++, e2.dyn_dtree[2 * N(t2)]++), e2.last_lit === e2.lit_bufsize - 1;
           }, r._tr_align = function(e2) {
@@ -2438,13 +2438,87 @@
   // loads/eda/entry.js
   init_define_LOAD_ACTIONS();
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/actions.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/actions.ts
   init_define_LOAD_ACTIONS();
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/project-transfer.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/schematic-text-create.ts
   init_define_LOAD_ACTIONS();
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/protocol.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/eda-context.ts
+  init_define_LOAD_ACTIONS();
+  function documentTypeLabel(documentType) {
+    if (documentType === void 0) {
+      return void 0;
+    }
+    switch (documentType) {
+      case EDMT_EditorDocumentType.HOME:
+        return "home";
+      case EDMT_EditorDocumentType.BLANK:
+        return "blank";
+      case EDMT_EditorDocumentType.SCHEMATIC_PAGE:
+        return "schematic";
+      case EDMT_EditorDocumentType.PCB:
+        return "pcb";
+      case EDMT_EditorDocumentType.SYMBOL_COMPONENT:
+        return "symbol";
+      case EDMT_EditorDocumentType.FOOTPRINT:
+        return "footprint";
+      case EDMT_EditorDocumentType.PANEL:
+        return "panel";
+      default:
+        return `type_${documentType}`;
+    }
+  }
+  function pageVisibility() {
+    try {
+      const state = globalThis.window?.document?.visibilityState;
+      return typeof state === "string" ? state : void 0;
+    } catch {
+      return void 0;
+    }
+  }
+  async function readResponseContext() {
+    const context = {};
+    const visibility = pageVisibility();
+    if (visibility) context.pageVisibility = visibility;
+    try {
+      const project = await eda.dmt_Project.getCurrentProjectInfo();
+      if (project) {
+        context.projectUuid = project.uuid;
+        context.projectName = project.friendlyName || project.name;
+      }
+    } catch {
+    }
+    try {
+      const doc = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+      if (doc) {
+        context.documentUuid = doc.uuid;
+        context.tabId = doc.tabId;
+        const label = documentTypeLabel(doc.documentType);
+        if (label) {
+          context.documentType = label;
+        }
+      }
+    } catch {
+    }
+    return context;
+  }
+  function mutationContextError(before, after) {
+    for (const field of ["projectUuid", "documentUuid", "documentType"]) {
+      if (typeof before[field] !== "string" || !before[field].trim() || typeof after[field] !== "string" || !after[field].trim()) {
+        return `handler-boundary ${field} unavailable`;
+      }
+      if (before[field] !== after[field]) return `handler-boundary ${field} changed`;
+    }
+    const beforeTab = before.tabId, afterTab = after.tabId;
+    const absent = (value) => value === void 0 || value === null || value === "";
+    if (absent(beforeTab) && absent(afterTab)) return void 0;
+    if (typeof beforeTab !== "string" || !beforeTab.trim() || typeof afterTab !== "string" || !afterTab.trim()) return "handler-boundary tabId unavailable on one side";
+    if (beforeTab !== afterTab) return "handler-boundary tabId changed";
+    return void 0;
+  }
+
+  // .cache/loads/eda@82d64c67989b/extension/src/protocol.ts
   init_define_LOAD_ACTIONS();
   var ErrorCodes = {
     UNKNOWN_ACTION: "UNKNOWN_ACTION",
@@ -2488,7 +2562,81 @@
     }
   };
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/util.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/schematic-text-create.ts
+  async function createSchematicText(payload) {
+    const refuse4 = (message) => {
+      throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, message);
+    };
+    const keys = /* @__PURE__ */ new Set(["content", "x", "y", "rotation", "fontSize"]);
+    if (Object.keys(payload).some((key) => !keys.has(key))) refuse4("Text create accepts only content, x, y, rotation and fontSize.");
+    const content = payload.content;
+    if (typeof content !== "string" || new RegExp("^\\p{White_Space}*$", "u").test(content) || content.includes("\0") || [...content].length > 16e3) {
+      refuse4("content must be nonblank, contain no NUL, and have at most 16000 Unicode characters.");
+    }
+    for (const key of ["x", "y"]) if (typeof payload[key] !== "number" || !Number.isFinite(payload[key])) refuse4(`${key} must be explicitly finite.`);
+    const rotation = Object.hasOwn(payload, "rotation") ? payload.rotation : 0;
+    if (typeof rotation !== "number" || ![0, 90, 180, 270].includes(rotation)) refuse4("rotation must be 0, 90, 180 or 270.");
+    const hasFontSize = Object.hasOwn(payload, "fontSize");
+    if (hasFontSize && (typeof payload.fontSize !== "number" || !Number.isFinite(payload.fontSize) || payload.fontSize <= 0)) refuse4("fontSize must be positive and finite.");
+    const requested = {
+      content,
+      x: payload.x,
+      y: payload.y,
+      rotation,
+      ...hasFontSize ? { fontSize: payload.fontSize } : {}
+    };
+    const identityBefore = await readResponseContext();
+    if (!identityBefore.projectUuid || !identityBefore.documentUuid || identityBefore.documentType !== "schematic" || !identityBefore.tabId) refuse4("Text create requires a real active schematic page with complete identity.");
+    const before = await eda.sch_PrimitiveText.getAll();
+    if (!Array.isArray(before)) refuse4("Text inventory unavailable before create.");
+    const beforeIDs = new Set(before.map((text3) => text3.getState_PrimitiveId()));
+    const prewrite = await readResponseContext();
+    if (mutationContextError(identityBefore, prewrite) || !prewrite.tabId) refuse4("Text create document identity changed before write.");
+    const errors = [];
+    let knownID = null;
+    try {
+      const ack = await eda.sch_PrimitiveText.create(requested.x, requested.y, requested.content, requested.rotation, void 0, void 0, requested.fontSize);
+      if (!ack) throw new Error("create returned no primitive; write may have applied");
+      const id = ack.getState_PrimitiveId();
+      if (typeof id !== "string" || !id.trim()) throw new Error("create returned no stable primitive ID; write may have applied");
+      knownID = id;
+      if (beforeIDs.has(id)) errors.push("create returned an existing primitive ID");
+    } catch (error) {
+      errors.push(`create not confirmed; write may have applied: ${String(error)}`);
+    }
+    let after = null;
+    try {
+      const fresh = await eda.sch_PrimitiveText.getAll();
+      if (!Array.isArray(fresh)) throw new Error("fresh text inventory unavailable");
+      const matches = fresh.filter((text4) => text4.getState_PrimitiveId() === knownID);
+      if (!knownID || matches.length !== 1) throw new Error("known ID is missing or ambiguous in fresh inventory");
+      const text3 = matches[0];
+      after = {
+        primitiveId: text3.getState_PrimitiveId(),
+        content: text3.getState_Content(),
+        x: text3.getState_X(),
+        y: text3.getState_Y(),
+        rotation: text3.getState_Rotation(),
+        fontSize: text3.getState_FontSize()
+      };
+      for (const [key, value] of Object.entries(requested)) if (after[key] !== value) errors.push(`fresh text ${key} differs from requested value`);
+    } catch (error) {
+      errors.push(`fresh read failed: ${String(error)}`);
+    }
+    const identityAfter = await readResponseContext();
+    const drift = mutationContextError(identityBefore, identityAfter);
+    if (drift || !identityAfter.tabId) errors.push(`text create context changed: ${drift ?? "missing tabId"}`);
+    const verified = errors.length === 0;
+    return {
+      result: { primitiveId: knownID, knownID, requested, after, identityBefore, identityAfter, attempted: true, verified, partial: !verified, errors },
+      ...verified ? {} : { warnings: ["Text create is uncertain. Retain this response and inspect fresh target-page texts; never retry create or automatically delete uncertain results."] }
+    };
+  }
+
+  // .cache/loads/eda@82d64c67989b/extension/src/cbb-author.ts
+  init_define_LOAD_ACTIONS();
+
+  // .cache/loads/eda@82d64c67989b/extension/src/util.ts
   init_define_LOAD_ACTIONS();
   var BASE64_CHARS = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
   function uint8ToBase64(bytes) {
@@ -2734,16 +2882,16 @@
     const association = device.association && typeof device.association === "object" ? device.association : void 0;
     const nested = device.footprint ?? association?.footprint;
     const ref = nested && typeof nested === "object" && !Array.isArray(nested) ? nested : { uuid: device.footprintUuid ?? association?.footprintUuid, libraryUuid: device.footprintLibraryUuid, name: device.footprintName };
-    const text2 = (value) => typeof value === "string" ? value.trim() : "";
-    return { uuid: text2(ref.uuid), libraryUuid: text2(ref.libraryUuid), name: text2(ref.name) };
+    const text3 = (value) => typeof value === "string" ? value.trim() : "";
+    return { uuid: text3(ref.uuid), libraryUuid: text3(ref.libraryUuid), name: text3(ref.name) };
   }
-  function projectFootprintSourceInventory(text2, documentUuid) {
-    if (!documentUuid || text2.length > 64 * 1024 * 1024) throw new Error("native project source is missing its target or exceeds 64 MiB");
-    const rows = text2.split(/\r?\n/);
+  function projectFootprintSourceInventory(text3, documentUuid) {
+    if (!documentUuid || text3.length > 64 * 1024 * 1024) throw new Error("native project source is missing its target or exceeds 64 MiB");
+    const rows = text3.split(/\r?\n/);
     if (rows.length > 2e5) throw new Error("native project source exceeds 200000 rows");
     let lastRow = rows.length - 1;
     while (lastRow >= 0 && !rows[lastRow].trim()) lastRow--;
-    const inventory = [];
+    const inventory2 = [];
     let current;
     let targetPages = 0;
     for (const [rowIndex, raw] of rows.entries()) {
@@ -2764,19 +2912,19 @@
         if (payload.docType === "FOOTPRINT") {
           if (typeof payload.uuid !== "string") throw new Error("footprint DOCHEAD has no instance UUID");
           current = { footprintUuid: payload.uuid, documentSource: line + "\n", sourceKind: "project-epro2" };
-          inventory.push(current);
-          if (inventory.length > 2048) throw new Error("native project exceeds 2048 footprint documents");
+          inventory2.push(current);
+          if (inventory2.length > 2048) throw new Error("native project exceeds 2048 footprint documents");
         }
       } else if (current && header.type === "META") {
         current.documentSource += line + "\n";
       }
     }
     if (targetPages !== 1) throw new Error(`native project contains ${targetPages} matching SCH_PAGE documents; one is required`);
-    return inventory;
+    return inventory2;
   }
-  function projectSchematicAttributeInventory(text2, documentUuid) {
-    if (!documentUuid || text2.length > 64 * 1024 * 1024) throw new Error("native project source is missing its target or exceeds 64 MiB");
-    const rows = text2.split(/\r?\n/);
+  function projectSchematicAttributeInventory(text3, documentUuid) {
+    if (!documentUuid || text3.length > 64 * 1024 * 1024) throw new Error("native project source is missing its target or exceeds 64 MiB");
+    const rows = text3.split(/\r?\n/);
     if (rows.length > 2e5) throw new Error("native project source exceeds 200000 rows");
     let lastRow = rows.length - 1;
     while (lastRow >= 0 && !rows[lastRow].trim()) lastRow--;
@@ -2822,18 +2970,18 @@
     if (targetPages !== 1) throw new Error(`native project contains ${targetPages} matching SCH_PAGE documents; one is required`);
     return attributes;
   }
-  function readNativeFootprintSource(inventory, instanceUuid) {
+  function readNativeFootprintSource(inventory2, instanceUuid) {
     const object4 = (v) => v !== null && typeof v === "object" && !Array.isArray(v) ? v : void 0;
-    if (!/^[0-9a-f]{16}$/i.test(instanceUuid) || !Array.isArray(inventory)) return { error: "native footprint source inventory unavailable" };
-    const matching = inventory.filter((item) => object4(item)?.footprintUuid === instanceUuid);
+    if (!/^[0-9a-f]{16}$/i.test(instanceUuid) || !Array.isArray(inventory2)) return { error: "native footprint source inventory unavailable" };
+    const matching = inventory2.filter((item) => object4(item)?.footprintUuid === instanceUuid);
     if (matching.length !== 1) return { error: `native footprint source inventory has ${matching.length} entries for ${instanceUuid}; one is required` };
-    const text2 = object4(matching[0])?.documentSource;
-    if (typeof text2 !== "string" || !text2.trim()) return { error: `native footprint source is empty for ${instanceUuid}` };
+    const text3 = object4(matching[0])?.documentSource;
+    if (typeof text3 !== "string" || !text3.trim()) return { error: `native footprint source is empty for ${instanceUuid}` };
     let heads = 0;
     let metas = 0;
     let source;
     try {
-      const rows = text2.split(/\r?\n/);
+      const rows = text3.split(/\r?\n/);
       let lastRow = rows.length - 1;
       while (lastRow >= 0 && !rows[lastRow].trim()) lastRow--;
       for (const [rowIndex, rawLine] of rows.entries()) {
@@ -2875,7 +3023,7 @@
     return footprintNameEquals(instance.name, target.name);
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/deadlines.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/deadlines.ts
   init_define_LOAD_ACTIONS();
   var entries = /* @__PURE__ */ new Set();
   function settle(entry) {
@@ -2920,10 +3068,510 @@
     });
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/project-transfer.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/cbb-author.ts
+  var prefix = "EA_AGENT__";
+  function fail(message) {
+    throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, message);
+  }
+  function text(p, key) {
+    const value = requireString(p, key);
+    if (!value.trim()) fail(`${key} must not be blank.`);
+    return value;
+  }
+  function fields(p, allowed) {
+    for (const key of Object.keys(p)) if (!allowed.includes(key)) fail(`Unknown CBB authoring field: ${key}`);
+  }
+  function named(name2) {
+    if (!name2.startsWith(prefix)) fail("Only agent-owned EA_AGENT__ CBB assets may be authored by these commands.");
+  }
+  async function personal() {
+    const uuid = await eda.lib_LibrariesList.getPersonalLibraryUuid();
+    if (!uuid) fail("Personal writable library is unavailable.");
+    return uuid;
+  }
+  async function owned(p) {
+    const uuid = text(p, "uuid"), libraryUuid2 = text(p, "libraryUuid"), expectedName = text(p, "expectedName");
+    named(expectedName);
+    if (await personal() !== libraryUuid2) fail("CBB authoring is restricted to the personal writable library.");
+    const cbb = await eda.lib_Cbb.get(uuid, libraryUuid2);
+    if (!cbb || cbb.uuid !== uuid || cbb.libraryUuid !== libraryUuid2 || cbb.name !== expectedName) fail("CBB identity/name does not match the requested asset.");
+    return { uuid, libraryUuid: libraryUuid2, name: expectedName, cbb };
+  }
+  function partial(result, err) {
+    return { result: { ...result, verified: false, partial: true, error: describeThrown(err), errorProperties: err && typeof err === "object" ? Object.fromEntries(Object.getOwnPropertyNames(err).slice(0, 20).map((key) => {
+      try {
+        return [key, describeThrown(err[key], 2e3)];
+      } catch {
+        return [key, "<unreadable>"];
+      }
+    })) : void 0 }, warnings: ["CBB operation was not fully verified. Preserve identities and fresh-read before any retry; no automatic rollback or write replay."] };
+  }
+  async function cbbCreate(p) {
+    fields(p, ["name"]);
+    const requestedName = text(p, "name");
+    const suffix = requestedName.normalize("NFKC").trim().toUpperCase().replace(/[^\p{L}\p{N}_]+/gu, "_");
+    const name2 = suffix.startsWith(prefix) ? suffix : prefix + suffix;
+    const libraryUuid2 = await personal();
+    const matches = await eda.lib_Cbb.search(name2, libraryUuid2, void 0, 100, 1);
+    if (!Array.isArray(matches)) fail("Cannot verify the pre-create name inventory.");
+    if (matches.some((x) => x.name === name2)) fail("CBB name already exists; read it instead of recreating.");
+    let uuid;
+    try {
+      uuid = await eda.lib_Cbb.create(libraryUuid2, name2, void 0, "Agent-owned controlled CBB test asset.");
+      if (!uuid) return partial({ requestedName, name: name2, libraryUuid: libraryUuid2, outcome: "unknown" }, "Official create returned no UUID.");
+      const cbb = await eda.lib_Cbb.get(uuid, libraryUuid2);
+      if (!cbb || cbb.uuid !== uuid || cbb.libraryUuid !== libraryUuid2 || cbb.name !== name2) return partial({ uuid, libraryUuid: libraryUuid2, name: name2 }, "Created CBB could not be verified by exact readback.");
+      return { result: { uuid, libraryUuid: libraryUuid2, name: name2, requestedName, cbb, verified: true, partial: false } };
+    } catch (err) {
+      return partial({ ...uuid ? { uuid } : {}, libraryUuid: libraryUuid2, name: name2, outcome: "unknown" }, err);
+    }
+  }
+  async function cbbDelete(p) {
+    fields(p, ["uuid", "libraryUuid", "expectedName"]);
+    const { uuid, libraryUuid: libraryUuid2, name: name2 } = await owned(p);
+    const current = await eda.dmt_Project.getCurrentProjectInfo();
+    if (!current?.uuid || current.uuid === uuid) fail("Verify an active different project before deleting the CBB asset.");
+    try {
+      const accepted = await eda.lib_Cbb.delete(uuid, libraryUuid2);
+      const actual = await eda.lib_Cbb.get(uuid, libraryUuid2);
+      if (accepted !== true || actual !== void 0) return partial({ uuid, libraryUuid: libraryUuid2, name: name2, accepted }, "CBB deletion was not confirmed absent.");
+      return { result: { uuid, libraryUuid: libraryUuid2, name: name2, deleted: true, verified: true, partial: false } };
+    } catch (err) {
+      return partial({ uuid, libraryUuid: libraryUuid2, name: name2 }, err);
+    }
+  }
+  async function cbbOpen(p) {
+    fields(p, ["uuid", "libraryUuid", "expectedName", "fromProjectUuid", "allowProjectSwitch"]);
+    if (p.allowProjectSwitch !== true) fail("Save ALL open documents and explicitly pass allowProjectSwitch:true before switching projects.");
+    const fromProjectUuid = text(p, "fromProjectUuid");
+    const identity = await owned(p);
+    const before = await eda.dmt_Project.getCurrentProjectInfo();
+    if (before?.uuid !== fromProjectUuid) fail("Active project differs from fromProjectUuid; no CBB project was opened.");
+    if (before?.uuid === identity.uuid) return { result: { ...identity, opened: true, alreadyOpen: true, verified: true, partial: false } };
+    try {
+      const accepted = await eda.lib_Cbb.openProjectInEditor(identity.uuid, identity.libraryUuid);
+      if (accepted !== true) return partial({ ...identity, fromProjectUuid, accepted }, "Official CBB project open was not accepted.");
+      for (let i = 0; i < 20; i++) {
+        const actual = await eda.dmt_Project.getCurrentProjectInfo();
+        if (actual?.uuid === identity.uuid && actual.itemType === "CBB Project") return { result: { ...identity, fromProjectUuid, opened: true, actual, verified: true, partial: false } };
+        await sleep(100);
+      }
+      return partial({ ...identity, fromProjectUuid, accepted }, "CBB project identity did not settle.");
+    } catch (err) {
+      return partial({ ...identity, fromProjectUuid, outcome: "unknown" }, err);
+    }
+  }
+  async function cbbSymbolOpen(p) {
+    fields(p, ["uuid", "libraryUuid", "expectedName", "symbolUuid", "targetProjectUuid", "importedSchematicUuid"]);
+    const symbolUuid = text(p, "symbolUuid");
+    const identity = await owned(p);
+    const project = await eda.dmt_Project.getCurrentProjectInfo();
+    let expectedProjectUuid = identity.uuid;
+    const evidence = [];
+    if (p.targetProjectUuid !== void 0 || p.importedSchematicUuid !== void 0) {
+      expectedProjectUuid = text(p, "targetProjectUuid");
+      const schematicUuid = text(p, "importedSchematicUuid");
+      const current = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+      if (project?.uuid !== expectedProjectUuid || !current?.uuid) fail("Exact imported target project must be active.");
+      const preview = await cbbProjectPlace({ projectUuid: expectedProjectUuid, documentUuid: current.uuid, schematicUuid, expectedName: identity.name, symbolUuid, x: 0, y: 0, dryRun: true });
+      const membership = preview.result?.membership;
+      if (preview.result?.verified !== true) return preview;
+      if (membership?.symbolUuid !== symbolUuid || membership.sourceCbbUuid !== identity.uuid) fail("Imported symbol does not bind the exact owned source CBB.");
+      evidence.push(schematicUuid);
+    } else {
+      if (project?.uuid !== identity.uuid) fail("Open the owned CBB project before opening its project-library symbol.");
+      for (const board of identity.cbb.boards) {
+        const ref = board.schematic;
+        const schematic = typeof ref === "string" ? await eda.dmt_Schematic.getSchematicInfo(ref) : ref;
+        if (schematic?.parentProjectUuid === identity.uuid && schematic.cbbSymbol?.uuid === symbolUuid && schematic.cbbSymbol.type === 17) evidence.push(schematic.uuid);
+      }
+    }
+    if (evidence.length !== 1) fail("Exact CBB symbol membership is missing or ambiguous in the active project graph.");
+    let tabId;
+    try {
+      if ((await eda.dmt_Project.getCurrentProjectInfo())?.uuid !== expectedProjectUuid) fail("CBB project changed before symbol navigation.");
+      let before;
+      try {
+        before = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+      } catch {
+        before = void 0;
+      }
+      const exactTab = (id) => id === `${symbolUuid}@project` || id === `${symbolUuid}@${expectedProjectUuid}`;
+      if (before?.uuid === symbolUuid && before.documentType === 17 && exactTab(before.tabId)) tabId = before.tabId;
+      else {
+        tabId = await eda.dmt_EditorControl.openLibraryDocument("project", "2", symbolUuid);
+        if (!tabId) return partial(identity, "Official project-library symbol open returned no tab.");
+        await eda.dmt_EditorControl.activateDocument(tabId);
+      }
+      for (let i = 0; i < 20; i++) {
+        const actual = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+        const current = await eda.dmt_Project.getCurrentProjectInfo();
+        if (current?.uuid === expectedProjectUuid && actual?.uuid === symbolUuid && actual.documentType === 17 && exactTab(actual.tabId) && (actual.tabId === tabId || tabId === `${symbolUuid}@project` && actual.tabId === `${symbolUuid}@${expectedProjectUuid}`)) {
+          const symbol = await eda.lib_Symbol.get(symbolUuid, "project");
+          if (!symbol || symbol.uuid !== symbolUuid || symbol.type !== 17) return partial({ ...identity, tabId, actual }, "Exact project-library CBB symbol is unreadable.");
+          return { result: { ...identity, expectedProjectUuid, tabId: actual.tabId, symbol, actual, extraGraphics: await symbolExtraGraphics(), membership: { source: "active-CBB-schematic-graph", schematicUuid: evidence[0], cbbUuid: identity.uuid, symbolUuid }, verified: true, partial: false } };
+        }
+        await sleep(100);
+      }
+      return partial({ ...identity, tabId }, "CBB symbol focus did not settle.");
+    } catch (err) {
+      return partial({ ...identity, tabId: tabId ?? null }, err);
+    }
+  }
+  function geometry(c) {
+    return { id: c.getState_PrimitiveId(), type: c.getState_ComponentType(), x: c.getState_X(), y: c.getState_Y(), rotation: c.getState_Rotation(), mirror: c.getState_Mirror() };
+  }
+  async function page(projectUuid, documentUuid) {
+    const project = await eda.dmt_Project.getCurrentProjectInfo();
+    const doc = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+    if (project?.uuid !== projectUuid || doc?.uuid !== documentUuid || doc.parentProjectUuid !== projectUuid || doc.documentType !== 1) fail("Active schematic page identity changed; no further CBB writes are allowed.");
+    return doc;
+  }
+  async function cbbPlace(p) {
+    fields(p, ["uuid", "libraryUuid", "expectedName", "symbolUuid", "projectUuid", "documentUuid", "x", "y", "rotation", "mirror", "allowSourceProjectProbe"]);
+    const projectUuid = text(p, "projectUuid"), documentUuid = text(p, "documentUuid"), symbolUuid = text(p, "symbolUuid");
+    const x = p.x, y = p.y, rotation = p.rotation ?? 0, mirror = p.mirror ?? false;
+    if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y) || typeof rotation !== "number" || ![0, 90, 180, 270].includes(rotation) || typeof mirror !== "boolean") fail("CBB placement requires finite x/y, quarter-turn rotation and boolean mirror.");
+    const identity = await owned(p);
+    const symbol = await eda.lib_Symbol.get(symbolUuid, identity.libraryUuid);
+    const symbolDirect = !!symbol && symbol.uuid === symbolUuid && symbol.libraryUuid === identity.libraryUuid && symbol.type === 17 && symbol.cbbUuid === identity.uuid;
+    if (p.allowSourceProjectProbe !== void 0 && typeof p.allowSourceProjectProbe !== "boolean") fail("allowSourceProjectProbe must be boolean.");
+    if (!symbolDirect && p.allowSourceProjectProbe !== true) fail("Exact CBB symbol ownership is unavailable. Save ALL open documents and explicitly allow a source-project probe.");
+    if (symbol && (symbol.uuid !== symbolUuid || symbol.type !== 17 || symbol.cbbUuid && symbol.cbbUuid !== identity.uuid)) fail("CBB symbol metadata contradicts the requested variant.");
+    await page(projectUuid, documentUuid);
+    const before = (await eda.sch_PrimitiveComponent.getAll()).map(geometry);
+    if (before.some((c) => !c.id || ![c.x, c.y, c.rotation].every(Number.isFinite) || typeof c.mirror !== "boolean") || new Set(before.map((c) => c.id)).size !== before.length) fail("Incomplete/duplicate geometry in pre-placement inventory.");
+    await page(projectUuid, documentUuid);
+    let primitiveId;
+    let sourceProbe;
+    let instanceCreateAttempted = false;
+    try {
+      if (!symbolDirect) {
+        const savedTarget = await eda.sch_Document.save();
+        if (savedTarget !== true) throw Error("Target page save failed; source project was not opened.");
+        await page(projectUuid, documentUuid);
+        if (await eda.lib_Cbb.openProjectInEditor(identity.uuid, identity.libraryUuid) !== true) throw Error("CBB source project open was not accepted.");
+        let found;
+        for (let attempt = 0; attempt < 30 && !found; attempt++) {
+          const current = await eda.dmt_Project.getCurrentProjectInfo();
+          if (current?.uuid === identity.uuid && current.itemType === "CBB Project") {
+            for (const board of identity.cbb.boards) {
+              const ref = board.schematic;
+              const schematic = typeof ref === "string" ? await eda.dmt_Schematic.getSchematicInfo(ref) : ref;
+              if (schematic?.parentProjectUuid === identity.uuid && schematic.cbbSymbol?.uuid === symbolUuid && schematic.cbbSymbol.type === 17) found = { schematicUuid: schematic.uuid, symbolUuid };
+            }
+          }
+          if (!found) await sleep(100);
+        }
+        if (!found) throw Error("Exact source CBB symbol membership is unavailable; no instance was created.");
+        const sourceSymbol = await eda.lib_Symbol.get(symbolUuid, "project");
+        if (!sourceSymbol || sourceSymbol.uuid !== symbolUuid || sourceSymbol.type !== 17) throw Error("Graph-selected CBB source symbol could not be read.");
+        if (await eda.dmt_Project.openProject(projectUuid) !== true) throw Error("Return to target project was not accepted.");
+        let returned = false;
+        for (let attempt = 0; attempt < 30; attempt++) {
+          if ((await eda.dmt_Project.getCurrentProjectInfo())?.uuid === projectUuid) {
+            returned = true;
+            break;
+          }
+          await sleep(100);
+        }
+        if (!returned) throw Error("Target project identity did not settle after source probe.");
+        if (!await eda.dmt_EditorControl.openDocument(documentUuid)) throw Error("Target page could not be reopened after source probe.");
+        returned = false;
+        for (let attempt = 0; attempt < 30; attempt++) {
+          try {
+            await page(projectUuid, documentUuid);
+            returned = true;
+            break;
+          } catch {
+            await sleep(100);
+          }
+        }
+        if (!returned) throw Error("Target page identity did not settle after source probe.");
+        const actualBefore = (await eda.sch_PrimitiveComponent.getAll()).map(geometry);
+        if (actualBefore.length !== before.length || !before.every((old) => actualBefore.some((actual) => JSON.stringify(actual) === JSON.stringify(old)))) throw Error("Target component geometry changed across the source probe; no instance was created.");
+        sourceProbe = { savedTarget, sourceProjectUuid: identity.uuid, ...found, returnedProjectUuid: projectUuid, returnedDocumentUuid: documentUuid, targetGeometryPreserved: true };
+      }
+      await page(projectUuid, documentUuid);
+      instanceCreateAttempted = true;
+      const created = await eda.sch_PrimitiveComponent.createCbbSymbol({ libraryUuid: identity.libraryUuid, cbbUuid: identity.uuid, uuid: symbolUuid }, x, y, rotation, mirror);
+      primitiveId = created?.getState_PrimitiveId();
+      if (!primitiveId || before.some((c) => c.id === primitiveId)) return partial({ ...identity, symbolUuid, sourceProbe, primitiveId: primitiveId ?? null, outcome: "unknown" }, "Official placement returned no unique new instance.");
+      await page(projectUuid, documentUuid);
+      const after = await eda.sch_PrimitiveComponent.getAll();
+      const instance = after.find((c) => c.getState_PrimitiveId() === primitiveId);
+      const preserved = before.every((old) => after.some((c) => JSON.stringify(geometry(c)) === JSON.stringify(old)));
+      if (!instance || after.length !== before.length + 1 || !preserved) return partial({ ...identity, symbolUuid, primitiveId, preserved }, "Fresh component inventory did not confirm a single isolated placement.");
+      const state = geometry(instance);
+      const cbb = instance;
+      const actualCbb = cbb.getState_Cbb?.(), actualSymbol = cbb.getState_CbbSymbol?.();
+      const matches = state.type === "block_symbol" && state.x === x && state.y === y && state.rotation === rotation && state.mirror === mirror && actualCbb?.uuid === identity.uuid && actualCbb.libraryUuid === identity.libraryUuid && actualSymbol?.uuid === symbolUuid && actualSymbol.cbbUuid === identity.uuid && actualSymbol.libraryUuid === identity.libraryUuid;
+      if (!matches) return partial({ ...identity, symbolUuid, primitiveId, state, actualCbb, actualSymbol }, "Placed CBB identity or geometry differs from the request.");
+      await page(projectUuid, documentUuid);
+      return { result: { ...identity, symbolUuid, primitiveId, state, actualCbb, actualSymbol, preserved, sourceProbe, verified: true, partial: false } };
+    } catch (err) {
+      return partial({ ...identity, symbolUuid, sourceProbe, instanceCreateAttempted, primitiveId: primitiveId ?? null, outcome: "unknown" }, err);
+    }
+  }
+  async function symbolExtraGraphics() {
+    const raw = await eda.sch_PrimitiveRectangle.getAll();
+    if (!Array.isArray(raw)) fail("CBB rectangle inventory is unavailable.");
+    const rectangles = raw.map((r) => ({ id: r.getState_PrimitiveId(), x: r.getState_TopLeftX(), y: r.getState_TopLeftY(), width: r.getState_Width(), height: r.getState_Height(), rotation: r.getState_Rotation() }));
+    if (rectangles.some((r) => !r.id || ![r.x, r.y, r.width, r.height, r.rotation].every(Number.isFinite))) fail("CBB rectangle geometry is incomplete.");
+    const arcs = await eda.sch_PrimitiveArc.getAllPrimitiveId(), texts = await eda.sch_PrimitiveText.getAllPrimitiveId(), objects = await eda.sch_PrimitiveObject.getAllPrimitiveId();
+    if (![arcs, texts, objects].every(Array.isArray)) fail("CBB graphic inventory is unavailable.");
+    return { rectangles, arcs, texts, objects };
+  }
+  async function cbbProjectPlace(p) {
+    fields(p, ["projectUuid", "documentUuid", "schematicUuid", "expectedName", "symbolUuid", "x", "y", "dryRun", "viaSymbolApi"]);
+    const projectUuid = text(p, "projectUuid"), documentUuid = text(p, "documentUuid");
+    const schematicUuid = text(p, "schematicUuid"), expectedName = text(p, "expectedName");
+    named(expectedName);
+    if (p.dryRun !== void 0 && typeof p.dryRun !== "boolean") fail("dryRun must be boolean.");
+    if (p.viaSymbolApi !== void 0 && typeof p.viaSymbolApi !== "boolean") fail("viaSymbolApi must be boolean.");
+    const x = p.x, y = p.y;
+    if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y)) fail("Finite placement x/y required.");
+    await page(projectUuid, documentUuid);
+    const graph = await eda.dmt_Schematic.getSchematicInfo(schematicUuid);
+    const sourceSymbolUuid = graph?.cbbSymbol?.uuid;
+    if (!graph || graph.uuid !== schematicUuid || graph.parentProjectUuid !== projectUuid || graph.name !== expectedName || graph.itemType !== "CBB Schematic" || !sourceSymbolUuid || graph.cbbSymbol?.type !== 17 || graph.cbbSymbol.name !== expectedName) fail("Exact active-project native CBB schematic and symbol membership required.");
+    const catalogue = await eda.lib_Cbb.search(expectedName, "project", void 0, 100, 1);
+    if (!Array.isArray(catalogue) || catalogue.length >= 100) fail("Project CBB catalogue is unavailable or truncated.");
+    const matches = [];
+    for (const entry of catalogue) {
+      if (!entry?.uuid) return partial({ graph, catalogue }, "Project CBB catalogue contains an unreadable identity.");
+      const record3 = await eda.lib_Symbol.get(entry.uuid, "project");
+      if (!record3 || record3.uuid !== entry.uuid || record3.type !== 17) return partial({ graph, catalogue, unreadableSymbolUuid: entry.uuid }, "Project CBB catalogue symbol is unreadable.");
+      if (record3.name === expectedName) matches.push({ symbolUuid: entry.uuid, symbol: record3 });
+    }
+    if (matches.length !== 1) return partial({ graph, catalogue, matches }, "Project CBB catalogue name is missing or ambiguous.");
+    const { symbolUuid, symbol } = matches[0];
+    const membership = { source: "active-project-CBB-graph-and-unique-catalogue", projectUuid, schematicUuid, symbolUuid, sourceSymbolUuid, sourceCbbUuid: graph.cbbSymbol.cbbUuid ?? "", name: expectedName };
+    if (!symbol || symbol.uuid !== symbolUuid || symbol.type !== 17 || symbol.name !== expectedName) return partial({ membership, graph, symbol: symbol ?? null }, "Project CBB symbol metadata differs from the selected schematic.");
+    if (p.dryRun === true) return { result: { membership, symbol, dryRun: true, verified: true, partial: false } };
+    if (text(p, "symbolUuid") !== symbolUuid) fail("Explicit project symbol differs from the graph-selected variant.");
+    await page(projectUuid, documentUuid);
+    const before = (await eda.sch_PrimitiveComponent.getAll()).map(geometry);
+    if (new Set(before.map((c) => c.id)).size !== before.length || before.some((c) => !c.id || ![c.x, c.y, c.rotation].every(Number.isFinite) || typeof c.mirror !== "boolean")) fail("Project CBB baseline inventory is incomplete.");
+    let primitiveId;
+    try {
+      const created = p.viaSymbolApi !== false ? await eda.sch_PrimitiveComponent.create({ libraryType: "2", libraryUuid: projectUuid, uuid: symbolUuid }, x, y, "", 0, false, true, true) : await eda.sch_PrimitiveComponent.createCbbSymbol({ libraryUuid: "project", cbbUuid: "", uuid: symbolUuid }, x, -y, 0, false);
+      primitiveId = created?.getState_PrimitiveId();
+      await page(projectUuid, documentUuid);
+      const after = await eda.sch_PrimitiveComponent.getAll();
+      const instance = after.find((c) => c.getState_PrimitiveId() === primitiveId);
+      const preserved = before.every((old) => after.some((c) => JSON.stringify(geometry(c)) === JSON.stringify(old)));
+      if (!primitiveId || before.some((c) => c.id === primitiveId) || !instance || after.length !== before.length + 1 || !preserved) return partial({ membership, primitiveId: primitiveId ?? null, preserved }, "Project CBB placement did not produce one isolated fresh instance.");
+      const state = geometry(instance);
+      const binding = instance.getState_Symbol();
+      if (state.type !== "block_symbol" || state.x !== x || state.y !== y || state.rotation !== 0 || state.mirror !== false || binding?.uuid !== symbolUuid) return partial({ membership, primitiveId, state, binding }, "Project CBB geometry or local symbol binding differs.");
+      return { result: { membership, primitiveId, state, binding, preserved, verified: true, partial: false } };
+    } catch (err) {
+      return partial({ membership, primitiveId: primitiveId ?? null, outcome: "unknown" }, err);
+    }
+  }
+  function pinState(pin) {
+    return { id: pin.getState_PrimitiveId(), number: pin.getState_PinNumber(), name: pin.getState_PinName(), x: pin.getState_X(), y: pin.getState_Y(), rotation: pin.getState_Rotation(), length: pin.getState_PinLength(), shape: pin.getState_PinShape(), pinType: pin.getState_pinType() };
+  }
+  async function cbbSymbolBuild(p) {
+    fields(p, ["uuid", "libraryUuid", "expectedName", "symbolUuid", "pins", "outline", "dryRun"]);
+    const outline = p.outline;
+    if (!Array.isArray(outline) || outline.length < 8 || outline.length % 2 || outline.some((x) => typeof x !== "number" || !Number.isFinite(x)) || outline[0] !== outline[outline.length - 2] || outline[1] !== outline[outline.length - 1]) fail("CBB outline must be a closed finite coordinate polyline.");
+    if (!Array.isArray(p.pins) || !p.pins.length || p.pins.length > 256) fail("CBB pins must be a non-empty bounded array.");
+    const pins = p.pins.map((raw, i) => {
+      if (!raw || typeof raw !== "object" || Array.isArray(raw)) fail(`pins[${i}] must be an object.`);
+      const v = raw;
+      fields(v, ["number", "name", "x", "y", "rotation", "length"]);
+      const number = text(v, "number"), name2 = text(v, "name"), x = v.x, y = v.y, rotation = v.rotation ?? 0, length = v.length ?? 20;
+      if (typeof x !== "number" || !Number.isFinite(x) || typeof y !== "number" || !Number.isFinite(y) || ![0, 90, 180, 270].includes(rotation) || typeof length !== "number" || !Number.isFinite(length) || length <= 0) fail("CBB pins require finite geometry and positive length.");
+      return { number, name: name2, x, y, rotation, length };
+    });
+    if (new Set(pins.map((x) => x.number)).size !== pins.length || new Set(pins.map((x) => x.name)).size !== pins.length) fail("CBB pin numbers and port names must be unique.");
+    if (p.dryRun !== void 0 && typeof p.dryRun !== "boolean") fail("dryRun must be boolean.");
+    const opened = await cbbSymbolOpen(Object.fromEntries(["uuid", "libraryUuid", "expectedName", "symbolUuid"].map((k) => [k, p[k]])));
+    if (opened.result?.verified !== true) return opened;
+    const tabId = opened.result.tabId, symbolUuid = text(p, "symbolUuid"), cbbUuid = text(p, "uuid");
+    const active = async () => {
+      const current = await eda.dmt_Project.getCurrentProjectInfo(), doc = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+      if (current?.uuid !== cbbUuid || doc?.uuid !== symbolUuid || doc.tabId !== tabId || doc.documentType !== 17) fail("CBB symbol target changed; stop authoring.");
+    };
+    await active();
+    const beforePins = (await eda.sch_PrimitivePin.getAll()).map(pinState);
+    const beforePolygons = await eda.sch_PrimitivePolygon.getAllPrimitiveId();
+    const beforeCircles = await eda.sch_PrimitiveCircle.getAllPrimitiveId();
+    const beforeExtraGraphics = await symbolExtraGraphics();
+    if (!Array.isArray(beforePolygons) || !Array.isArray(beforeCircles)) fail("CBB symbol inventory is unavailable.");
+    if (p.dryRun === true) return { result: { ...opened.result, dryRun: true, scope: "symbol-inventory-preview-only", beforePins, beforePolygons, beforeCircles, beforeExtraGraphics, requested: { pins, outline }, verified: true, partial: false } };
+    if (beforePins.length || beforePolygons.length || beforeCircles.length || Object.values(beforeExtraGraphics).some((a) => a.length)) fail("CBB symbol build only supports a proven-empty owned target; no overwrite.");
+    const createdPins = [];
+    let outlineId;
+    try {
+      await active();
+      outlineId = (await eda.sch_PrimitivePolygon.create(outline, null, "none", 1, null))?.getState_PrimitiveId();
+      if (!outlineId) throw Error("CBB outline creation returned no ID.");
+      for (const pin of pins) {
+        await active();
+        const id = (await eda.sch_PrimitivePin.create(pin.x, pin.y, pin.number, pin.name, pin.rotation, pin.length, null, "None", "Passive"))?.getState_PrimitiveId();
+        if (!id) throw Error(`CBB pin ${pin.number} creation returned no ID.`);
+        createdPins.push(id);
+      }
+      await active();
+      const saved = await eda.sch_Document.save();
+      if (saved !== true) throw Error("CBB symbol save did not return true.");
+      await active();
+      const actualPins = (await eda.sch_PrimitivePin.getAll()).map(pinState);
+      const polygon = await eda.sch_PrimitivePolygon.get(outlineId);
+      const polygonIds = await eda.sch_PrimitivePolygon.getAllPrimitiveId(), circleIds = await eda.sch_PrimitiveCircle.getAllPrimitiveId();
+      const matches = actualPins.length === pins.length && pins.every((pin, i) => actualPins.some((actual) => actual.id === createdPins[i] && actual.number === pin.number && actual.name === pin.name && actual.x === pin.x && actual.y === pin.y && actual.rotation === pin.rotation && actual.length === pin.length && actual.shape === "None" && actual.pinType === "Passive"));
+      const extra = await symbolExtraGraphics();
+      if (!matches || JSON.stringify(polygon?.getState_Line()) !== JSON.stringify(outline) || polygonIds.length !== 1 || polygonIds[0] !== outlineId || circleIds.length || Object.values(extra).some((a) => a.length)) throw Error("CBB symbol fresh geometry differs from the requested spec.");
+      await active();
+      return { result: { ...opened.result, createdPins, outlineId, saved, actualPins, verified: true, partial: false } };
+    } catch (err) {
+      return partial({ ...opened.result, createdPins, outlineId: outlineId ?? null }, err);
+    }
+  }
+  async function cbbSymbolRectangleDelete(p) {
+    fields(p, ["uuid", "libraryUuid", "expectedName", "symbolUuid", "rectangle", "dryRun"]);
+    if (p.dryRun !== void 0 && typeof p.dryRun !== "boolean") fail("dryRun must be boolean.");
+    if (!p.rectangle || typeof p.rectangle !== "object" || Array.isArray(p.rectangle)) fail("Exact rectangle geometry is required.");
+    const raw = p.rectangle;
+    fields(raw, ["id", "x", "y", "width", "height", "rotation"]);
+    const rectangle = { id: text(raw, "id"), x: raw.x, y: raw.y, width: raw.width, height: raw.height, rotation: raw.rotation };
+    if (![rectangle.x, rectangle.y, rectangle.width, rectangle.height, rectangle.rotation].every((v) => typeof v === "number" && Number.isFinite(v))) fail("Exact finite rectangle geometry is required.");
+    const opened = await cbbSymbolOpen(Object.fromEntries(["uuid", "libraryUuid", "expectedName", "symbolUuid"].map((k) => [k, p[k]])));
+    if (opened.result?.verified !== true) return opened;
+    const active = async () => {
+      const project = await eda.dmt_Project.getCurrentProjectInfo(), doc = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+      if (project?.uuid !== p.uuid || !doc || doc.uuid !== p.symbolUuid || doc.tabId !== opened.result?.tabId || doc.documentType !== 17) fail("Owned source symbol context changed; stop rectangle cleanup.");
+    };
+    const snapshot = async () => {
+      await active();
+      const pins = (await eda.sch_PrimitivePin.getAll()).map(pinState).sort((a, b) => a.id.localeCompare(b.id));
+      if (pins.some((pin) => !pin.id || !pin.number || !pin.name || ![pin.x, pin.y, pin.rotation, pin.length].every(Number.isFinite))) fail("Incomplete CBB pin preservation inventory.");
+      const ids = await eda.sch_PrimitivePolygon.getAllPrimitiveId(), circles = await eda.sch_PrimitiveCircle.getAllPrimitiveId();
+      if (!Array.isArray(ids) || !Array.isArray(circles) || circles.length) fail("Rectangle cleanup requires readable polygon inventory and no circles.");
+      const polygons = [];
+      for (const id of [...ids].sort()) {
+        const polygon = await eda.sch_PrimitivePolygon.get(id), line = polygon?.getState_Line();
+        if (!id || !Array.isArray(line) || line.some((v) => typeof v !== "number" || !Number.isFinite(v))) fail("Incomplete CBB outline preservation inventory.");
+        polygons.push({ id, line });
+      }
+      const extra = await symbolExtraGraphics();
+      if (extra.arcs.length || extra.texts.length || extra.objects.length) fail("Rectangle cleanup does not support other extra graphic classes.");
+      const rectangles = extra.rectangles.sort((a, b) => a.id.localeCompare(b.id));
+      if (new Set(pins.map((x) => x.id)).size !== pins.length || new Set(ids).size !== ids.length || new Set(rectangles.map((x) => x.id)).size !== rectangles.length) fail("Duplicate CBB preservation identities.");
+      await active();
+      return { pins, polygons, rectangles };
+    };
+    const before = await snapshot();
+    if (!before.rectangles.some((r) => JSON.stringify(r) === JSON.stringify(rectangle))) fail("Rectangle identity/geometry differs from the explicit fresh inventory.");
+    if (p.dryRun === true) return { result: { ...opened.result, before, rectangle, dryRun: true, verified: true, partial: false } };
+    let deleteAttempted = false, saved = false;
+    try {
+      await active();
+      if (JSON.stringify(await snapshot()) !== JSON.stringify(before)) fail("CBB symbol changed before rectangle deletion.");
+      await active();
+      deleteAttempted = true;
+      const accepted = await eda.sch_PrimitiveRectangle.delete([rectangle.id]);
+      await active();
+      if (accepted !== true) throw Error("Official rectangle deletion was not accepted.");
+      const expected = { ...before, rectangles: before.rectangles.filter((r) => r.id !== rectangle.id) };
+      const after = await snapshot();
+      if (JSON.stringify(after) !== JSON.stringify(expected)) throw Error("Rectangle survived or preserved CBB geometry changed.");
+      await active();
+      saved = await eda.sch_Document.save();
+      if (saved !== true) throw Error("CBB symbol save did not return true.");
+      const persisted = await snapshot();
+      if (JSON.stringify(persisted) !== JSON.stringify(expected)) throw Error("CBB geometry changed across save.");
+      return { result: { ...opened.result, rectangle, before, after: persisted, deleteAttempted, saved, verified: true, partial: false } };
+    } catch (err) {
+      return partial({ ...opened.result, rectangle, before, deleteAttempted, saved }, err);
+    }
+  }
+
+  // .cache/loads/eda@82d64c67989b/extension/src/library-cbb.ts
+  init_define_LOAD_ACTIONS();
+  function fields2(payload, allowed) {
+    for (const key of Object.keys(payload)) if (!allowed.includes(key)) throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, `Unknown CBB field: ${key}`);
+  }
+  function nonempty(payload, key) {
+    const value = requireString(payload, key);
+    if (!value.trim()) throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, `${key} must not be blank.`);
+    return value;
+  }
+  function failure(err) {
+    if (err instanceof ActionError) throw err;
+    throw new ActionError(ErrorCodes.EDA_CALL_FAILED, "Official CBB library read failed.", describeThrown(err));
+  }
+  async function libraryCbbSearch(payload) {
+    fields2(payload, ["query", "libraryUuid", "limit", "page"]);
+    const query = nonempty(payload, "query");
+    const libraryUuid2 = optionalString(payload, "libraryUuid");
+    const limit = optionalNumber(payload, "limit") ?? 20, page2 = optionalNumber(payload, "page") ?? 1;
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(page2) || page2 < 1) throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, "CBB limit must be 1..100 and page a positive integer.");
+    if (typeof eda.lib_Cbb?.search !== "function") throw new ActionError(ErrorCodes.INVALID_STATE, "Official beta lib_Cbb.search is unavailable.");
+    try {
+      const items = await eda.lib_Cbb.search(query, libraryUuid2, void 0, limit, page2);
+      if (!Array.isArray(items) || items.length > limit || items.some((item) => !item || typeof item.uuid !== "string" || !item.uuid || typeof item.name !== "string")) throw new ActionError(ErrorCodes.INVALID_STATE, "CBB search returned an unsupported inventory; cannot treat it as empty.", JSON.stringify({ observed: items }));
+      const resolved = [];
+      for (const item of items) {
+        const raw = item;
+        const identity = (await libraryCbbGet({ uuid: item.uuid, ...libraryUuid2 ? { libraryUuid: libraryUuid2 } : {} })).result?.cbb;
+        if (raw.libraryUuid !== void 0 && raw.libraryUuid !== identity.libraryUuid) throw new ActionError(ErrorCodes.INVALID_STATE, "CBB search/get library identities disagree.");
+        resolved.push({ ...item, libraryUuid: identity.libraryUuid, libraryIdentitySource: "lib_Cbb.get" });
+      }
+      return { result: { query, libraryUuid: libraryUuid2 ?? null, limit, page: page2, count: resolved.length, items: resolved, source: "lib_Cbb.search", apiStatus: "beta" } };
+    } catch (err) {
+      return failure(err);
+    }
+  }
+  async function libraryCbbGet(payload) {
+    fields2(payload, ["uuid", "libraryUuid"]);
+    const uuid = nonempty(payload, "uuid"), libraryUuid2 = optionalString(payload, "libraryUuid");
+    if (typeof eda.lib_Cbb?.get !== "function") throw new ActionError(ErrorCodes.INVALID_STATE, "Official beta lib_Cbb.get is unavailable.");
+    try {
+      const cbb = await eda.lib_Cbb.get(uuid, libraryUuid2);
+      if (!cbb) throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `CBB "${uuid}" was not found.`);
+      if (typeof cbb.libraryUuid !== "string" || !cbb.libraryUuid || cbb.uuid !== uuid || libraryUuid2 !== void 0 && cbb.libraryUuid !== libraryUuid2 || !Array.isArray(cbb.boards)) throw new ActionError(ErrorCodes.INVALID_STATE, "CBB identity or boards inventory does not match the request.", JSON.stringify({ observed: cbb }));
+      const schematicDetails = [];
+      for (const board of cbb.boards) {
+        const ref = board.schematic;
+        if (typeof ref !== "string") continue;
+        try {
+          const info = await eda.dmt_Schematic.getSchematicInfo(ref);
+          const matches = !!info && info.uuid === ref && info.parentProjectUuid === cbb.uuid;
+          schematicDetails.push({ uuid: ref, available: matches, ...matches ? { schematic: info } : { reason: "missing-or-mismatched-schematic-identity", observed: info ?? null } });
+        } catch (err) {
+          schematicDetails.push({ uuid: ref, available: false, reason: describeThrown(err) });
+        }
+      }
+      return { result: { cbb, schematicDetails, source: "lib_Cbb.get", apiStatus: "beta" } };
+    } catch (err) {
+      return failure(err);
+    }
+  }
+  async function libraryCbbExportSource(payload) {
+    fields2(payload, ["uuid", "libraryUuid"]);
+    const uuid = nonempty(payload, "uuid"), libraryUuid2 = nonempty(payload, "libraryUuid");
+    await libraryCbbGet({ uuid, libraryUuid: libraryUuid2 });
+    if (typeof eda.sys_FileManager?.getCbbFileByCbbUuid !== "function") throw new ActionError(ErrorCodes.EDA_API_UNAVAILABLE, "Official beta CBB file getter is unavailable.");
+    try {
+      const file = await eda.sys_FileManager.getCbbFileByCbbUuid(uuid, libraryUuid2, { fileName: "cbb-source.epro2", fileType: "epro2" });
+      if (!file || !Number.isSafeInteger(file.size) || file.size <= 0 || file.size > 16 * 1024 * 1024) throw new ActionError(ErrorCodes.INVALID_STATE, "CBB archive missing, empty, or exceeds 16 MiB limit.");
+      const bytes = new Uint8Array(await file.arrayBuffer());
+      if (bytes.length !== file.size) throw new ActionError(ErrorCodes.INVALID_STATE, "CBB archive size changed during read.");
+      return { result: { uuid, libraryUuid: libraryUuid2, format: "epro2", size: bytes.length, base64: uint8ToBase64(bytes) } };
+    } catch (err) {
+      return failure(err);
+    }
+  }
+
+  // .cache/loads/eda@82d64c67989b/extension/src/project-transfer.ts
+  init_define_LOAD_ACTIONS();
   var ARCHIVE_LIMIT = 16 * 1024 * 1024;
   var pause = () => sleep(250);
-  function fail(message) {
+  function fail2(message) {
     throw new ActionError(ErrorCodes.EDA_CALL_FAILED, message);
   }
   function targetOf(payload) {
@@ -2933,7 +3581,7 @@
   }
   async function assertProject(target) {
     const project = await eda.dmt_Project.getCurrentProjectInfo();
-    if (!project || project.uuid !== target) fail("Active project does not match requested UUID; inspect state before retrying.");
+    if (!project || project.uuid !== target) fail2("Active project does not match requested UUID; inspect state before retrying.");
     return project;
   }
   async function projectOpen(payload) {
@@ -2943,12 +3591,12 @@
     }
     const pageUUID = payload.pageUuid === void 0 ? void 0 : requireString(payload, "pageUuid");
     if (pageUUID !== void 0 && !pageUUID.trim()) throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, "pageUuid must not be blank.");
-    if (!await eda.dmt_Project.openProject(target)) fail("Official openProject returned false; inspect state before retrying.");
+    if (!await eda.dmt_Project.openProject(target)) fail2("Official openProject returned false; inspect state before retrying.");
     let project;
     for (let i = 0; i < 40; i++) {
       project = await eda.dmt_Project.getCurrentProjectInfo();
       if (project?.uuid === target) break;
-      if (i === 39) fail("Opened project identity did not settle; inspect state before retrying.");
+      if (i === 39) fail2("Opened project identity did not settle; inspect state before retrying.");
       await pause();
     }
     let document;
@@ -2963,14 +3611,14 @@
         }
         await pause();
       }
-      if (!found) fail("Project opened but requested schematic page is unavailable; do not repeat project creation.");
+      if (!found) fail2("Project opened but requested schematic page is unavailable; do not repeat project creation.");
       await assertProject(target);
-      if (!await eda.dmt_EditorControl.openDocument(pageUUID)) fail("Project opened but page open failed; inspect state before retrying.");
+      if (!await eda.dmt_EditorControl.openDocument(pageUUID)) fail2("Project opened but page open failed; inspect state before retrying.");
       for (let i = 0; i < 40; i++) {
         await assertProject(target);
         document = await eda.dmt_SelectControl.getCurrentDocumentInfo();
         if (document?.uuid === pageUUID && document?.parentProjectUuid === target) break;
-        if (i === 39) fail("Project opened but page identity did not settle.");
+        if (i === 39) fail2("Project opened but page identity did not settle.");
         await pause();
       }
     }
@@ -2992,12 +3640,12 @@
     if (!fileName.trim() || !friendlyName.trim()) throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, "fileName and friendlyName must not be blank.");
     const importOption = payload.importOption === void 0 ? "ImportDocument" : requireString(payload, "importOption");
     if (!IMPORT_OPTIONS.includes(importOption)) throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `importOption must be one of ${IMPORT_OPTIONS.join(", ")}.`);
-    if (encoded.length > Math.ceil(ARCHIVE_LIMIT / 3) * 4) fail("Project file exceeds 16 MiB transport limit.");
+    if (encoded.length > Math.ceil(ARCHIVE_LIMIT / 3) * 4) fail2("Project file exceeds 16 MiB transport limit.");
     const bytes = Uint8Array.from(atob(encoded), (c) => c.charCodeAt(0));
-    if (!bytes.length || bytes.length > ARCHIVE_LIMIT) fail("Project file empty or exceeds 16 MiB transport limit.");
+    if (!bytes.length || bytes.length > ARCHIVE_LIMIT) fail2("Project file empty or exceeds 16 MiB transport limit.");
     let teamUuid = payload.teamUuid === void 0 ? void 0 : requireString(payload, "teamUuid");
     if (!teamUuid) teamUuid = (await eda.dmt_Project.getCurrentProjectInfo())?.teamUuid;
-    if (!teamUuid) fail("No teamUuid given and the active project has none; pass teamUuid explicitly.");
+    if (!teamUuid) fail2("No teamUuid given and the active project has none; pass teamUuid explicitly.");
     const file = new File([bytes], fileName);
     let timer;
     const deadline = new Promise((_, reject) => {
@@ -3017,9 +3665,9 @@
     } finally {
       clearTimeout(timer);
     }
-    if (!brief?.uuid) fail("Official project import returned no project; outcome unknown (issue #203). Run project find by friendlyName before retrying.");
+    if (!brief?.uuid) fail2("Official project import returned no project; outcome unknown (issue #203). Run project find by friendlyName before retrying.");
     const info = await eda.dmt_Project.getProjectInfo(brief.uuid);
-    if (!info || info.uuid !== brief.uuid) fail("Imported project is not readable by UUID; inspect project list before retrying.");
+    if (!info || info.uuid !== brief.uuid) fail2("Imported project is not readable by UUID; inspect project list before retrying.");
     return { result: {
       uuid: info.uuid,
       friendlyName: info.friendlyName,
@@ -3035,92 +3683,97 @@
     const target = targetOf(payload);
     await assertProject(target);
     const file = await eda.sys_FileManager.getProjectFile("project.epro2", void 0, "epro2");
-    if (!file || typeof file.arrayBuffer !== "function") fail("Official project export returned no file.");
-    if (!file.size || file.size > ARCHIVE_LIMIT) fail("Project archive empty or exceeds 16 MiB transport limit.");
+    if (!file || typeof file.arrayBuffer !== "function") fail2("Official project export returned no file.");
+    if (!file.size || file.size > ARCHIVE_LIMIT) fail2("Project archive empty or exceeds 16 MiB transport limit.");
     const bytes = new Uint8Array(await file.arrayBuffer());
-    if (!bytes.length || bytes.length > ARCHIVE_LIMIT || bytes.length !== file.size) fail("Project archive size changed while reading.");
+    if (!bytes.length || bytes.length > ARCHIVE_LIMIT || bytes.length !== file.size) fail2("Project archive size changed while reading.");
     await assertProject(target);
     return { result: { uuid: target, format: "epro2", size: bytes.length, base64: uint8ToBase64(bytes) } };
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/pcb-export-3d.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/project-delete.ts
   init_define_LOAD_ACTIONS();
+  function refuse(message) {
+    throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, message);
+  }
+  async function inventory(team, folder) {
+    const ids = await eda.dmt_Project.getAllProjectsUuid(team, folder);
+    if (!Array.isArray(ids) || !ids.length || ids.some((id) => typeof id !== "string" || !id) || new Set(ids).size !== ids.length) return refuse("Project inventory is empty, unreadable or duplicated; absence is unknown.");
+    return ids;
+  }
+  async function prepare(payload) {
+    const uuid = requireString(payload, "projectUuid");
+    const expectedName = requireString(payload, "expectedFriendlyName");
+    if (!/^[a-f0-9]{8,64}$/i.test(uuid) || !expectedName.trim()) refuse("Exact project UUID and nonempty expected friendly name are required.");
+    const reference = await eda.dmt_Project.getCurrentProjectInfo();
+    if (!reference?.uuid || reference.uuid === uuid) refuse("Use a different, observed reference project; deleting the active project is refused.");
+    const info = await eda.dmt_Project.getProjectInfo(uuid);
+    if (!info || info.uuid !== uuid || info.friendlyName !== expectedName || typeof info.teamUuid !== "string" || !info.teamUuid)
+      refuse("Project UUID/name/team readback is missing or mismatched; no deletion attempted.");
+    if (payload.expectedTeamUuid !== void 0 && payload.expectedTeamUuid !== info.teamUuid) refuse("Project team changed; no deletion attempted.");
+    const before = await inventory(info.teamUuid, info.folderUuid || void 0);
+    if (!before.includes(uuid)) refuse("Target project is not present in its observed team/folder inventory.");
+    return { uuid, info, reference, before };
+  }
+  async function projectDeletePreview(payload) {
+    const p = await prepare(payload);
+    return { result: {
+      dryRun: true,
+      deleted: false,
+      preflightVerified: true,
+      supported: typeof eda.dmt_Project.deleteProject === "function",
+      target: { uuid: p.uuid, friendlyName: p.info.friendlyName, teamUuid: p.info.teamUuid, folderUuid: p.info.folderUuid ?? null },
+      referenceProjectUuid: p.reference.uuid,
+      inventoryCount: p.before.length,
+      note: "Official SDK deleteProject is internal; runtime support and a fresh post-delete inventory are required. No GUI or script fallback."
+    } };
+  }
+  async function projectDelete(payload) {
+    if (payload.confirmDelete !== true || typeof payload.expectedTeamUuid !== "string" || !payload.expectedTeamUuid)
+      refuse("confirmDelete:true and the preflighted expectedTeamUuid are required.");
+    if (typeof eda.dmt_Project.deleteProject !== "function")
+      throw new ActionError(ErrorCodes.EDA_API_UNAVAILABLE, "Official internal deleteProject API is unavailable; no deletion attempted.");
+    const p = await prepare(payload);
+    if ((await eda.dmt_Project.getCurrentProjectInfo())?.uuid !== p.reference.uuid) refuse("Reference project changed before deletion.");
+    let returned, callError = null;
+    try {
+      returned = await eda.dmt_Project.deleteProject(p.uuid);
+    } catch (error) {
+      callError = String(error);
+    }
+    try {
+      const after = await inventory(p.info.teamUuid, p.info.folderUuid || void 0);
+      const targetAfter = await eda.dmt_Project.getProjectInfo(p.uuid);
+      const referenceAfter = await eda.dmt_Project.getCurrentProjectInfo();
+      const removed = p.before.filter((id) => !after.includes(id));
+      const verified = !after.includes(p.uuid) && !targetAfter && referenceAfter?.uuid === p.reference.uuid && removed.length === 1 && removed[0] === p.uuid;
+      return {
+        result: {
+          uuid: p.uuid,
+          friendlyName: p.info.friendlyName,
+          teamUuid: p.info.teamUuid,
+          deleted: verified ? true : null,
+          verified,
+          partial: !verified,
+          officialReturn: returned ?? null,
+          callError,
+          beforeCount: p.before.length,
+          afterCount: after.length,
+          removed,
+          referenceProjectUuid: referenceAfter?.uuid ?? null
+        },
+        warnings: verified ? [] : ["Deletion was attempted once but readback is incomplete or mismatched. Preserve evidence; do not retry blindly."]
+      };
+    } catch (error) {
+      return {
+        result: { uuid: p.uuid, deleted: null, verified: false, partial: true, officialReturn: returned ?? null, callError },
+        warnings: [`Post-delete verification failed: ${String(error)}. Do not retry blindly.`]
+      };
+    }
+  }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/eda-context.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/pcb-export-3d.ts
   init_define_LOAD_ACTIONS();
-  function documentTypeLabel(documentType) {
-    if (documentType === void 0) {
-      return void 0;
-    }
-    switch (documentType) {
-      case EDMT_EditorDocumentType.HOME:
-        return "home";
-      case EDMT_EditorDocumentType.BLANK:
-        return "blank";
-      case EDMT_EditorDocumentType.SCHEMATIC_PAGE:
-        return "schematic";
-      case EDMT_EditorDocumentType.PCB:
-        return "pcb";
-      case EDMT_EditorDocumentType.SYMBOL_COMPONENT:
-        return "symbol";
-      case EDMT_EditorDocumentType.FOOTPRINT:
-        return "footprint";
-      case EDMT_EditorDocumentType.PANEL:
-        return "panel";
-      default:
-        return `type_${documentType}`;
-    }
-  }
-  function pageVisibility() {
-    try {
-      const state = globalThis.window?.document?.visibilityState;
-      return typeof state === "string" ? state : void 0;
-    } catch {
-      return void 0;
-    }
-  }
-  async function readResponseContext() {
-    const context = {};
-    const visibility = pageVisibility();
-    if (visibility) context.pageVisibility = visibility;
-    try {
-      const project = await eda.dmt_Project.getCurrentProjectInfo();
-      if (project) {
-        context.projectUuid = project.uuid;
-        context.projectName = project.friendlyName || project.name;
-      }
-    } catch {
-    }
-    try {
-      const doc = await eda.dmt_SelectControl.getCurrentDocumentInfo();
-      if (doc) {
-        context.documentUuid = doc.uuid;
-        context.tabId = doc.tabId;
-        const label = documentTypeLabel(doc.documentType);
-        if (label) {
-          context.documentType = label;
-        }
-      }
-    } catch {
-    }
-    return context;
-  }
-  function mutationContextError(before, after) {
-    for (const field of ["projectUuid", "documentUuid", "documentType"]) {
-      if (typeof before[field] !== "string" || !before[field].trim() || typeof after[field] !== "string" || !after[field].trim()) {
-        return `handler-boundary ${field} unavailable`;
-      }
-      if (before[field] !== after[field]) return `handler-boundary ${field} changed`;
-    }
-    const beforeTab = before.tabId, afterTab = after.tabId;
-    const absent = (value) => value === void 0 || value === null || value === "";
-    if (absent(beforeTab) && absent(afterTab)) return void 0;
-    if (typeof beforeTab !== "string" || !beforeTab.trim() || typeof afterTab !== "string" || !afterTab.trim()) return "handler-boundary tabId unavailable on one side";
-    if (beforeTab !== afterTab) return "handler-boundary tabId changed";
-    return void 0;
-  }
-
-  // .cache/loads/eda@7a73a6834d8d/extension/src/pcb-export-3d.ts
   var MAX_3D_BYTES = 20 * 1024 * 1024;
   var ELEMENTS = ["Component Model", "Via", "Silkscreen", "Wire In Signal Layer"];
   async function pcbExport3D(payload) {
@@ -3226,10 +3879,189 @@
     };
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/pcb-model3d.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/pcb-export-manufacture.ts
   init_define_LOAD_ACTIONS();
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/projected-keys.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/sha256.ts
+  init_define_LOAD_ACTIONS();
+  var K = new Uint32Array([
+    1116352408,
+    1899447441,
+    3049323471,
+    3921009573,
+    961987163,
+    1508970993,
+    2453635748,
+    2870763221,
+    3624381080,
+    310598401,
+    607225278,
+    1426881987,
+    1925078388,
+    2162078206,
+    2614888103,
+    3248222580,
+    3835390401,
+    4022224774,
+    264347078,
+    604807628,
+    770255983,
+    1249150122,
+    1555081692,
+    1996064986,
+    2554220882,
+    2821834349,
+    2952996808,
+    3210313671,
+    3336571891,
+    3584528711,
+    113926993,
+    338241895,
+    666307205,
+    773529912,
+    1294757372,
+    1396182291,
+    1695183700,
+    1986661051,
+    2177026350,
+    2456956037,
+    2730485921,
+    2820302411,
+    3259730800,
+    3345764771,
+    3516065817,
+    3600352804,
+    4094571909,
+    275423344,
+    430227734,
+    506948616,
+    659060556,
+    883997877,
+    958139571,
+    1322822218,
+    1537002063,
+    1747873779,
+    1955562222,
+    2024104815,
+    2227730452,
+    2361852424,
+    2428436474,
+    2756734187,
+    3204031479,
+    3329325298
+  ]);
+  var rotate = (v, n) => v >>> n | v << 32 - n;
+  function sha256BytesHex(input) {
+    const bytes = new Uint8Array(Math.ceil((input.length + 9) / 64) * 64);
+    bytes.set(input);
+    bytes[input.length] = 128;
+    const view = new DataView(bytes.buffer), bits = input.length * 8;
+    view.setUint32(bytes.length - 8, Math.floor(bits / 4294967296));
+    view.setUint32(bytes.length - 4, bits >>> 0);
+    const state = new Uint32Array([1779033703, 3144134277, 1013904242, 2773480762, 1359893119, 2600822924, 528734635, 1541459225]);
+    const words = new Uint32Array(64);
+    for (let offset = 0; offset < bytes.length; offset += 64) {
+      for (let i = 0; i < 16; i++) words[i] = view.getUint32(offset + i * 4);
+      for (let i = 16; i < 64; i++) {
+        const a2 = words[i - 15], b2 = words[i - 2];
+        words[i] = words[i - 16] + (rotate(a2, 7) ^ rotate(a2, 18) ^ a2 >>> 3) + words[i - 7] + (rotate(b2, 17) ^ rotate(b2, 19) ^ b2 >>> 10);
+      }
+      let [a, b, c, d, e, f, g, h] = state;
+      for (let i = 0; i < 64; i++) {
+        const t1 = h + (rotate(e, 6) ^ rotate(e, 11) ^ rotate(e, 25)) + (e & f ^ ~e & g) + K[i] + words[i] >>> 0;
+        const t2 = (rotate(a, 2) ^ rotate(a, 13) ^ rotate(a, 22)) + (a & b ^ a & c ^ b & c) >>> 0;
+        h = g;
+        g = f;
+        f = e;
+        e = d + t1 >>> 0;
+        d = c;
+        c = b;
+        b = a;
+        a = t1 + t2 >>> 0;
+      }
+      state[0] += a;
+      state[1] += b;
+      state[2] += c;
+      state[3] += d;
+      state[4] += e;
+      state[5] += f;
+      state[6] += g;
+      state[7] += h;
+    }
+    return Array.from(state, (v) => v.toString(16).padStart(8, "0")).join("");
+  }
+
+  // .cache/loads/eda@82d64c67989b/extension/src/pcb-export-manufacture.ts
+  var MAX_MANUFACTURE_BYTES = 20 * 1024 * 1024;
+  async function exportManufacture(payload, kind) {
+    const allowed = kind === "gerber" ? ["fileName", "unit", "colorSilkscreen", "digitalFormat"] : ["fileName", "unit", "fileType"];
+    const unit = payload.unit ?? "mm";
+    const fileType = kind === "gerber" ? "zip" : payload.fileType ?? "csv";
+    const fileName = payload.fileName ?? `board.${fileType}`;
+    if (Object.keys(payload).some((k) => !allowed.includes(k)) || typeof fileName !== "string" || !fileName.trim() || fileName === "." || fileName === ".." || fileName.length > 128 || /[\\/\x00-\x1f]/.test(fileName) || !(kind === "gerber" ? ["mm", "inch"] : ["mm", "mil"]).includes(unit) || kind === "placement" && !["csv", "xlsx"].includes(fileType)) {
+      throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, "Use a basename, a supported manufacture unit and csv|xlsx placement format. Unknown options are refused.");
+    }
+    const color = payload.colorSilkscreen ?? false;
+    const digital = payload.digitalFormat ?? (unit === "inch" ? { integerNumber: 3, decimalNumber: 6 } : { integerNumber: 4, decimalNumber: 5 });
+    if (kind === "gerber" && (typeof color !== "boolean" || !digital || typeof digital !== "object" || Object.keys(digital).sort().join(",") !== "decimalNumber,integerNumber" || !Object.values(digital).every((v) => Number.isInteger(v) && v >= 1 && v <= 6))) {
+      throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, "Gerber needs boolean colorSilkscreen and digitalFormat={integerNumber:1..6,decimalNumber:1..6}.");
+    }
+    const before = await readResponseContext();
+    if (before.documentType !== "pcb" || !before.projectUuid || !before.documentUuid || !before.tabId) {
+      throw new ActionError(ErrorCodes.INVALID_STATE, "Activate a readable target PCB tab before manufacture export.");
+    }
+    const api = eda.pcb_ManufactureData;
+    if (typeof (kind === "gerber" ? api?.getGerberFile : api?.getPickAndPlaceFile) !== "function") {
+      throw new ActionError(ErrorCodes.EDA_API_UNAVAILABLE, `unsupported: official ${kind} getter is unavailable on this host.`);
+    }
+    const components = await eda.pcb_PrimitiveComponent.getAll();
+    if (!Array.isArray(components) || components.length === 0) {
+      throw new ActionError(ErrorCodes.INVALID_STATE, "PCB has no readable components; manufacture export was not attempted.");
+    }
+    let file;
+    try {
+      file = kind === "gerber" ? await api.getGerberFile(fileName, color, unit, digital) : await api.getPickAndPlaceFile(fileName, fileType, unit);
+    } catch (err) {
+      throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `Official ${kind} export failed.`, String(err));
+    }
+    if (!file || !file.size) {
+      throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `Official ${kind} export returned no non-empty file; inspect the active PCB, save state, nets and copper. No artifact accepted.`);
+    }
+    if (file.size > MAX_MANUFACTURE_BYTES) {
+      throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `Official ${kind} file exceeds the 20 MiB transport limit.`);
+    }
+    const inlineBase64 = await blobToBase64(file);
+    const fileSha256 = sha256BytesHex(new Uint8Array(await file.arrayBuffer()));
+    const drift = mutationContextError(before, await readResponseContext());
+    if (drift) throw new ActionError(ErrorCodes.INVALID_STATE, `Manufacture export target changed: ${drift}. No artifact accepted.`);
+    const id = newArtifactId();
+    return {
+      result: {
+        artifactId: id,
+        fileType,
+        fileName: file.name || fileName,
+        size: file.size,
+        fileSha256,
+        unit,
+        exportContext: before,
+        ...kind === "gerber" ? { colorSilkscreen: color, digitalFormat: digital } : {}
+      },
+      artifacts: [{
+        id,
+        kind: `pcb_${kind}`,
+        fileName: file.name || fileName,
+        mimeType: file.type || (fileType === "csv" ? "text/csv" : fileType === "xlsx" ? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" : "application/zip"),
+        inlineBase64
+      }]
+    };
+  }
+  var pcbExportGerber = (payload) => exportManufacture(payload, "gerber");
+  var pcbExportPlacement = (payload) => exportManufacture(payload, "placement");
+
+  // .cache/loads/eda@82d64c67989b/extension/src/pcb-model3d.ts
+  init_define_LOAD_ACTIONS();
+
+  // .cache/loads/eda@82d64c67989b/extension/src/projected-keys.ts
   init_define_LOAD_ACTIONS();
   var PROJECTED_STATE_KEYS = /* @__PURE__ */ new Set([
     "Designator",
@@ -3242,7 +4074,7 @@
     "Supplier Part"
   ]);
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/pcb-model3d.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/pcb-model3d.ts
   var TRANSFORM_KEY = "3D Model Transform";
   var AXES = ["x", "y", "z"];
   var GROUPS = ["size", "rotation", "offset"];
@@ -3351,10 +4183,10 @@
     if (written === base.before) return { result: { ...base, noop: true, verified: true } };
     if (dryRun) return { result: { ...base, dryRun: true } };
     const problems = await writeOwnKeys(comp, designator, before, { [TRANSFORM_KEY]: written });
-    if (problems.length) return partial(base, problems, before);
+    if (problems.length) return partial2(base, problems, before);
     return { result: { ...base, verified: true } };
   }
-  function partial(base, problems, before) {
+  function partial2(base, problems, before) {
     return {
       result: { ...base, partial: true, verified: false, problems, otherPropertyBefore: before },
       warnings: ["Readback differs from the requested change; do not retry blindly \u2014 restore from otherPropertyBefore if needed."]
@@ -3420,17 +4252,17 @@
     } catch {
     }
     if (bound?.uuid?.split("|")[0] !== uuid || bound?.libraryUuid !== libraryUuid2) problems.push(`getState_Model3D reads ${JSON.stringify(bound ?? null)}`);
-    if (problems.length) return partial(base, problems, before);
+    if (problems.length) return partial2(base, problems, before);
     return {
       result: { ...base, verified: true },
       warnings: ["Model placement was kept from the previous binding; review size/offset with pcb 3d models."]
     };
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/schematic-attribute-move.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/schematic-attribute-move.ts
   init_define_LOAD_ACTIONS();
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/preserve-instance.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/preserve-instance.ts
   init_define_LOAD_ACTIONS();
   var PRESERVED_INSTANCE_FIELDS = [
     "primitiveId",
@@ -3478,30 +4310,33 @@
     return JSON.parse(JSON.stringify(out));
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/schematic-attribute-move.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/schematic-attribute-move.ts
   async function moveSchematicAttribute(payload, readState) {
-    const refuse3 = (message) => {
+    const refuse4 = (message) => {
       throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, message);
     };
-    const keys = /* @__PURE__ */ new Set(["projectUuid", "documentUuid", "primitiveId", "expected", "x", "y"]);
-    if (Object.keys(payload).some((key) => !keys.has(key))) refuse3("Attribute move accepts only bound identity, expected state, x and y.");
+    const keys = /* @__PURE__ */ new Set(["projectUuid", "documentUuid", "primitiveId", "expected", "x", "y", "ownerType"]);
+    if (Object.keys(payload).some((key) => !keys.has(key))) refuse4("Attribute move accepts only bound identity, expected state, x and y.");
     for (const key of ["projectUuid", "documentUuid", "primitiveId"]) {
-      if (typeof payload[key] !== "string" || !payload[key].trim()) refuse3(`Attribute move requires ${key}.`);
+      if (typeof payload[key] !== "string" || !payload[key].trim()) refuse4(`Attribute move requires ${key}.`);
     }
-    for (const key of ["x", "y"]) if (typeof payload[key] !== "number" || !Number.isFinite(payload[key])) refuse3(`Attribute move ${key} must be finite.`);
+    for (const key of ["x", "y"]) if (typeof payload[key] !== "number" || !Number.isFinite(payload[key])) refuse4(`Attribute move ${key} must be finite.`);
+    const ownerType = payload.ownerType ?? "part";
+    if (ownerType !== "part" && ownerType !== "sheet") refuse4("Attribute move ownerType must be part or sheet.");
+    const allowedKeys = ownerType === "sheet" ? ["Name", "Description", "Drawed"] : ["Name", "Designator"];
     const expected = payload.expected;
-    if (!expected || typeof expected !== "object" || Array.isArray(expected) || expected.primitiveId !== payload.primitiveId || typeof expected.ParentPrimitiveId !== "string" || !expected.ParentPrimitiveId.trim() || !["Name", "Designator"].includes(expected.Key)) refuse3("Attribute move requires the complete original Name/Designator state.");
+    if (!expected || typeof expected !== "object" || Array.isArray(expected) || expected.primitiveId !== payload.primitiveId || typeof expected.ParentPrimitiveId !== "string" || !expected.ParentPrimitiveId.trim() || !allowedKeys.includes(expected.Key)) refuse4("Attribute move requires a complete supported attribute state for the requested ownerType.");
     const identityBefore = await readResponseContext();
-    if (identityBefore.projectUuid !== payload.projectUuid || identityBefore.documentUuid !== payload.documentUuid || identityBefore.documentType !== "schematic" || !identityBefore.tabId) refuse3("Attribute move requires the exact active schematic context.");
+    if (identityBefore.projectUuid !== payload.projectUuid || identityBefore.documentUuid !== payload.documentUuid || identityBefore.documentType !== "schematic" || !identityBefore.tabId) refuse4("Attribute move requires the exact active schematic context.");
     const id = payload.primitiveId;
     const attribute = await eda.sch_PrimitiveAttribute.get(id);
-    if (!attribute || attribute.getState_PrimitiveId() !== id) refuse3("Attribute move target is missing or has a different ID.");
+    if (!attribute || attribute.getState_PrimitiveId() !== id) refuse4("Attribute move target is missing or has a different ID.");
     const before = await readState(attribute);
-    if (exactJSON(before) !== exactJSON(expected)) refuse3("Attribute move original state changed or expected state is incomplete.");
+    if (exactJSON(before) !== exactJSON(expected)) refuse4("Attribute move original state changed or expected state is incomplete.");
     const parent = await eda.sch_PrimitiveComponent.get(expected.ParentPrimitiveId);
-    if (!parent || parent.getState_PrimitiveId() !== expected.ParentPrimitiveId || String(parent.getState_ComponentType()) !== "part") refuse3("Attribute move supports only an existing placed part attribute.");
+    if (!parent || parent.getState_PrimitiveId() !== expected.ParentPrimitiveId || String(parent.getState_ComponentType()) !== ownerType) refuse4("Attribute move parent differs from the requested ownerType.");
     const prewrite = await readResponseContext();
-    if (mutationContextError(identityBefore, prewrite) || !prewrite.tabId) refuse3("Attribute move context changed before write.");
+    if (mutationContextError(identityBefore, prewrite) || !prewrite.tabId) refuse4("Attribute move context changed before write.");
     const requested = { x: payload.x, y: payload.y };
     const moved = before.X !== requested.x || before.Y !== requested.y;
     const errors = [];
@@ -3531,6 +4366,7 @@
     return {
       result: {
         scope: "attribute-position-only",
+        ownerType,
         primitiveId: id,
         requested,
         before,
@@ -3548,21 +4384,37 @@
     };
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/document-source.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/connector-logs.ts
+  init_define_LOAD_ACTIONS();
+  async function readConnectorLogs(limit) {
+    if (!Number.isInteger(limit) || limit < 1 || limit > 100)
+      throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, "includeConnectorLogs must be an integer from 1 to 100.");
+    const rows = await eda.sys_Log.sort();
+    if (!Array.isArray(rows)) throw new ActionError(ErrorCodes.EDA_CALL_FAILED, "Connector diagnostics are unavailable.");
+    if (rows.some((row) => typeof row?.message !== "string"))
+      throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `Native log shape is unsupported (fields: ${[...new Set(rows.flatMap((row) => row && typeof row === "object" ? Object.keys(row) : []))].join(",")}).`);
+    return rows.filter((row) => row.message.includes("[easyeda-agent] ")).slice(-limit).map((row) => {
+      if (!Number.isFinite(row.timestamp) || typeof row.type !== "string")
+        throw new ActionError(ErrorCodes.EDA_CALL_FAILED, "Connector diagnostic metadata is incomplete.");
+      return { timestamp: row.timestamp, type: row.type, message: row.message.slice(row.message.indexOf("[easyeda-agent] ")).slice(0, 2e3) };
+    });
+  }
+
+  // .cache/loads/eda@82d64c67989b/extension/src/document-source.ts
   init_define_LOAD_ACTIONS();
   var SOURCE_LIMIT = 2 * 1024 * 1024;
   var READ_TIMEOUT_MS = 1e4;
   var SCHEMA_VERSION = 1;
-  function refuse(message) {
+  function refuse2(message) {
     throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, message);
   }
-  function fields(value, allowed, name2) {
-    for (const key of Object.keys(value)) if (!allowed.includes(key)) refuse(`Unknown ${name2} field: ${key}.`);
+  function fields3(value, allowed, name2) {
+    for (const key of Object.keys(value)) if (!allowed.includes(key)) refuse2(`Unknown ${name2} field: ${key}.`);
   }
   function targetRequest(payload) {
     const projectUuid = requireString(payload, "projectUuid");
     const documentUuid = requireString(payload, "documentUuid");
-    if (projectUuid !== projectUuid.trim() || documentUuid !== documentUuid.trim()) refuse("Target UUIDs must not contain surrounding whitespace.");
+    if (projectUuid !== projectUuid.trim() || documentUuid !== documentUuid.trim()) refuse2("Target UUIDs must not contain surrounding whitespace.");
     return { projectUuid, documentUuid };
   }
   function checkedSource(value) {
@@ -3593,12 +4445,12 @@
   async function contextFor(requested, expectedType) {
     const context = await boundedRead("Document identity read", readResponseContext);
     if (context.projectUuid !== requested.projectUuid || context.documentUuid !== requested.documentUuid) {
-      refuse("Active project/document identity does not match the explicit target, or changed during the probe.");
+      refuse2("Active project/document identity does not match the explicit target, or changed during the probe.");
     }
     if (context.documentType !== "schematic" && context.documentType !== "pcb") {
-      refuse("Document source probes support only schematic or PCB documents with readable identity.");
+      refuse2("Document source probes support only schematic or PCB documents with readable identity.");
     }
-    if (expectedType !== void 0 && context.documentType !== expectedType) refuse("Active document type changed during the source probe.");
+    if (expectedType !== void 0 && context.documentType !== expectedType) refuse2("Active document type changed during the source probe.");
     return { ...requested, documentType: context.documentType };
   }
   function sourceManager() {
@@ -3619,48 +4471,48 @@
     const readable = requireGetter(manager);
     return checkedSource(await boundedRead("Document source read", () => readable.getDocumentSource()));
   }
-  function snapshotOf(payload, requested) {
-    const value = payload.snapshot;
-    if (!value || typeof value !== "object" || Array.isArray(value)) refuse("A document source snapshot is required for exact fresh-source comparison.");
+  function snapshotOf(payload, requested, key = "snapshot") {
+    const value = payload[key];
+    if (!value || typeof value !== "object" || Array.isArray(value)) refuse2("A document source snapshot is required for exact fresh-source comparison.");
     const snapshot = value;
-    fields(snapshot, ["schemaVersion", "projectUuid", "documentUuid", "documentType", "source"], "snapshot");
-    if (snapshot.schemaVersion !== SCHEMA_VERSION) refuse("Unsupported document source snapshot schemaVersion; expected 1.");
-    if (snapshot.projectUuid !== requested.projectUuid || snapshot.documentUuid !== requested.documentUuid) refuse("Snapshot project/document UUIDs do not match the explicit target.");
-    if (snapshot.documentType !== "schematic" && snapshot.documentType !== "pcb") refuse("Snapshot documentType must be schematic or pcb.");
+    fields3(snapshot, ["schemaVersion", "projectUuid", "documentUuid", "documentType", "source"], "snapshot");
+    if (snapshot.schemaVersion !== SCHEMA_VERSION) refuse2("Unsupported document source snapshot schemaVersion; expected 1.");
+    if (snapshot.projectUuid !== requested.projectUuid || snapshot.documentUuid !== requested.documentUuid) refuse2("Snapshot project/document UUIDs do not match the explicit target.");
+    if (snapshot.documentType !== "schematic" && snapshot.documentType !== "pcb") refuse2("Snapshot documentType must be schematic or pcb.");
     let source;
     try {
       source = checkedSource(snapshot.source);
     } catch (err) {
-      refuse(`Invalid snapshot source: ${describeThrown(err)}`);
+      refuse2(`Invalid snapshot source: ${describeThrown(err)}`);
     }
     return { ...requested, documentType: snapshot.documentType, source };
   }
   function comparisonOf(payload) {
     if (payload.comparison === void 0) return "exact";
     if (payload.comparison !== "exact" && payload.comparison !== "dochead-volatile-v1") {
-      refuse("comparison must be exact or dochead-volatile-v1.");
+      refuse2("comparison must be exact or dochead-volatile-v1.");
     }
     return payload.comparison;
   }
   function compareSource(source, target, comparison) {
     if (comparison === "exact") return { projection: source };
-    if (target.documentType !== "schematic") refuse("dochead-volatile-v1 supports only schematic documents.");
+    if (target.documentType !== "schematic") refuse2("dochead-volatile-v1 supports only schematic documents.");
     const header = /^(\{"type":"DOCHEAD"\}\|\|\{"docType":"SCH_PAGE","client":")([0-9a-f]{16})(","uuid":")([0-9a-f]{16})(","updateTime":)([0-9]{13})(,"version":")([0-9]{13})(","editVersion":"[0-9]+\.[0-9]+\.[0-9]+"\}\|)(\r?\n)/.exec(source);
-    if (!header) refuse("Document source does not match the narrow dochead-volatile-v1 header byte grammar.");
-    if (header[4] !== target.documentUuid) refuse("DOCHEAD uuid does not match the explicit document target.");
+    if (!header) refuse2("Document source does not match the narrow dochead-volatile-v1 header byte grammar.");
+    if (header[4] !== target.documentUuid) refuse2("DOCHEAD uuid does not match the explicit document target.");
     const updateTime = Number(header[6]);
     if (header[6] !== String(updateTime) || header[8] !== String(updateTime)) {
-      refuse("DOCHEAD version must equal the 13-digit updateTime integer.");
+      refuse2("DOCHEAD version must equal the 13-digit updateTime integer.");
     }
     const body = source.slice(header[0].length);
-    if (body.includes("DOCHEAD")) refuse("Additional DOCHEAD text in the document body is unsupported.");
+    if (body.includes("DOCHEAD")) refuse2("Additional DOCHEAD text in the document body is unsupported.");
     return {
       projection: header[1] + "<client>" + header[3] + header[4] + header[5] + "<updateTime>" + header[7] + "<version>" + header[9] + header[10] + body,
       volatile: { client: header[2], updateTime, version: header[8] }
     };
   }
   async function documentSourceGet(payload) {
-    fields(payload, ["projectUuid", "documentUuid"], "document source get");
+    fields3(payload, ["projectUuid", "documentUuid"], "document source get");
     const requested = targetRequest(payload);
     const target = await contextFor(requested);
     const { manager, availability } = sourceManager();
@@ -3677,9 +4529,95 @@
       incomplete: false
     }, context: target };
   }
+  async function writeOnce(readable, requested, target, comparison, text3) {
+    await contextFor(requested, target.documentType);
+    let written = null;
+    let writeError;
+    try {
+      const result = await readable.setDocumentSource(text3);
+      if (typeof result === "boolean") written = result;
+      else writeError = `Official setter returned unsupported ${typeof result} result.`;
+    } catch (err) {
+      writeError = describeThrown(err);
+    }
+    let afterSource = null;
+    let readbackError;
+    let identityAfter;
+    let afterComparison;
+    try {
+      await contextFor(requested, target.documentType);
+      afterSource = await freshSource(readable);
+      identityAfter = await contextFor(requested, target.documentType);
+      afterComparison = compareSource(afterSource, target, comparison);
+    } catch (err) {
+      readbackError = describeThrown(err);
+    }
+    return { written, writeError, afterSource, readbackError, identityAfter, afterComparison };
+  }
+  async function documentSourceRestore(payload) {
+    fields3(payload, ["projectUuid", "documentUuid", "snapshot", "expected", "dryRun"], "document source restore");
+    if (payload.dryRun !== void 0 && typeof payload.dryRun !== "boolean") refuse2("dryRun must be a boolean.");
+    const comparison = "dochead-volatile-v1";
+    const requested = targetRequest(payload);
+    const snapshot = snapshotOf(payload, requested);
+    const expected = snapshotOf(payload, requested, "expected");
+    const snapshotComparison = compareSource(snapshot.source, snapshot, comparison);
+    const expectedComparison = compareSource(expected.source, expected, comparison);
+    const target = await contextFor(requested, "schematic");
+    const { manager, availability } = sourceManager();
+    const readable = requireGetter(manager);
+    if (typeof readable.setDocumentSource !== "function") {
+      throw new ActionError(ErrorCodes.EDA_API_UNAVAILABLE, "Official sys_FileManager.setDocumentSource is unavailable.");
+    }
+    const beforeSource = await freshSource(readable);
+    await contextFor(requested, target.documentType);
+    const beforeComparison = compareSource(beforeSource, target, comparison);
+    if (beforeComparison.projection !== expectedComparison.projection) refuse2("Fresh document source differs from the expected current snapshot; no source was written.");
+    const base = {
+      schemaVersion: SCHEMA_VERSION,
+      target,
+      availability,
+      beforeSource,
+      comparison,
+      alreadyAtSnapshot: beforeComparison.projection === snapshotComparison.projection,
+      snapshotVolatile: snapshotComparison.volatile,
+      beforeVolatile: beforeComparison.volatile
+    };
+    if (payload.dryRun === true) return { result: {
+      ...base,
+      dryRun: true,
+      afterSource: beforeSource,
+      afterVolatile: beforeComparison.volatile,
+      writeAttempted: false,
+      written: false,
+      verified: true,
+      partial: false,
+      incomplete: false
+    }, context: target };
+    const { written, writeError, afterSource, readbackError, identityAfter, afterComparison } = await writeOnce(readable, requested, target, comparison, snapshot.source);
+    const verified = written === true && !readbackError && afterComparison?.projection === snapshotComparison.projection;
+    return {
+      result: {
+        ...base,
+        dryRun: false,
+        afterSource,
+        identityAfter,
+        writeAttempted: true,
+        written,
+        afterVolatile: afterComparison?.volatile ?? null,
+        writeError,
+        readbackError,
+        verified,
+        partial: !verified,
+        incomplete: !verified
+      },
+      context: identityAfter ?? {},
+      ...!verified ? { warnings: ["Snapshot restore was not confirmed. Preserve beforeSource and the snapshot; inspect the page before any further write, and do not automatically retry."] } : {}
+    };
+  }
   async function documentSourceRoundtrip(payload) {
-    fields(payload, ["projectUuid", "documentUuid", "snapshot", "dryRun", "comparison"], "document source roundtrip");
-    if (payload.dryRun !== void 0 && typeof payload.dryRun !== "boolean") refuse("dryRun must be a boolean.");
+    fields3(payload, ["projectUuid", "documentUuid", "snapshot", "dryRun", "comparison"], "document source roundtrip");
+    if (payload.dryRun !== void 0 && typeof payload.dryRun !== "boolean") refuse2("dryRun must be a boolean.");
     const comparison = comparisonOf(payload);
     const requested = targetRequest(payload);
     const snapshot = snapshotOf(payload, requested);
@@ -3693,7 +4631,7 @@
     const beforeSource = await freshSource(readable);
     await contextFor(requested, target.documentType);
     const beforeComparison = compareSource(beforeSource, target, comparison);
-    if (beforeComparison.projection !== snapshotComparison.projection) refuse("Fresh document source differs from the snapshot under the declared comparison; no source was written.");
+    if (beforeComparison.projection !== snapshotComparison.projection) refuse2("Fresh document source differs from the snapshot under the declared comparison; no source was written.");
     const base = {
       schemaVersion: SCHEMA_VERSION,
       target,
@@ -3715,28 +4653,7 @@
       partial: false,
       incomplete: false
     }, context: target };
-    await contextFor(requested, target.documentType);
-    let written = null;
-    let writeError;
-    try {
-      const result = await readable.setDocumentSource(beforeSource);
-      if (typeof result === "boolean") written = result;
-      else writeError = `Official setter returned unsupported ${typeof result} result.`;
-    } catch (err) {
-      writeError = describeThrown(err);
-    }
-    let afterSource = null;
-    let readbackError;
-    let identityAfter;
-    let afterComparison;
-    try {
-      await contextFor(requested, target.documentType);
-      afterSource = await freshSource(readable);
-      identityAfter = await contextFor(requested, target.documentType);
-      afterComparison = compareSource(afterSource, target, comparison);
-    } catch (err) {
-      readbackError = describeThrown(err);
-    }
+    const { written, writeError, afterSource, readbackError, identityAfter, afterComparison } = await writeOnce(readable, requested, target, comparison, beforeSource);
     const verified = written === true && !readbackError && afterComparison?.projection === beforeComparison.projection;
     return {
       result: {
@@ -3762,7 +4679,7 @@
     };
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/pcb-pour-order.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/pcb-pour-order.ts
   init_define_LOAD_ACTIONS();
   var PourOrderError = class extends ActionError {
     constructor(message, evidence) {
@@ -3777,7 +4694,7 @@
       this.source = source;
     }
   };
-  function refuse2(message) {
+  function refuse3(message) {
     throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, message);
   }
   function object(value) {
@@ -3800,18 +4717,18 @@
     delete value.order;
     return canonical(value);
   }
-  function parseObject(text2, label) {
+  function parseObject(text3, label) {
     let value;
     try {
-      value = JSON.parse(text2);
+      value = JSON.parse(text3);
     } catch {
-      refuse2(`Malformed ${label}; native pour inventory is unavailable.`);
+      refuse3(`Malformed ${label}; native pour inventory is unavailable.`);
     }
-    if (!object(value)) refuse2(`${label} must be an object; native pour inventory is unavailable.`);
+    if (!object(value)) refuse3(`${label} must be an object; native pour inventory is unavailable.`);
     return value;
   }
   function parseNativePourOrderSource(source, target) {
-    if (typeof source !== "string" || !source.trim()) refuse2("Native PCB source is empty or unavailable.");
+    if (typeof source !== "string" || !source.trim()) refuse3("Native PCB source is empty or unavailable.");
     const lines = source.split(/\r?\n/);
     if (lines[lines.length - 1] === "") lines.pop();
     const pours = [];
@@ -3819,39 +4736,39 @@
     const ids = /* @__PURE__ */ new Set();
     for (let index = 0; index < lines.length; index++) {
       const line = lines[index];
-      if (!line) refuse2("Blank native source record is unsupported.");
+      if (!line) refuse3("Blank native source record is unsupported.");
       const separator = line.indexOf("||");
-      if (separator < 1) refuse2("Native source record framing is unavailable.");
+      if (separator < 1) refuse3("Native source record framing is unavailable.");
       const header = parseObject(line.slice(0, separator), "native record header");
-      if (typeof header.type !== "string" || !header.type) refuse2("Native record type is unavailable.");
+      if (typeof header.type !== "string" || !header.type) refuse3("Native record type is unavailable.");
       let payloadText = line.slice(separator + 2);
       if (payloadText.endsWith("|")) payloadText = payloadText.slice(0, -1);
       const payload = parseObject(payloadText, "native record payload");
       if (header.type === "DOCHEAD") {
         docheads++;
         if (index !== 0 || docheads !== 1 || payload.docType !== "PCB" || payload.uuid !== target.documentUuid) {
-          refuse2("Native DOCHEAD does not identify the exact PCB target.");
+          refuse3("Native DOCHEAD does not identify the exact PCB target.");
         }
       }
       if (header.type !== "POUR") continue;
-      if (typeof header.id !== "string" || !/^[0-9a-f]{16}$/.test(header.id)) refuse2("Native POUR ID is missing or unsupported.");
-      if (!Number.isSafeInteger(header.ticket) || Number(header.ticket) < 0) refuse2("Native POUR ticket is unavailable.");
-      if (ids.has(header.id)) refuse2(`Duplicate native POUR ID ${header.id}; inventory is ambiguous.`);
+      if (typeof header.id !== "string" || !/^[0-9a-f]{16}$/.test(header.id)) refuse3("Native POUR ID is missing or unsupported.");
+      if (!Number.isSafeInteger(header.ticket) || Number(header.ticket) < 0) refuse3("Native POUR ticket is unavailable.");
+      if (ids.has(header.id)) refuse3(`Duplicate native POUR ID ${header.id}; inventory is ambiguous.`);
       ids.add(header.id);
-      if (!Number.isSafeInteger(payload.layerId) || Number(payload.layerId) <= 0 || !Number.isSafeInteger(payload.order) || Number(payload.order) < 0) refuse2("Native POUR layer/order must be explicit nonnegative integers.");
+      if (!Number.isSafeInteger(payload.layerId) || Number(payload.layerId) <= 0 || !Number.isSafeInteger(payload.order) || Number(payload.order) < 0) refuse3("Native POUR layer/order must be explicit nonnegative integers.");
       if (typeof payload.netName !== "string" || !payload.netName.trim() || typeof payload.width !== "number" || !Number.isFinite(payload.width) || payload.width <= 0 || typeof payload.name !== "string" || !payload.name || !Array.isArray(payload.path) || !payload.path.length || payload.path.some((path) => !Array.isArray(path) || !path.length) || !object(payload.pourType) || typeof payload.pourType.pourType !== "string" || typeof payload.keepIsland !== "boolean" || typeof payload.locked !== "boolean") {
-        refuse2("Native POUR required fields are missing or unsupported; inventory is unavailable.");
+        refuse3("Native POUR required fields are missing or unsupported; inventory is unavailable.");
       }
       pours.push({ primitiveId: header.id, layer: Number(payload.layerId), order: Number(payload.order), payload });
     }
-    if (docheads !== 1) refuse2("Native PCB DOCHEAD is unavailable; do not treat missing source as an empty inventory.");
+    if (docheads !== 1) refuse3("Native PCB DOCHEAD is unavailable; do not treat missing source as an empty inventory.");
     return freeze({ source, pours });
   }
   async function exactContext(target) {
     const context = await readResponseContext();
-    if (context.documentType !== "pcb" || typeof context.projectUuid !== "string" || !context.projectUuid.trim() || typeof context.documentUuid !== "string" || !context.documentUuid.trim()) refuse2("Exact PCB project/document identity is unavailable.");
+    if (context.documentType !== "pcb" || typeof context.projectUuid !== "string" || !context.projectUuid.trim() || typeof context.documentUuid !== "string" || !context.documentUuid.trim()) refuse3("Exact PCB project/document identity is unavailable.");
     if (target && (context.projectUuid !== target.projectUuid || context.documentUuid !== target.documentUuid)) {
-      refuse2("Active project/document changed during native pour-order verification.");
+      refuse3("Active project/document changed during native pour-order verification.");
     }
     return { projectUuid: context.projectUuid, documentUuid: context.documentUuid, documentType: "pcb" };
   }
@@ -3861,7 +4778,7 @@
     const result = response.result;
     if (!result || result.verified !== true || result.partial !== false || result.incomplete !== false || !object(result.target) || result.target.projectUuid !== target.projectUuid || result.target.documentUuid !== target.documentUuid || result.target.documentType !== "pcb") {
       if (typeof result?.source === "string") throw new NativePourSourceError("Identity-bound native PCB source read was not confirmed.", result.source);
-      refuse2("Identity-bound native PCB source read was not confirmed.");
+      refuse3("Identity-bound native PCB source read was not confirmed.");
     }
     try {
       return parseNativePourOrderSource(result.source, target);
@@ -3872,8 +4789,8 @@
   }
   async function preparePourOrder(priority, layer) {
     if (priority === void 0) return void 0;
-    if (!Number.isSafeInteger(priority) || Number(priority) < 0) refuse2("priority must be an explicit nonnegative safe integer (native order).");
-    if (!Number.isSafeInteger(layer) || layer <= 0) refuse2("Pour-order target layer must be a positive integer.");
+    if (!Number.isSafeInteger(priority) || Number(priority) < 0) refuse3("priority must be an explicit nonnegative safe integer (native order).");
+    if (!Number.isSafeInteger(layer) || layer <= 0) refuse3("Pour-order target layer must be a positive integer.");
     const api = typeof eda === "undefined" ? void 0 : eda.pcb_PrimitivePour;
     if (typeof api?.create !== "function" || typeof api?.getAll !== "function") {
       throw new ActionError(ErrorCodes.EDA_API_UNAVAILABLE, "Public pour create/getAll API is unavailable; no pour was created.");
@@ -3881,31 +4798,31 @@
     const target = await exactContext();
     const baseline = await readInventory(target);
     const layerPours = baseline.pours.filter((pour) => pour.layer === layer).sort((a, b) => a.order - b.order);
-    if (layerPours.some((pour, index) => pour.order !== index)) refuse2("Existing target-layer native orders must be unique and contiguous 0..N-1; no pour was created.");
-    if (Number(priority) > layerPours.length) refuse2(`priority is outside native insertion order 0..${layerPours.length}; no pour was created.`);
+    if (layerPours.some((pour, index) => pour.order !== index)) refuse3("Existing target-layer native orders must be unique and contiguous 0..N-1; no pour was created.");
+    if (Number(priority) > layerPours.length) refuse3(`priority is outside native insertion order 0..${layerPours.length}; no pour was created.`);
     return freeze({ target, layer, requested: Number(priority), baseline });
   }
-  function oldInventoryUnchanged(plan, inventory, primitiveId) {
-    if (inventory.pours.length !== plan.baseline.pours.length + 1) refuse2("Created pour inventory has missing or unexpected objects.");
+  function oldInventoryUnchanged(plan, inventory2, primitiveId) {
+    if (inventory2.pours.length !== plan.baseline.pours.length + 1) refuse3("Created pour inventory has missing or unexpected objects.");
     for (const old of plan.baseline.pours) {
-      const current = inventory.pours.find((pour) => pour.primitiveId === old.primitiveId);
-      if (!current || canonical(current.payload) !== canonical(old.payload)) refuse2(`Baseline pour ${old.primitiveId} changed before order application.`);
+      const current = inventory2.pours.find((pour) => pour.primitiveId === old.primitiveId);
+      if (!current || canonical(current.payload) !== canonical(old.payload)) refuse3(`Baseline pour ${old.primitiveId} changed before order application.`);
     }
-    const created = inventory.pours.find((pour) => pour.primitiveId === primitiveId);
-    if (!created || created.layer !== plan.layer) refuse2("Created pour is missing or on a different native layer.");
+    const created = inventory2.pours.find((pour) => pour.primitiveId === primitiveId);
+    if (!created || created.layer !== plan.layer) refuse3("Created pour is missing or on a different native layer.");
     const count = plan.baseline.pours.filter((pour) => pour.layer === plan.layer).length;
-    if (created.order !== count) refuse2("Created host-default native order does not follow the frozen baseline.");
+    if (created.order !== count) refuse3("Created host-default native order does not follow the frozen baseline.");
     return created;
   }
-  function verifiedInventory(plan, inventory, createdBefore) {
-    if (inventory.pours.length !== plan.baseline.pours.length + 1) refuse2("Final pour inventory has missing or unexpected objects.");
+  function verifiedInventory(plan, inventory2, createdBefore) {
+    if (inventory2.pours.length !== plan.baseline.pours.length + 1) refuse3("Final pour inventory has missing or unexpected objects.");
     for (const old of plan.baseline.pours) {
-      const current = inventory.pours.find((pour) => pour.primitiveId === old.primitiveId);
+      const current = inventory2.pours.find((pour) => pour.primitiveId === old.primitiveId);
       const expectedOrder = old.layer === plan.layer && old.order >= plan.requested ? old.order + 1 : old.order;
-      if (!current || current.layer !== old.layer || current.order !== expectedOrder || withoutOrder(current.payload) !== withoutOrder(old.payload)) refuse2(`Pour ${old.primitiveId} differs from the expected complete native readback.`);
+      if (!current || current.layer !== old.layer || current.order !== expectedOrder || withoutOrder(current.payload) !== withoutOrder(old.payload)) refuse3(`Pour ${old.primitiveId} differs from the expected complete native readback.`);
     }
-    const created = inventory.pours.find((pour) => pour.primitiveId === createdBefore.primitiveId);
-    if (!created || created.layer !== plan.layer || created.order !== plan.requested || withoutOrder(created.payload) !== withoutOrder(createdBefore.payload)) refuse2("Created pour native order or non-order fields differ from the requested insertion.");
+    const created = inventory2.pours.find((pour) => pour.primitiveId === createdBefore.primitiveId);
+    if (!created || created.layer !== plan.layer || created.order !== plan.requested || withoutOrder(created.payload) !== withoutOrder(createdBefore.payload)) refuse3("Created pour native order or non-order fields differ from the requested insertion.");
     return created;
   }
   async function applyAndVerifyPourOrder(plan, freshCreated) {
@@ -3918,12 +4835,12 @@
     const evidence = { primitiveId, requested: plan.requested, orderWriteAttempted: false, baselineSource: plan.baseline.source };
     let readingAfterWrite = false;
     try {
-      if (!/^[0-9a-f]{16}$/.test(primitiveId) || plan.baseline.pours.some((pour) => pour.primitiveId === primitiveId)) refuse2("Fresh created primitive identity is missing or collides with the baseline.");
+      if (!/^[0-9a-f]{16}$/.test(primitiveId) || plan.baseline.pours.some((pour) => pour.primitiveId === primitiveId)) refuse3("Fresh created primitive identity is missing or collides with the baseline.");
       for (const method of ["getState_Layer", "toAsync", "isAsync", "setState_PourPriority", "done"]) {
-        if (typeof fresh?.[method] !== "function") refuse2(`Public created-pour method ${method} is unavailable; no order write was attempted.`);
+        if (typeof fresh?.[method] !== "function") refuse3(`Public created-pour method ${method} is unavailable; no order write was attempted.`);
       }
       const writable = fresh;
-      if (writable.getState_Layer() !== plan.layer) refuse2("Fresh created pour belongs to a different layer.");
+      if (writable.getState_Layer() !== plan.layer) refuse3("Fresh created pour belongs to a different layer.");
       if (typeof writable.getState_PourPriority === "function") {
         try {
           evidence.sdkPriorityBefore = writable.getState_PourPriority();
@@ -3936,7 +4853,7 @@
       const createdBefore = oldInventoryUnchanged(plan, before, primitiveId);
       evidence.beforeNativeOrder = createdBefore.order;
       await exactContext(plan.target);
-      if (writable.toAsync() !== writable || writable.isAsync() !== true) refuse2("Created-pour asynchronous mode was not confirmed; no order write was attempted.");
+      if (writable.toAsync() !== writable || writable.isAsync() !== true) refuse3("Created-pour asynchronous mode was not confirmed; no order write was attempted.");
       writable.setState_PourPriority(plan.requested);
       evidence.orderWriteAttempted = true;
       await writable.done();
@@ -3974,7 +4891,7 @@
       afterNativeOrder: proof.afterNativeOrder
     };
     try {
-      if (proof.verified !== true || proof.requested !== plan.requested || proof.nativeOrder !== plan.requested || proof.baselineSource !== plan.baseline.source || !proof.beforeOrderSource || proof.target.projectUuid !== plan.target.projectUuid || proof.target.documentUuid !== plan.target.documentUuid || proof.target.documentType !== "pcb") refuse2("Earlier pour-order proof does not match the frozen plan.");
+      if (proof.verified !== true || proof.requested !== plan.requested || proof.nativeOrder !== plan.requested || proof.baselineSource !== plan.baseline.source || !proof.beforeOrderSource || proof.target.projectUuid !== plan.target.projectUuid || proof.target.documentUuid !== plan.target.documentUuid || proof.target.documentType !== "pcb") refuse3("Earlier pour-order proof does not match the frozen plan.");
       const before = parseNativePourOrderSource(proof.beforeOrderSource, plan.target);
       const createdBefore = oldInventoryUnchanged(plan, before, proof.primitiveId);
       const after = await readInventory(plan.target);
@@ -3994,7 +4911,7 @@
     }
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/common-library.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/common-library.ts
   init_define_LOAD_ACTIONS();
   function invalid(message) {
     throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `Unsupported Common Library source: ${message}`);
@@ -4104,7 +5021,7 @@
     }
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/pcb-silk-placement.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/pcb-silk-placement.ts
   init_define_LOAD_ACTIONS();
   function validSilkRect(r) {
     if (!r || typeof r !== "object") return false;
@@ -4136,13 +5053,13 @@
     return { clean: conflicts.length === 0, conflicts, softRegions, minClearance };
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/beautify/index.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/beautify/index.ts
   init_define_LOAD_ACTIONS();
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/beautify/arcGeometry.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/beautify/arcGeometry.ts
   init_define_LOAD_ACTIONS();
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/beautify/math.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/beautify/math.ts
   init_define_LOAD_ACTIONS();
   function dist(p1, p2) {
     return Math.sqrt((p1.x - p2.x) ** 2 + (p1.y - p2.y) ** 2);
@@ -4175,7 +5092,7 @@
     };
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/beautify/arcGeometry.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/beautify/arcGeometry.ts
   function computeCornerArcCandidate(points, orderedSegs, cornerIndex, settings, scale) {
     if (cornerIndex <= 0 || cornerIndex >= points.length - 1)
       return null;
@@ -4368,7 +5285,7 @@
     return dist(a, point) <= ab + 0.05 && dist(b, point) <= ab + 0.05;
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/beautify/drc.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/beautify/drc.ts
   init_define_LOAD_ACTIONS();
   async function runDrcCheckAndParse(ignoreCopperPour) {
     const violatedIds = /* @__PURE__ */ new Set();
@@ -4420,7 +5337,7 @@
     }).filter((category) => (category.list?.length ?? 0) > 0);
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/beautify/index.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/beautify/index.ts
   function onCopper(layer) {
     const n = Number(layer);
     return n === 1 || n === 2 || n >= 15 && n <= 44;
@@ -5030,22 +5947,65 @@
     return summary;
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/pcb-config.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/multi-unit-pins.ts
   init_define_LOAD_ACTIONS();
-  var fail2 = (message) => {
+  function multiUnitRefusal(units) {
+    if (units.length < 2) return "";
+    const ids = new Set(units.map((u) => u.uniqueId));
+    if (ids.has("")) return "at least one of them has an empty uniqueId";
+    if (ids.size > 1) return `they carry ${ids.size} different uniqueIds (unrelated parts sharing a designator)`;
+    return "";
+  }
+  function routePinsToUnits(designator, units, wantPins) {
+    if (units.length === 0) {
+      throw new Error(`Expected one current-page component with designator "${designator}"; found 0.`);
+    }
+    const refusal = multiUnitRefusal(units);
+    if (refusal) {
+      throw new Error(
+        `Expected one current-page component with designator "${designator}"; found ${units.length}, and ${refusal}. Name the instance by primitiveId instead.`
+      );
+    }
+    const label = (u) => u.subPartName || u.primitiveId;
+    const routed = /* @__PURE__ */ new Map();
+    const missing = [];
+    for (const pin of wantPins) {
+      const owners = units.filter((u) => u.pinNumbers.includes(pin));
+      if (owners.length === 0) {
+        missing.push(pin);
+        continue;
+      }
+      if (owners.length > 1) {
+        throw new Error(
+          `"${designator}" pin ${pin} exists in ${owners.length} units (${owners.map(label).join(", ")}). Name the instance by primitiveId instead.`
+        );
+      }
+      const id = owners[0].primitiveId;
+      routed.set(id, [...routed.get(id) ?? [], pin]);
+    }
+    if (missing.length) {
+      const available = units.flatMap((u) => u.pinNumbers);
+      throw new Error(`"${designator}" has no pin(s): ${missing.join(", ")}. Available: ${available.join(", ")}.`);
+    }
+    return routed;
+  }
+
+  // .cache/loads/eda@82d64c67989b/extension/src/pcb-config.ts
+  init_define_LOAD_ACTIONS();
+  var fail3 = (message) => {
     throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `pcb config: ${message}`);
   };
   var object2 = (v, path) => {
-    if (!v || typeof v !== "object" || Array.isArray(v)) fail2(`${path} is unavailable or has an unsupported schema`);
+    if (!v || typeof v !== "object" || Array.isArray(v)) fail3(`${path} is unavailable or has an unsupported schema`);
     return v;
   };
   var own = (o, key) => Object.hasOwn(o, key) ? o[key] : void 0;
   var name = (v, field) => {
-    if (typeof v !== "string" || !v.trim() || ["__proto__", "constructor", "prototype"].includes(v)) fail2(`${field} must be a non-empty rule/class name`);
+    if (typeof v !== "string" || !v.trim() || ["__proto__", "constructor", "prototype"].includes(v)) fail3(`${field} must be a non-empty rule/class name`);
     return v;
   };
   var positive = (v, field) => {
-    if (typeof v !== "number" || !Number.isFinite(v) || v <= 0) fail2(`${field} must be a finite positive number`);
+    if (typeof v !== "number" || !Number.isFinite(v) || v <= 0) fail3(`${field} must be a finite positive number`);
     return v;
   };
   var clone = (value) => JSON.parse(JSON.stringify(value));
@@ -5075,22 +6035,22 @@
     return r;
   }
   function planPcbConfig(before, payload) {
-    const fields2 = {
+    const fields4 = {
       clearance: ["name", "trackToTrack"],
       track: ["name", "copyFrom", "min", "default", "max"],
       via: ["name", "minOuter", "defaultOuter", "maxOuter", "minHole", "defaultHole", "maxHole"],
       bind: ["netClass", "trackRule"]
     };
     const kind = String(payload.kind);
-    if (!Object.hasOwn(fields2, kind)) fail2("kind must be clearance, track, via or bind");
+    if (!Object.hasOwn(fields4, kind)) fail3("kind must be clearance, track, via or bind");
     for (const key of Object.keys(payload)) {
-      if (!["kind", "unit", "dryRun", ...fields2[kind]].includes(key)) fail2(`unknown ${kind} field ${key}`);
+      if (!["kind", "unit", "dryRun", ...fields4[kind]].includes(key)) fail3(`unknown ${kind} field ${key}`);
     }
-    if (payload.dryRun !== void 0 && typeof payload.dryRun !== "boolean") fail2("dryRun must be boolean");
+    if (payload.dryRun !== void 0 && typeof payload.dryRun !== "boolean") fail3("dryRun must be boolean");
     const inputUnit = payload.unit ?? "mil";
-    if (inputUnit !== "mil" && inputUnit !== "mm") fail2("unit must be mil or mm");
+    if (inputUnit !== "mil" && inputUnit !== "mm") fail3("unit must be mil or mm");
     const rules = barePcbRuleConfiguration(before.ruleConfiguration);
-    if (!rules) fail2("current rules are unavailable");
+    if (!rules) fail3("current rules are unavailable");
     const ruleConfiguration = clone(rules);
     const changes = [];
     const group = (section, category) => object2(own(object2(own(ruleConfiguration, section), section), category), `${section}.${category}`);
@@ -5102,31 +6062,31 @@
     };
     const convert = (v, rule, field) => {
       const n = positive(v, field);
-      if (rule.unit !== "mm" && rule.unit !== "mil") fail2(`${field}: stored unit is unknown (${String(rule.unit)})`);
+      if (rule.unit !== "mm" && rule.unit !== "mil") fail3(`${field}: stored unit is unknown (${String(rule.unit)})`);
       return positive(inputUnit === rule.unit ? n : inputUnit === "mil" ? n * 0.0254 : n / 0.0254, `${field} after unit conversion`);
     };
     const range = (min, def, max, path) => {
       const lo = positive(min, `${path}.min`), mid = positive(def, `${path}.default`);
       if (max !== null) positive(max, `${path}.max`);
-      if (lo > mid + 1e-10 || max !== null && mid > max + 1e-10) fail2(`${path}: require min <= default <= max; supply all needed values explicitly`);
+      if (lo > mid + 1e-10 || max !== null && mid > max + 1e-10) fail3(`${path}: require min <= default <= max; supply all needed values explicitly`);
     };
     let netRules;
     if (kind === "bind") {
       const className = name(payload.netClass, "netClass"), trackRule = name(payload.trackRule, "trackRule");
       object2(own(group("Physics", "Track"), trackRule), `Track.${trackRule}`);
-      if (!Array.isArray(before.classes) || !Array.isArray(before.netRules)) fail2("net classes / net rules are unavailable");
+      if (!Array.isArray(before.classes) || !Array.isArray(before.netRules)) fail3("net classes / net rules are unavailable");
       const classes = before.classes.filter((c) => c.name === className);
-      if (classes.length !== 1 || !Array.isArray(classes[0].nets) || !classes[0].nets.length) fail2(`create a non-empty ${className} with pcb net-class create first`);
+      if (classes.length !== 1 || !Array.isArray(classes[0].nets) || !classes[0].nets.length) fail3(`create a non-empty ${className} with pcb net-class create first`);
       const members = classes[0].nets;
-      if (members.some((v) => typeof v !== "string" || !v) || new Set(members).size !== members.length) fail2("invalid or duplicate class members");
+      if (members.some((v) => typeof v !== "string" || !v) || new Set(members).size !== members.length) fail3("invalid or duplicate class members");
       netRules = clone(before.netRules);
       const entries2 = netRules.filter((r) => r.type === "netClass" && r.name === className);
-      if (entries2.length !== 1 || !Array.isArray(entries2[0].sub)) fail2(`missing or ambiguous netRules for ${className}`);
+      if (entries2.length !== 1 || !Array.isArray(entries2[0].sub)) fail3(`missing or ambiguous netRules for ${className}`);
       const entry = entries2[0];
       const children = entry.sub;
-      if (children.some((c) => c.type !== "net") || exactJSON(children.map((c) => c.name).sort()) !== exactJSON([...members].sort())) fail2("class members and netRules children differ; read fresh state before binding");
+      if (children.some((c) => c.type !== "net") || exactJSON(children.map((c) => c.name).sort()) !== exactJSON([...members].sort())) fail3("class members and netRules children differ; read fresh state before binding");
       for (const r of [entry, ...children]) {
-        if (typeof r.Track !== "string") fail2(`missing Track assignment for ${r.name}`);
+        if (typeof r.Track !== "string") fail3(`missing Track assignment for ${r.name}`);
         change(r, "Track", trackRule, `netRules.${className}.${r.type}:${r.name}.Track`);
       }
     } else {
@@ -5144,23 +6104,23 @@
       const rule = object2(own(rulesOfKind, ruleName), path);
       if (kind === "clearance") {
         const value = convert(payload.trackToTrack, rule, "trackToTrack");
-        if (!Array.isArray(rule.row) || !Array.isArray(rule.column)) fail2(`${path}: missing object-pair labels`);
+        if (!Array.isArray(rule.row) || !Array.isArray(rule.column)) fail3(`${path}: missing object-pair labels`);
         const row = rule.row.indexOf("Track"), col = rule.column.indexOf("Track");
-        if (row < 0 || col < 0 || rule.row.filter((x) => x === "Track").length !== 1 || rule.column.filter((x) => x === "Track").length !== 1) fail2(`${path}: ambiguous Track labels`);
+        if (row < 0 || col < 0 || rule.row.filter((x) => x === "Track").length !== 1 || rule.column.filter((x) => x === "Track").length !== 1) fail3(`${path}: ambiguous Track labels`);
         const tables = object2(rule.tables, `${path}.tables`);
-        if (!Object.keys(tables).length) fail2(`${path}: empty spacing tables`);
+        if (!Object.keys(tables).length) fail3(`${path}: empty spacing tables`);
         for (const [layer, table] of Object.entries(tables)) {
-          if (!Array.isArray(table?.content?.[row]) || typeof table.content[row][col] !== "number") fail2(`${path}: missing Track/Track cell on table ${layer}`);
+          if (!Array.isArray(table?.content?.[row]) || typeof table.content[row][col] !== "number") fail3(`${path}: missing Track/Track cell on table ${layer}`);
           change(table.content[row], col, value, `${path}.tables.${layer}.content.${row}.${col}`, rule.unit);
         }
       } else if (kind === "track") {
-        if (!["min", "default", "max"].some((k) => payload[k] !== void 0)) fail2("supply at least one track dimension");
+        if (!["min", "default", "max"].some((k) => payload[k] !== void 0)) fail3("supply at least one track dimension");
         const data = object2(object2(rule.form, `${path}.form`).data, `${path}.form.data`);
-        if (!Object.keys(data).length) fail2(`${path}: empty track tables`);
+        if (!Object.keys(data).length) fail3(`${path}: empty track tables`);
         for (const [layer, value] of Object.entries(data)) {
           const entry = object2(value, `${path}.${layer}`);
           for (const key of ["min", "default", "max"]) if (payload[key] !== void 0) {
-            if (!Object.hasOwn(entry, `${key}Value`)) fail2(`${path}: missing ${key}Value`);
+            if (!Object.hasOwn(entry, `${key}Value`)) fail3(`${path}: missing ${key}Value`);
             change(entry, `${key}Value`, convert(payload[key], rule, key), `${path}.form.data.${layer}.${key}Value`, rule.unit);
           }
           range(entry.minValue, entry.defaultValue, entry.maxValue, `${path}.${layer}`);
@@ -5171,15 +6131,15 @@
       } else {
         const form = object2(rule.form, `${path}.form`);
         const dimensions = { minOuter: "viaOuterdiameterMin", defaultOuter: "viaOuterdiameterDefault", maxOuter: "viaOuterdiameterMax", minHole: "viaInnerdiameterMin", defaultHole: "viaInnerdiameterDefault", maxHole: "viaInnerdiameterMax" };
-        if (!Object.keys(dimensions).some((k) => payload[k] !== void 0)) fail2("supply at least one via dimension");
+        if (!Object.keys(dimensions).some((k) => payload[k] !== void 0)) fail3("supply at least one via dimension");
         for (const [key, field] of Object.entries(dimensions)) if (payload[key] !== void 0) {
-          if (!Object.hasOwn(form, field)) fail2(`${path}: missing ${field}`);
+          if (!Object.hasOwn(form, field)) fail3(`${path}: missing ${field}`);
           change(form, field, convert(payload[key], rule, key), `${path}.form.${field}`, rule.unit);
         }
         for (const side of ["Outer", "Inner"]) range(form[`via${side}diameterMin`], form[`via${side}diameterDefault`], form[`via${side}diameterMax`], `${path}.${side}`);
         for (const bound of ["Min", "Default", "Max"]) {
           const inner = form[`viaInnerdiameter${bound}`], outer = form[`viaOuterdiameter${bound}`];
-          if (inner !== null && outer !== null && inner >= outer) fail2(`${path}.${bound}: hole must be smaller than outer diameter`);
+          if (inner !== null && outer !== null && inner >= outer) fail3(`${path}.${bound}: hole must be smaller than outer diameter`);
         }
       }
     }
@@ -5189,55 +6149,101 @@
     return object2(own(object2(own(rules, section), section), category), `${section}.${category}`);
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/pcb-net-color.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/pcb-net-color.ts
   init_define_LOAD_ACTIONS();
+  function colorChannels(color) {
+    return [color.r, color.g, color.b];
+  }
   function readColor(value) {
     const color = value;
-    if (!color || ["r", "g", "b", "alpha"].some((k) => {
-      const n = color[k];
-      return typeof n !== "number" || !Number.isFinite(n) || n < 0 || n > 1;
-    })) throw new ActionError(ErrorCodes.INVALID_STATE, "Network color is unavailable or does not use the supported normalized RGBA schema.");
+    if (!color || !Number.isFinite(color.alpha) || color.alpha < 0 || color.alpha > 1 || !colorChannels(color).every((n) => Number.isFinite(n) && n >= 0 && (n <= 1 || Number.isInteger(n) && n <= 255)) || rgbScale(color) === 255 && !colorChannels(color).every(Number.isInteger)) {
+      throw new ActionError(ErrorCodes.INVALID_STATE, "Network color does not use a supported RGBA schema.");
+    }
     return { r: color.r, g: color.g, b: color.b, alpha: color.alpha };
   }
-  var same = (a, b) => ["r", "g", "b", "alpha"].every((k) => Math.abs(a[k] - b[k]) <= 1e-6);
+  function rgbScale(color) {
+    const rgb = colorChannels(color);
+    if (rgb.some((n) => n > 1)) return 255;
+    if (rgb.some((n) => n > 0 && n < 1)) return 1;
+    return void 0;
+  }
+  function normalized(color, fallback) {
+    if (color === null) return null;
+    const scale = rgbScale(color) ?? fallback;
+    return { r: color.r / scale, g: color.g / scale, b: color.b / scale, alpha: color.alpha };
+  }
+  async function writeScale(before) {
+    const known = before && rgbScale(before);
+    if (known) return known;
+    const nets = await eda.pcb_Net.getAllNets();
+    const scales = /* @__PURE__ */ new Set();
+    for (const { color } of nets) {
+      if (color === null) continue;
+      const scale = rgbScale(readColor(color));
+      if (scale) scales.add(scale);
+    }
+    if (scales.size > 1) {
+      throw new ActionError(ErrorCodes.INVALID_STATE, "Cannot infer RGB units from a board with mixed network color scales.");
+    }
+    return scales.has(255) ? 255 : 1;
+  }
+  var same = (a, b) => a === null || b === null ? a === b : ["r", "g", "b", "alpha"].every((k) => Math.abs(a[k] - b[k]) <= 1e-6);
+  async function readNetColor(net) {
+    const raw = await eda.pcb_Net.getNetColor(net);
+    if (raw === void 0) {
+      throw new ActionError(ErrorCodes.INVALID_STATE, `Network color is unavailable for ${net}.`);
+    }
+    if (raw !== null) return readColor(raw);
+    const names = await eda.pcb_Net.getAllNetsName();
+    if (Array.isArray(names) && names.includes(net)) return null;
+    throw new ActionError(ErrorCodes.INVALID_STATE, `Network ${net} is not on this board, so its color cannot be read.`);
+  }
   async function pcbNetColorSet(payload) {
     for (const key of Object.keys(payload)) if (!["net", "color", "dryRun"].includes(key)) {
       throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, `Unknown net-color field: ${key}`);
     }
     const net = requireString(payload, "net"), color = requireString(payload, "color");
-    if (!/^#[0-9a-f]{6}$/i.test(color) || !net.trim() || payload.dryRun !== void 0 && typeof payload.dryRun !== "boolean") {
-      throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, "net-color requires a non-empty net, #RRGGBB color and optional boolean dryRun.");
+    if (!/^(#[0-9a-f]{6}|default)$/i.test(color) || !net.trim() || payload.dryRun !== void 0 && typeof payload.dryRun !== "boolean") {
+      throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, 'net-color requires a non-empty net, #RRGGBB color (or "default" to clear it) and optional boolean dryRun.');
     }
-    const before = readColor(await eda.pcb_Net.getNetColor(net));
-    const requested = { r: parseInt(color.slice(1, 3), 16) / 255, g: parseInt(color.slice(3, 5), 16) / 255, b: parseInt(color.slice(5, 7), 16) / 255, alpha: before.alpha };
+    const current = await readNetColor(net);
+    const scale = await writeScale(current);
+    const before = normalized(current, scale);
+    const requested = color.toLowerCase() === "default" ? null : { r: parseInt(color.slice(1, 3), 16) / 255, g: parseInt(color.slice(3, 5), 16) / 255, b: parseInt(color.slice(5, 7), 16) / 255, alpha: before?.alpha ?? 1 };
     if (payload.dryRun === true) return { result: { dryRun: true, net, before, requested } };
     if (same(before, requested)) return { result: { net, before, requested, actual: before, changed: false, verified: true, partial: false } };
     let written = null, writeError;
+    const native = requested === null || scale === 1 ? requested : {
+      r: Math.round(requested.r * scale),
+      g: Math.round(requested.g * scale),
+      b: Math.round(requested.b * scale),
+      alpha: requested.alpha
+    };
     try {
-      written = await eda.pcb_Net.setNetColor(net, requested);
+      written = await eda.pcb_Net.setNetColor(net, native);
     } catch (err) {
       writeError = describeThrown(err);
     }
     let actual = null, readbackError;
     try {
-      actual = readColor(await eda.pcb_Net.getNetColor(net));
+      actual = normalized(await readNetColor(net), scale);
     } catch (err) {
       readbackError = describeThrown(err);
     }
-    const verified = written === true && !!actual && same(actual, requested);
+    const verified = written === true && !readbackError && same(actual, requested);
     return {
       result: { net, before, requested, actual, written, writeError, readbackError, verified, partial: !verified },
       ...!verified ? { warnings: ["Network color was not confirmed; inspect before/actual and do not blindly retry."] } : {}
     };
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/schematic-netlist-file.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/schematic-netlist-file.ts
   init_define_LOAD_ACTIONS();
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/schematic-readiness.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/schematic-readiness.ts
   init_define_LOAD_ACTIONS();
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/request-budget.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/request-budget.ts
   init_define_LOAD_ACTIONS();
   var activeDeadlineAt;
   var BUDGET_REPLY_MARGIN_MS = 1500;
@@ -5246,7 +6252,7 @@
     return Math.max(0, activeDeadlineAt - nowMs - BUDGET_REPLY_MARGIN_MS);
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/schematic-readiness.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/schematic-readiness.ts
   var SchematicReadinessError = class extends ActionError {
   };
   function hostState() {
@@ -5344,7 +6350,7 @@
     });
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/schematic-netlist-file.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/schematic-netlist-file.ts
   var NetlistContextError = class extends ActionError {
     constructor(message) {
       super(ErrorCodes.INVALID_STATE, message);
@@ -5359,6 +6365,11 @@
       throw new NetlistContextError(`Cannot identify schematic before netlist export: ${String(err)}`);
     }
     if (!before?.uuid || !before.tabId) throw new NetlistContextError("Netlist export requires an identifiable active schematic tab.");
+    const schematicType = typeof EDMT_EditorDocumentType === "undefined" ? void 0 : EDMT_EditorDocumentType.SCHEMATIC_PAGE;
+    const activeType = before.documentType;
+    if (schematicType !== void 0 && activeType !== void 0 && activeType !== schematicType) {
+      throw new NetlistContextError(`Netlist export needs an active schematic page, but the active document is ${documentTypeLabel(activeType) ?? `type ${activeType}`} (${before.uuid}). Switch to a schematic page first: \`easyeda doc ls\` lists the pages, \`easyeda doc switch <page>\` activates one.`);
+    }
     let readiness;
     try {
       readiness = captureSchematicReadiness({ uuid: before.uuid, tabId: before.tabId });
@@ -5379,8 +6390,9 @@
     return file;
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/schematic-page-rename.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/schematic-page-rename.ts
   init_define_LOAD_ACTIONS();
+  var CONNECTOR_LOADED_AT = Date.now();
   var READ_TIMEOUT_MS2 = 2e3;
   function readPageInventory() {
     return new Promise((resolve, reject) => {
@@ -5400,11 +6412,13 @@
       }, (error) => finish(error));
     });
   }
+  var lastInventory;
   async function observePage(pageUuid, name2) {
     try {
       const pages = await readPageInventory();
+      lastInventory = Array.isArray(pages) ? pages : void 0;
       if (!Array.isArray(pages)) return { status: "unavailable", error: "Page inventory is not an array." };
-      const matches = pages.filter((page) => page.uuid === pageUuid);
+      const matches = pages.filter((page2) => page2.uuid === pageUuid);
       if (matches.length === 0) return { status: "missing" };
       if (matches.length !== 1) return { status: "ambiguous" };
       const observed = matches[0].name;
@@ -5414,27 +6428,133 @@
       return { status: "unavailable", error: String(error) };
     }
   }
+  function collectTabs(node, out) {
+    if (!node || typeof node !== "object") return;
+    const item = node;
+    if (Array.isArray(item.tabs)) {
+      for (const tab of item.tabs) if (tab && typeof tab.tabId === "string") out.push({ tabId: tab.tabId, title: tab.title, documentType: tab.documentType });
+    }
+    if (Array.isArray(item.children)) for (const child of item.children) collectTabs(child, out);
+  }
+  async function captureHostState(stage, pageUuid, pages) {
+    const target = pages?.find((page2) => page2.uuid === pageUuid);
+    const schematicPages = new Set((pages ?? []).filter((page2) => target && page2.parentSchematicUuid === target.parentSchematicUuid).map((page2) => page2.uuid));
+    const classify = (id) => {
+      const uuid = id?.split("@")[0];
+      return { isTarget: uuid === pageUuid, inTargetSchematic: uuid !== void 0 && schematicPages.has(uuid) };
+    };
+    const state = {
+      stage,
+      msSinceConnectorLoad: Date.now() - CONNECTOR_LOADED_AT,
+      pageVisibility: pageVisibility() ?? { unavailable: "document.visibilityState is not readable" },
+      foreground: { unavailable: "not read" },
+      openTabs: { unavailable: "not read" },
+      target: target ? { parentSchematicUuid: target.parentSchematicUuid, schematicPageCount: schematicPages.size } : { unavailable: "target page not in the last inventory" },
+      unsaved: { unavailable: "no official API reports unsaved document state" }
+    };
+    try {
+      const current = await eda.dmt_SelectControl.getCurrentDocumentInfo();
+      state.foreground = current ? { uuid: current.uuid, documentType: current.documentType, ...classify(current.uuid) } : { unavailable: "no active document" };
+    } catch (error) {
+      state.foreground = { unavailable: String(error) };
+    }
+    try {
+      const tabs = [];
+      collectTabs(await eda.dmt_EditorControl.getSplitScreenTree(), tabs);
+      state.openTabs = tabs.map((tab) => ({ ...tab, ...classify(tab.tabId) }));
+    } catch (error) {
+      state.openTabs = { unavailable: String(error) };
+    }
+    return state;
+  }
+  var SETTLE_MS = 250;
+  var pause2 = (ms) => new Promise((resolve) => {
+    armDeadline(ms, resolve);
+  });
+  async function loadPagesForRename(pageUuid, pages) {
+    const target = pages.find((page2) => page2.uuid === pageUuid);
+    const sibling = target && pages.find((page2) => page2.uuid !== pageUuid && page2.parentSchematicUuid === target.parentSchematicUuid);
+    if (!sibling) return void 0;
+    const recovery = { reason: "host-refused-before-second-page-loaded", opened: [], restored: null };
+    let original;
+    try {
+      try {
+        original = (await eda.dmt_SelectControl.getCurrentDocumentInfo())?.uuid;
+      } catch {
+        original = void 0;
+      }
+      for (const uuid of [sibling.uuid, pageUuid]) {
+        await eda.dmt_EditorControl.openDocument(uuid);
+        if ((await eda.dmt_SelectControl.getCurrentDocumentInfo())?.uuid !== uuid) throw new Error(`page ${uuid} did not become active`);
+        recovery.opened.push(uuid);
+        await pause2(SETTLE_MS);
+      }
+    } catch (error) {
+      recovery.error = String(error);
+    } finally {
+      try {
+        if (original && original !== pageUuid) {
+          await eda.dmt_EditorControl.openDocument(original);
+          if ((await eda.dmt_SelectControl.getCurrentDocumentInfo())?.uuid === original) recovery.restored = original;
+          else recovery.error = [recovery.error, "original document did not become active again"].filter(Boolean).join("; ");
+        } else if (original) recovery.restored = original;
+      } catch (error) {
+        recovery.error = [recovery.error, `restore original document: ${String(error)}`].filter(Boolean).join("; ");
+      }
+    }
+    return recovery;
+  }
+  function openSchematicPages(state) {
+    if (!Array.isArray(state.openTabs)) return [];
+    return [...new Set(state.openTabs.filter((tab) => tab.inTargetSchematic).map((tab) => tab.tabId.split("@")[0]))];
+  }
   async function renameSchematicPage(pageUuid, name2) {
     let hostAccepted;
     let callError;
+    let recovery;
+    let refusal;
+    const hostStates = [];
     try {
       hostAccepted = await eda.dmt_Schematic.modifySchematicPageName(pageUuid, name2);
     } catch (error) {
       callError = String(error);
     }
     let observed = await observePage(pageUuid, name2);
-    const fail3 = (message) => {
+    if (callError === void 0 && hostAccepted === false && observed.status === "different" && lastInventory) {
+      const firstRefusal = await captureHostState("first-refusal", pageUuid, lastInventory);
+      hostStates.push(firstRefusal);
+      const openPages = openSchematicPages(firstRefusal);
+      if (firstRefusal.pageVisibility === "hidden") refusal = { reason: "host-refused-while-editor-hidden", pageVisibility: "hidden" };
+      else if (openPages.length >= 2) refusal = { reason: "host-refused-with-schematic-pages-open", openPages };
+      else recovery = await loadPagesForRename(pageUuid, lastInventory);
+      if (recovery && !recovery.error) {
+        try {
+          hostAccepted = await eda.dmt_Schematic.modifySchematicPageName(pageUuid, name2);
+        } catch (error) {
+          callError = String(error);
+        }
+        observed = await observePage(pageUuid, name2);
+        if (callError === void 0 && hostAccepted === false) hostStates.push(await captureHostState("after-recovery", pageUuid, lastInventory));
+      }
+    }
+    const diagnostics = hostStates.length ? { hostStates } : {};
+    const fail4 = (message) => {
       throw new ActionError(ErrorCodes.EDA_CALL_FAILED, message, JSON.stringify({
         pageUuid,
         requestedName: name2,
         hostAccepted: hostAccepted ?? null,
         callError,
         verified: false,
-        observation: observed
+        observation: observed,
+        ...recovery ? { recovery } : {},
+        ...refusal ? { refusal } : {},
+        ...diagnostics
       }));
     };
-    if (callError !== void 0) fail3("Schematic page rename call failed; write outcome is unknown. Inspect fresh state before any retry.");
-    if (hostAccepted !== true) fail3("Host did not confirm schematic page rename. No mutation was retried; inspect the returned readback.");
+    if (callError !== void 0) fail4("Schematic page rename call failed; write outcome is unknown. Inspect fresh state before any retry.");
+    if (refusal?.reason === "host-refused-while-editor-hidden") fail4("Host refused the schematic page rename while the EasyEDA editor page is in the background (document.visibilityState=hidden); it renames pages once the editor is in the foreground. Bring the editor tab/window to the foreground and rename again. The call was not retried; the page keeps its name.");
+    if (refusal?.reason === "host-refused-with-schematic-pages-open") fail4(`Host refused the schematic page rename although ${refusal.openPages.length} pages of this schematic are already open, so loading another page cannot help and the call was not retried. Inspect the returned host state; the page keeps its name.`);
+    if (hostAccepted !== true) fail4("Host did not confirm schematic page rename. No mutation was retried; inspect the returned readback.");
     for (const delay of [0, 120, 250, 500]) {
       if (delay > 0) {
         await new Promise((resolve) => {
@@ -5442,13 +6562,13 @@
         });
         observed = await observePage(pageUuid, name2);
       }
-      if (observed.status === "matched") return { result: { ok: true, verified: true, pageUuid, name: name2 } };
+      if (observed.status === "matched") return { result: { ok: true, verified: true, pageUuid, name: name2, ...recovery ? { recovery } : {}, ...diagnostics } };
       if (observed.status !== "different") break;
     }
-    return fail3("Host accepted schematic page rename, but fresh page name was not verified. Stop dependent writes and inspect the returned readback.");
+    return fail4("Host accepted schematic page rename, but fresh page name was not verified. Stop dependent writes and inspect the returned readback.");
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/native-footprint-source.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/native-footprint-source.ts
   init_define_LOAD_ACTIONS();
   var import_jszip = __toESM(require_jszip_min());
   var MAX_ARCHIVE_BYTES = 64 * 1024 * 1024;
@@ -5458,14 +6578,21 @@
     return value >>> 0;
   });
   async function readProjectNativeSourceArchive(file) {
-    if (!file || file.size <= 0 || file.size > MAX_ARCHIVE_BYTES) throw new Error("official project archive is empty or exceeds 64 MiB");
+    return readNativeSourceArchive(file, "project", "epru");
+  }
+  async function readFootprintLibrarySourceArchive(file) {
+    return readNativeSourceArchive(file, "footprint library", "elibu");
+  }
+  async function readNativeSourceArchive(file, label, extension) {
+    if (!file || file.size <= 0 || file.size > MAX_ARCHIVE_BYTES) throw new Error(`official ${label} archive is empty or exceeds 64 MiB`);
     const bytes = await file.arrayBuffer();
-    if (bytes.byteLength !== file.size || bytes.byteLength > MAX_ARCHIVE_BYTES) throw new Error("official project archive size changed while reading");
+    if (bytes.byteLength !== file.size || bytes.byteLength > MAX_ARCHIVE_BYTES) throw new Error(`official ${label} archive size changed while reading`);
     const zip = await import_jszip.default.loadAsync(bytes);
     const files = Object.values(zip.files);
-    if (files.length > 2048) throw new Error("official project archive exceeds 2048 entries");
-    const sources = files.filter((f) => !f.dir && /^[^/\\]+\.epru$/i.test(f.name));
-    if (sources.length !== 1) throw new Error(`official project archive has ${sources.length} root .epru files; one is required`);
+    if (files.length > 2048) throw new Error(`official ${label} archive exceeds 2048 entries`);
+    const pattern = new RegExp(`^[^/\\\\]+\\.${extension}$`, "i");
+    const sources = files.filter((f) => !f.dir && pattern.test(f.name));
+    if (sources.length !== 1) throw new Error(`official ${label} archive has ${sources.length} root .${extension} files; one is required`);
     const source = sources[0];
     const originalName = source.unsafeOriginalName;
     if (originalName && originalName !== source.name) throw new Error("native source archive path was rewritten");
@@ -5510,13 +6637,129 @@
     });
     return new TextDecoder("utf-8", { fatal: true }).decode(sourceBytes);
   }
+  var FootprintSourceError = class extends Error {
+    constructor(code, message) {
+      super(message);
+      this.code = code;
+      this.name = "FootprintSourceError";
+    }
+  };
+  var MAX_NATIVE_SOURCE_ROWS = 2e5;
+  function nativeSourceRows(text3, label) {
+    if (text3.trim() === "") throw new FootprintSourceError("empty-source", `official ${label} source is empty`);
+    const rows = text3.split(/\r?\n/);
+    if (rows.length > MAX_NATIVE_SOURCE_ROWS) throw new Error(`official ${label} source exceeds ${MAX_NATIVE_SOURCE_ROWS} rows`);
+    let lastRow = rows.length - 1;
+    while (lastRow >= 0 && !rows[lastRow].trim()) lastRow--;
+    const out = [];
+    let formatChecked = false;
+    for (const [rowIndex, raw] of rows.entries()) {
+      let line = raw.trim();
+      if (!line) continue;
+      const rowNumber = rowIndex + 1;
+      if (!formatChecked) {
+        formatChecked = true;
+        if (line.startsWith("[")) {
+          throw new FootprintSourceError("unsupported-format", `official ${label} source is a V2 array log; an elibz2/project V3 source is required`);
+        }
+        if (!line.startsWith("{")) {
+          throw new FootprintSourceError("unsupported-format", `official ${label} source is neither a V3 log row nor a V2 array log`);
+        }
+      }
+      const delimiter = line.indexOf("||");
+      if (delimiter < 0) throw new FootprintSourceError("malformed-header", `${label} source row ${rowNumber} has no header/payload separator`);
+      if (!line.endsWith("|")) {
+        if (rowIndex !== lastRow) throw new FootprintSourceError("malformed-header", `${label} source row ${rowNumber} is unterminated before EOF`);
+        line += "|";
+      }
+      let header;
+      try {
+        header = JSON.parse(line.slice(0, delimiter));
+      } catch (err) {
+        throw new FootprintSourceError("malformed-header", `${label} source row ${rowNumber} header is not JSON (${describeSyntaxError(err)})`);
+      }
+      if (!header || typeof header !== "object" || Array.isArray(header)) {
+        throw new FootprintSourceError("malformed-header", `${label} source row ${rowNumber} header is not a JSON object`);
+      }
+      out.push({ rowNumber, line, header, payloadText: line.slice(delimiter + 2, -1) });
+    }
+    return out;
+  }
+  function describeSyntaxError(err) {
+    return err instanceof Error ? err.message : String(err);
+  }
+  function rowPayload(row) {
+    let payload;
+    try {
+      payload = JSON.parse(row.payloadText);
+    } catch (err) {
+      throw new FootprintSourceError("malformed-payload", `footprint source row ${row.rowNumber} (${String(row.header.type)}) payload is not JSON (${describeSyntaxError(err)})`);
+    }
+    if (!payload || typeof payload !== "object" || Array.isArray(payload)) {
+      throw new FootprintSourceError("malformed-payload", `footprint source row ${row.rowNumber} (${String(row.header.type)}) payload is not a JSON object`);
+    }
+    return payload;
+  }
+  var FOOTPRINT_HOLE_FILL_LAYERS = /* @__PURE__ */ new Set([12, 47]);
+  function parseFootprintSourceHoles(text3, footprintUuid) {
+    const rows = nativeSourceRows(text3, "footprint");
+    const out = { pads: [], fills: [] };
+    let heads = 0;
+    for (const row of rows) {
+      const type = row.header.type;
+      if (type === "DOCHEAD") {
+        const payload = rowPayload(row);
+        if (payload.docType !== "FOOTPRINT" || payload.uuid !== footprintUuid) {
+          throw new FootprintSourceError("wrong-document", "footprint source holds a document other than this footprint");
+        }
+        heads++;
+      } else if (type === "PAD") {
+        const payload = rowPayload(row);
+        const { num, centerX, centerY, layerId } = payload;
+        if (typeof num !== "string" || typeof centerX !== "number" || typeof centerY !== "number" || typeof layerId !== "number") {
+          throw new FootprintSourceError("malformed-payload", `footprint PAD row ${row.rowNumber} lacks number/center/layer`);
+        }
+        out.pads.push({ number: num, x: centerX, y: centerY, layer: layerId });
+      } else if (type === "FILL") {
+        const payload = rowPayload(row);
+        if (typeof payload.layerId === "number" && FOOTPRINT_HOLE_FILL_LAYERS.has(payload.layerId)) {
+          out.fills.push({ id: String(row.header.id ?? ""), layer: payload.layerId, path: payload.path ?? null });
+        }
+      }
+    }
+    if (heads === 0) throw new FootprintSourceError("missing-dochead", "footprint source has no FOOTPRINT DOCHEAD");
+    return out;
+  }
+  function projectFootprintSourceByUuid(text3, footprintUuid) {
+    const rows = nativeSourceRows(text3, "project");
+    const documents = /* @__PURE__ */ new Map();
+    let current;
+    for (const row of rows) {
+      if (row.header.type === "DOCHEAD") {
+        const payload = rowPayload(row);
+        current = void 0;
+        if (payload.docType === "FOOTPRINT") {
+          if (typeof payload.uuid !== "string" || payload.uuid === "") {
+            throw new FootprintSourceError("malformed-payload", `project DOCHEAD row ${row.rowNumber} has no footprint UUID`);
+          }
+          if (documents.has(payload.uuid)) throw new Error(`project source repeats footprint document ${payload.uuid}`);
+          current = [];
+          documents.set(payload.uuid, current);
+        }
+      }
+      if (current) current.push(row.line);
+    }
+    const lines = documents.get(footprintUuid);
+    if (!lines) throw new FootprintSourceError("missing-dochead", `project source has no FOOTPRINT document ${footprintUuid}`);
+    return lines.join("\n") + "\n";
+  }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/native-device-source.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/native-device-source.ts
   init_define_LOAD_ACTIONS();
   var object3 = (value) => value !== null && typeof value === "object" && !Array.isArray(value) ? value : void 0;
-  function projectDeviceSourceInventory(text2, documentUuid) {
-    if (!documentUuid || text2.length > 64 * 1024 * 1024) throw new Error("native device source target is missing or exceeds 64 MiB");
-    const rows = text2.split(/\r?\n/);
+  function projectDeviceSourceInventory(text3, documentUuid) {
+    if (!documentUuid || text3.length > 64 * 1024 * 1024) throw new Error("native device source target is missing or exceeds 64 MiB");
+    const rows = text3.split(/\r?\n/);
     if (rows.length > 2e5) throw new Error("native device source exceeds 200000 rows");
     let last = rows.length - 1;
     while (last >= 0 && !rows[last].trim()) last--;
@@ -5552,8 +6795,8 @@
     if (pages !== 1) throw new Error(`native project contains ${pages} matching SCH_PAGE documents; one is required`);
     return entries2;
   }
-  function readNativeDeviceSource(inventory, instanceUuid) {
-    const entries2 = inventory.filter((entry) => entry.deviceUuid === instanceUuid);
+  function readNativeDeviceSource(inventory2, instanceUuid) {
+    const entries2 = inventory2.filter((entry) => entry.deviceUuid === instanceUuid);
     if (!entries2.length) return {};
     if (!/^[0-9a-f]{16}$/i.test(instanceUuid) || entries2.length !== 1) return { error: "native DEVICE source owner is invalid or duplicated" };
     let heads = 0, metas = 0, source;
@@ -5582,14 +6825,14 @@
     }
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/placed-device-identity.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/placed-device-identity.ts
   init_define_LOAD_ACTIONS();
   var record2 = (value) => value !== null && typeof value === "object" && !Array.isArray(value) ? value : {};
-  var text = (value) => typeof value === "string" ? value : "";
-  var libraryUuid = (value) => /^[0-9a-f]{32}$/i.test(text(value));
-  var libraryScope = (value) => /^[^|\s]+$/.test(text(value));
-  var stableName = (value) => text(value).startsWith("=") ? "" : text(value);
-  var candidateValues = (hit, field) => [text(hit[field]), text(record2(hit.otherProperty)[field === "supplierId" ? "Supplier Part" : "Manufacturer Part"])].filter(Boolean);
+  var text2 = (value) => typeof value === "string" ? value : "";
+  var libraryUuid = (value) => /^[0-9a-f]{32}$/i.test(text2(value));
+  var libraryScope = (value) => /^[^|\s]+$/.test(text2(value));
+  var stableName = (value) => text2(value).startsWith("=") ? "" : text2(value);
+  var candidateValues = (hit, field) => [text2(hit[field]), text2(record2(hit.otherProperty)[field === "supplierId" ? "Supplier Part" : "Manufacturer Part"])].filter(Boolean);
   var candidateField = (hit, field) => candidateValues(hit, field)[0] || "";
   function hydratePlacedIdentityCandidate(hit, value) {
     const detail = record2(value), property = record2(detail.property);
@@ -5602,7 +6845,7 @@
       if (searched[field] && searched[field] !== actual[field]) return { error: `device.get footprint ${field} conflicts with nonempty search evidence` };
     }
     for (const field of ["supplierId", "manufacturerId"]) {
-      const actualValue = text(property[field]);
+      const actualValue = text2(property[field]);
       if (candidateValues(hit, field).some((value2) => value2 !== actualValue)) return { error: `device.get ${field} conflicts with nonempty search evidence` };
     }
     const searchedName = stableName(hit.name), actualName = stableName(detail.name) || stableName(property.name);
@@ -5611,20 +6854,20 @@
     return { candidate: {
       ...hit,
       name: searchedName || actualName,
-      supplierId: candidateField(hit, "supplierId") || text(property.supplierId),
-      manufacturerId: candidateField(hit, "manufacturerId") || text(property.manufacturerId),
+      supplierId: candidateField(hit, "supplierId") || text2(property.supplierId),
+      manufacturerId: candidateField(hit, "manufacturerId") || text2(property.manufacturerId),
       footprint: { uuid: searched.uuid || actual.uuid, libraryUuid: searched.libraryUuid || actual.libraryUuid, name: searched.name || actual.name }
     } };
   }
   async function proveNativePlacedDevice(snapshot, source, reads, deviceSource) {
     const instance = readDeviceFootprint(snapshot), placed = record2(snapshot.device);
-    const supplier = text(snapshot.supplierId);
-    const mpn = text(snapshot.manufacturerId);
+    const supplier = text2(snapshot.supplierId);
+    const mpn = text2(snapshot.manufacturerId);
     const name2 = stableName(record2(snapshot.component).name) || stableName(snapshot.name) || stableName(placed.name);
-    const query = mpn || name2, originalLibrary = text(placed.libraryUuid);
-    const failure = (reason, candidates2 = []) => ({ reason, candidates: candidates2 });
+    const query = mpn || name2, originalLibrary = text2(placed.libraryUuid);
+    const failure2 = (reason, candidates2 = []) => ({ reason, candidates: candidates2 });
     if (instance.uuid !== source.instanceUuid || !/^[0-9a-f]{16}$/i.test(source.instanceUuid) || instance.libraryUuid !== source.libraryUuid || !libraryScope(source.libraryUuid) || !libraryUuid(source.uuid) || !libraryScope(originalLibrary) || !query || supplier && !/^C\d+$/.test(supplier)) {
-      return failure("incomplete native source, original-library scope or exact model/name evidence");
+      return failure2("incomplete native source, original-library scope or exact model/name evidence");
     }
     const call = async (read) => {
       await reads.assertContext();
@@ -5633,19 +6876,19 @@
       return value;
     };
     if (deviceSource) {
-      const componentUuid = text(record2(snapshot.component).uuid);
+      const componentUuid = text2(record2(snapshot.component).uuid);
       if (deviceSource.sourceKind !== "project-epro2" || deviceSource.instanceUuid !== placed.uuid || componentUuid && componentUuid !== deviceSource.instanceUuid || !/^[0-9a-f]{16}$/i.test(deviceSource.instanceUuid) || !libraryUuid(deviceSource.uuid) || deviceSource.libraryUuid !== originalLibrary || deviceSource.footprintInstanceUuid !== source.instanceUuid) {
-        return failure("native DEVICE source conflicts with the placed owner, library or footprint association");
+        return failure2("native DEVICE source conflicts with the placed owner, library or footprint association");
       }
       try {
         const hydrated = hydratePlacedIdentityCandidate(
           { uuid: deviceSource.uuid, libraryUuid: deviceSource.libraryUuid },
           await call(() => reads.get(deviceSource.uuid, deviceSource.libraryUuid))
         );
-        if (!hydrated.candidate) return failure(`native DEVICE device.get: ${hydrated.error}`);
+        if (!hydrated.candidate) return failure2(`native DEVICE device.get: ${hydrated.error}`);
         const candidate = hydrated.candidate, footprint = readDeviceFootprint(candidate);
-        if ((supplier ? candidate.supplierId !== supplier : Boolean(text(candidate.supplierId))) || (mpn ? candidate.manufacturerId !== mpn : candidate.name !== name2) || footprint.uuid !== source.uuid || footprint.libraryUuid !== source.libraryUuid) {
-          return failure("native DEVICE official detail conflicts with exact supplier/model/name or native FOOTPRINT source", [candidate]);
+        if ((supplier ? candidate.supplierId !== supplier : Boolean(text2(candidate.supplierId))) || (mpn ? candidate.manufacturerId !== mpn : candidate.name !== name2) || footprint.uuid !== source.uuid || footprint.libraryUuid !== source.libraryUuid) {
+          return failure2("native DEVICE official detail conflicts with exact supplier/model/name or native FOOTPRINT source", [candidate]);
         }
         return {
           device: { uuid: deviceSource.uuid, libraryUuid: deviceSource.libraryUuid, via: "native-device-source" },
@@ -5654,7 +6897,7 @@
           footprintSource: source
         };
       } catch (err) {
-        return failure(`native DEVICE exact detail failed: ${String(err)}`);
+        return failure2(`native DEVICE exact detail failed: ${String(err)}`);
       }
     }
     let lcscRows, scopedRows;
@@ -5662,13 +6905,13 @@
       lcscRows = supplier ? await call(() => reads.byLcsc(supplier)) : [];
       scopedRows = await call(() => reads.search(query, originalLibrary));
     } catch (err) {
-      return failure(`complete identity candidate query failed: ${String(err)}`);
+      return failure2(`complete identity candidate query failed: ${String(err)}`);
     }
     if (!Array.isArray(lcscRows) || !Array.isArray(scopedRows) || lcscRows.length > 128 || scopedRows.length > 128) {
-      return failure("complete or scoped identity inventory unavailable or exceeds 128 candidates");
+      return failure2("complete or scoped identity inventory unavailable or exceeds 128 candidates");
     }
     const rows = [...lcscRows.map(record2), ...scopedRows.map(record2).filter((hit2) => !libraryScope(hit2.libraryUuid) || hit2.libraryUuid === originalLibrary)];
-    if (new Set(rows.map((hit2) => JSON.stringify([hit2.libraryUuid, hit2.uuid]))).size > 128) return failure("merged identity inventory exceeds 128 distinct devices");
+    if (new Set(rows.map((hit2) => JSON.stringify([hit2.libraryUuid, hit2.uuid]))).size > 128) return failure2("merged identity inventory exceeds 128 distinct devices");
     const matches = /* @__PURE__ */ new Map(), detailCache = /* @__PURE__ */ new Map();
     const errors = [], candidates = [];
     const relevantKeys = new Set(rows.filter((hit2) => {
@@ -5687,21 +6930,21 @@
         if (!detailCache.has(key)) detailCache.set(key, await call(() => reads.get(hit2.uuid, hit2.libraryUuid)));
         detail = detailCache.get(key);
       } catch (err) {
-        errors.push(`device.get ${text(hit2.uuid)} failed: ${String(err)}`);
+        errors.push(`device.get ${text2(hit2.uuid)} failed: ${String(err)}`);
         continue;
       }
       const proof = hydratePlacedIdentityCandidate(hit2, detail);
       if (!proof.candidate) {
-        errors.push(`${text(hit2.uuid)}: ${proof.error}`);
+        errors.push(`${text2(hit2.uuid)}: ${proof.error}`);
         continue;
       }
       const candidate = proof.candidate;
       if (!candidates.some((row) => row.uuid === candidate.uuid && row.libraryUuid === candidate.libraryUuid)) candidates.push(candidate);
-      if (supplier && !text(candidate.supplierId)) {
+      if (supplier && !text2(candidate.supplierId)) {
         errors.push("device.get lacks exact supplier evidence");
         continue;
       }
-      if (mpn && !text(candidate.manufacturerId)) {
+      if (mpn && !text2(candidate.manufacturerId)) {
         errors.push("device.get lacks exact model evidence");
         continue;
       }
@@ -5710,7 +6953,7 @@
         continue;
       }
       if (supplier && candidate.supplierId !== supplier) continue;
-      if (!supplier && text(candidate.supplierId)) continue;
+      if (!supplier && text2(candidate.supplierId)) continue;
       if (mpn ? candidate.manufacturerId !== mpn : candidate.name !== name2) continue;
       const footprint = readDeviceFootprint(candidate);
       if (footprint.uuid !== source.uuid || footprint.libraryUuid !== source.libraryUuid) continue;
@@ -5719,20 +6962,20 @@
     try {
       await reads.assertContext();
     } catch (err) {
-      return failure(`identity context changed: ${String(err)}`, candidates);
+      return failure2(`identity context changed: ${String(err)}`, candidates);
     }
-    if (errors.length) return failure(errors.join("; "), candidates);
-    if (matches.size !== 1) return failure(matches.size ? `${matches.size} distinct devices match exact LCSC/model and native footprint source \u2014 ambiguous` : "no device matches exact model/name and native footprint source (package-variant mismatch)", candidates);
+    if (errors.length) return failure2(errors.join("; "), candidates);
+    if (matches.size !== 1) return failure2(matches.size ? `${matches.size} distinct devices match exact LCSC/model and native footprint source \u2014 ambiguous` : "no device matches exact model/name and native footprint source (package-variant mismatch)", candidates);
     const hit = [...matches.values()][0];
     return {
-      device: { uuid: text(hit.uuid), libraryUuid: text(hit.libraryUuid), via: supplier ? "lcsc-footprint-source" : "scoped-footprint-source" },
+      device: { uuid: text2(hit.uuid), libraryUuid: text2(hit.libraryUuid), via: supplier ? "lcsc-footprint-source" : "scoped-footprint-source" },
       ...supplier ? { lcsc: supplier } : {},
       deviceFootprint: readDeviceFootprint(hit).name,
       footprintSource: source
     };
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/schematic-wire-topology.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/schematic-wire-topology.ts
   init_define_LOAD_ACTIONS();
   var WIRE_CONTACT_EPS = 1e-6;
   function parseObservedWireLine(raw) {
@@ -5788,15 +7031,16 @@
   function isDegenerateWireSegment(s) {
     return classifyWireSegment(s) === "degenerate";
   }
+  function segmentContactAxis(s) {
+    const e = WIRE_CONTACT_EPS;
+    if (!s.every(Number.isFinite)) return -1;
+    const h = Math.abs(s[1] - s[3]) <= e, v = Math.abs(s[0] - s[2]) <= e;
+    if (h && v) return -2;
+    return h === v ? -1 : h ? 0 : 1;
+  }
   function classifyWireContact(a, b) {
     const e = WIRE_CONTACT_EPS;
-    const axis = (s) => {
-      if (!s.every(Number.isFinite)) return -1;
-      const h2 = Math.abs(s[1] - s[3]) <= e, v2 = Math.abs(s[0] - s[2]) <= e;
-      if (h2 && v2) return -2;
-      return h2 === v2 ? -1 : h2 ? 0 : 1;
-    };
-    const aa = axis(a), bb = axis(b);
+    const aa = segmentContactAxis(a), bb = segmentContactAxis(b);
     if (aa === -2 || bb === -2) return "disjoint";
     if (aa < 0 || bb < 0) return "unknown";
     if (aa === bb) {
@@ -5810,6 +7054,24 @@
     if (!wirePointOnSegment(p, a) || !wirePointOnSegment(p, b)) return "disjoint";
     const endOn = (s, other) => wirePointOnSegment({ x: s[0], y: s[1] }, other) || wirePointOnSegment({ x: s[2], y: s[3] }, other);
     return endOn(a, b) || endOn(b, a) ? "endpoint-touch" : "proper-cross";
+  }
+  function wireContactAnchor(a, b) {
+    const relation = classifyWireContact(a, b);
+    if (relation !== "endpoint-touch" && relation !== "collinear-overlap") return null;
+    const aa = segmentContactAxis(a), bb = segmentContactAxis(b);
+    if (aa < 0 || bb < 0) return null;
+    const round2 = (n) => Math.round(n * 100) / 100;
+    if (aa === bb) {
+      const fixed = aa === 0 ? 1 : 0, moving = 1 - fixed;
+      const lo = Math.max(Math.min(a[moving], a[moving + 2]), Math.min(b[moving], b[moving + 2]));
+      const hi = Math.min(Math.max(a[moving], a[moving + 2]), Math.max(b[moving], b[moving + 2]));
+      const coords = [0, 0];
+      coords[fixed] = a[fixed];
+      coords[moving] = (lo + hi) / 2;
+      return { x: round2(coords[0]), y: round2(coords[1]) };
+    }
+    const h = aa === 0 ? a : b, v = aa === 1 ? a : b;
+    return { x: round2(v[0]), y: round2(h[1]) };
   }
   function physicalWireIslands(segments, anchors = []) {
     const parent = segments.map((_, i) => i);
@@ -5874,7 +7136,7 @@
     return { unresolved: nets.length ? "conflicting-wire-nets" : "unnamed-wire" };
   }
 
-  // .cache/loads/eda@7a73a6834d8d/extension/src/actions.ts
+  // .cache/loads/eda@82d64c67989b/extension/src/actions.ts
   function edaError(err, message) {
     const detail = describeThrown(err);
     return new ActionError(ErrorCodes.EDA_CALL_FAILED, message, detail);
@@ -6073,9 +7335,9 @@
       )
     };
   }
-  function capturedPcbPadExtent(geometry, rotation) {
-    if (geometry.shape.availability !== "available" || geometry.specialPad.availability !== "available" || geometry.specialPad.value !== null && (!Array.isArray(geometry.specialPad.value) || geometry.specialPad.value.length !== 0)) return null;
-    return pcbPadExtent(geometry.shape.value, rotation);
+  function capturedPcbPadExtent(geometry2, rotation) {
+    if (geometry2.shape.availability !== "available" || geometry2.specialPad.availability !== "available" || geometry2.specialPad.value !== null && (!Array.isArray(geometry2.specialPad.value) || geometry2.specialPad.value.length !== 0)) return null;
+    return pcbPadExtent(geometry2.shape.value, rotation);
   }
   function padExtent(pad) {
     try {
@@ -6085,10 +7347,10 @@
     }
   }
   function serializePcbPad(pad) {
-    const geometry = capturePcbPadGeometry(pad);
+    const geometry2 = capturePcbPadGeometry(pad);
     const captureErrors = {};
-    if (geometry.shape.error) captureErrors.shape = geometry.shape.error;
-    if (geometry.specialPad.error) captureErrors.specialPad = geometry.specialPad.error;
+    if (geometry2.shape.error) captureErrors.shape = geometry2.shape.error;
+    if (geometry2.specialPad.error) captureErrors.specialPad = geometry2.specialPad.error;
     const hole = capturePcbValue(
       typeof pad.getState_Hole === "function" ? () => pad.getState_Hole() : void 0,
       "getState_Hole",
@@ -6101,6 +7363,13 @@
       (value) => typeof value === "boolean"
     );
     if (hole.error) captureErrors.hole = hole.error;
+    const finite = (value) => typeof value === "number" && Number.isFinite(value);
+    const holeOffsetX = capturePcbValue(typeof pad.getState_HoleOffsetX === "function" ? () => pad.getState_HoleOffsetX() : void 0, "getState_HoleOffsetX", finite);
+    const holeOffsetY = capturePcbValue(typeof pad.getState_HoleOffsetY === "function" ? () => pad.getState_HoleOffsetY() : void 0, "getState_HoleOffsetY", finite);
+    const holeRotation = capturePcbValue(typeof pad.getState_HoleRotation === "function" ? () => pad.getState_HoleRotation() : void 0, "getState_HoleRotation", finite);
+    if (holeOffsetX.error) captureErrors.holeOffsetX = holeOffsetX.error;
+    if (holeOffsetY.error) captureErrors.holeOffsetY = holeOffsetY.error;
+    if (holeRotation.error) captureErrors.holeRotation = holeRotation.error;
     const rotation = pad.getState_Rotation();
     const record3 = {
       primitiveId: pad.getState_PrimitiveId(),
@@ -6113,16 +7382,33 @@
       padType: pad.getState_PadType(),
       // Keep the source tuple.  width/height are only a bbox for general PCB
       // clearance consumers; connectivity evidence must reason from shape.
-      shape: geometry.shape.value,
-      specialPad: geometry.specialPad.value,
+      shape: geometry2.shape.value,
+      specialPad: geometry2.specialPad.value,
       hole: hole.value,
-      availability: { shape: geometry.shape.availability, specialPad: geometry.specialPad.availability, hole: hole.availability },
+      holeOffsetX: holeOffsetX.value,
+      holeOffsetY: holeOffsetY.value,
+      holeRotation: holeRotation.value,
+      availability: {
+        shape: geometry2.shape.availability,
+        specialPad: geometry2.specialPad.availability,
+        hole: hole.availability,
+        holeOffsetX: holeOffsetX.availability,
+        holeOffsetY: holeOffsetY.availability,
+        holeRotation: holeRotation.availability
+      },
       captureErrors,
-      captureSources: { shape: "getState_Pad", specialPad: "getState_SpecialPad", hole: "getState_Hole" }
+      captureSources: {
+        shape: "getState_Pad",
+        specialPad: "getState_SpecialPad",
+        hole: "getState_Hole",
+        holeOffsetX: "getState_HoleOffsetX",
+        holeOffsetY: "getState_HoleOffsetY",
+        holeRotation: "getState_HoleRotation"
+      }
     };
     if (metallization.availability === "available") record3.metallization = metallization.value;
-    if (geometry.specialPad.availability === "available") record3.specialPadPresent = Array.isArray(geometry.specialPad.value) && geometry.specialPad.value.length > 0;
-    const ext = capturedPcbPadExtent(geometry, rotation);
+    if (geometry2.specialPad.availability === "available") record3.specialPadPresent = Array.isArray(geometry2.specialPad.value) && geometry2.specialPad.value.length > 0;
+    const ext = capturedPcbPadExtent(geometry2, rotation);
     if (ext) {
       record3.width = ext.width;
       record3.height = ext.height;
@@ -6139,7 +7425,7 @@
       inlineBase64
     };
   }
-  var projectCurrent = async () => {
+  var projectCurrent = async (payload) => {
     let project;
     try {
       project = await eda.dmt_Project.getCurrentProjectInfo();
@@ -6155,7 +7441,8 @@
         name: project.name,
         friendlyName: project.friendlyName,
         teamUuid: project.teamUuid,
-        description: project.description
+        description: project.description,
+        ...payload.includeConnectorLogs !== void 0 ? { connectorLogs: await readConnectorLogs(payload.includeConnectorLogs) } : {}
       }
     };
   };
@@ -6317,6 +7604,113 @@
         parentProjectUuid: doc.parentProjectUuid
       }
     };
+  };
+  function selectionScalar(item, name2) {
+    try {
+      const getter = item?.[`getState_${name2}`];
+      if (typeof getter !== "function") return void 0;
+      const value = getter.call(item);
+      if (typeof value === "string") return value === "" ? void 0 : value;
+      if (typeof value === "number") return Number.isFinite(value) ? value : void 0;
+      if (typeof value === "boolean") return value;
+    } catch {
+    }
+    return void 0;
+  }
+  function selectionFootprint(item) {
+    try {
+      const getter = item?.getState_Footprint;
+      if (typeof getter !== "function") return void 0;
+      const value = getter.call(item);
+      if (typeof value === "string") return value === "" ? void 0 : value;
+      if (value && typeof value === "object") {
+        const record3 = value;
+        for (const key of ["uuid", "name"]) {
+          const text3 = record3[key];
+          if (typeof text3 === "string" && text3 !== "") return text3;
+        }
+      }
+    } catch {
+    }
+    return void 0;
+  }
+  function selectionItem(item, index) {
+    const primitiveId = selectionScalar(item, "PrimitiveId");
+    if (typeof primitiveId !== "string") {
+      throw new ActionError(ErrorCodes.INVALID_STATE, `Selected primitive #${index} has no readable primitiveId.`);
+    }
+    const ctorName = item?.constructor?.name;
+    const type = selectionScalar(item, "PrimitiveType");
+    const out = {
+      primitiveId,
+      primitiveType: type !== void 0 ? String(type) : typeof ctorName === "string" && ctorName && ctorName !== "Object" ? ctorName : "unknown"
+    };
+    const put = (key, value) => {
+      if (value !== void 0) out[key] = value;
+    };
+    put("designator", selectionScalar(item, "Designator"));
+    for (const field of ["Name", "DeviceName", "Content"]) {
+      const value = selectionScalar(item, field);
+      if (value !== void 0) {
+        out.name = value;
+        break;
+      }
+    }
+    put("net", selectionScalar(item, "Net"));
+    put("layer", selectionScalar(item, "Layer"));
+    for (const [xField, yField] of [["X", "Y"], ["StartX", "StartY"]]) {
+      const x = selectionScalar(item, xField), y = selectionScalar(item, yField);
+      if (typeof x === "number" && typeof y === "number") {
+        out.x = x;
+        out.y = y;
+        break;
+      }
+    }
+    put("rotation", selectionScalar(item, "Rotation"));
+    put("footprint", selectionFootprint(item));
+    put("locked", selectionScalar(item, "PrimitiveLock"));
+    return out;
+  }
+  var selectionGet = async () => {
+    const before = await readResponseContext();
+    const documentType = before.documentType;
+    if (documentType !== "schematic" && documentType !== "pcb") {
+      throw new ActionError(
+        ErrorCodes.PRECONDITION_REFUSED,
+        "\u5F53\u524D\u6D3B\u52A8\u6587\u6863\u4E0D\u662F\u539F\u7406\u56FE\u6216 PCB\uFF0C\u65E0\u6CD5\u8BFB\u53D6\u9009\u533A",
+        `documentType=${documentType ?? "unknown"}`
+      );
+    }
+    const control = documentType === "schematic" ? eda.sch_SelectControl : eda.pcb_SelectControl;
+    const controlName = documentType === "schematic" ? "sch_SelectControl" : "pcb_SelectControl";
+    let raw;
+    let detail;
+    try {
+      if (typeof control?.getAllSelectedPrimitives === "function") {
+        raw = await control.getAllSelectedPrimitives();
+        detail = true;
+      } else if (typeof control?.getAllSelectedPrimitives_PrimitiveId === "function") {
+        raw = await control.getAllSelectedPrimitives_PrimitiveId();
+        detail = false;
+      } else {
+        throw new ActionError(ErrorCodes.EDA_API_UNAVAILABLE, `eda.${controlName} cannot read the current selection.`);
+      }
+    } catch (err) {
+      if (err instanceof ActionError) throw err;
+      throw edaError(err, "Failed to read the current selection.");
+    }
+    if (!Array.isArray(raw)) {
+      throw new ActionError(ErrorCodes.INVALID_STATE, "The selection read did not return a list.");
+    }
+    const after = await readResponseContext();
+    if (after.projectUuid !== before.projectUuid || after.documentUuid !== before.documentUuid || after.tabId !== before.tabId) {
+      throw new ActionError(
+        ErrorCodes.PRECONDITION_REFUSED,
+        "Selection read refused: page drift, the active project/document/tab changed while reading; the selection may belong to another page."
+      );
+    }
+    const items = raw.map((entry, index) => detail ? selectionItem(entry, index) : { primitiveId: String(entry), primitiveType: "unknown" });
+    return { result: { documentType, count: items.length, items, detail } };
   };
   var systemPageReload = async (payload) => {
     const projectUuid = requireString(payload, "projectUuid");
@@ -6556,8 +7950,16 @@
       }
     };
   };
+  async function currentDocumentUuid() {
+    try {
+      return (await eda.dmt_SelectControl.getCurrentDocumentInfo())?.uuid;
+    } catch {
+      return void 0;
+    }
+  }
   var schematicPageCreate = async (payload) => {
     const schematicUuid = requireString(payload, "schematicUuid");
+    const original = await currentDocumentUuid();
     let uuid;
     try {
       uuid = await eda.dmt_Schematic.createSchematicPage(schematicUuid);
@@ -6567,7 +7969,31 @@
     if (uuid === void 0) {
       throw new ActionError(ErrorCodes.EDA_CALL_FAILED, "Failed to create schematic page (check schematicUuid).");
     }
-    return { result: { pageUuid: uuid } };
+    const notApplied = [];
+    let saved = false;
+    const foreground = await currentDocumentUuid();
+    if (foreground !== uuid) {
+      notApplied.push({ field: "save", reason: `new page is not in the foreground (active: ${foreground ?? "none"}); not saved, to avoid saving another document` });
+    } else {
+      try {
+        saved = await eda.sch_Document.save() === true;
+        if (!saved) notApplied.push({ field: "save", reason: "host save returned false" });
+      } catch (err) {
+        notApplied.push({ field: "save", reason: String(err) });
+      }
+    }
+    let restoredForeground = null;
+    if (original && original !== uuid && await currentDocumentUuid() === original) restoredForeground = original;
+    else if (original && original !== uuid) {
+      try {
+        await eda.dmt_EditorControl.openDocument(original);
+        if (await currentDocumentUuid() === original) restoredForeground = original;
+        else notApplied.push({ field: "restoreForeground", reason: `original document ${original} did not become active again` });
+      } catch (err) {
+        notApplied.push({ field: "restoreForeground", reason: String(err) });
+      }
+    }
+    return { result: { pageUuid: uuid, saved, restoredForeground, ...notApplied.length ? { notApplied } : {} } };
   };
   var schematicPageRename = async (payload) => {
     return renameSchematicPage(requireString(payload, "pageUuid"), requireString(payload, "name"));
@@ -6627,19 +8053,19 @@
       if (requireComplete && !current?.uuid) throw new Error("original active page is unavailable");
       const pages = await eda.dmt_Schematic.getAllSchematicPagesInfo();
       if (requireComplete && (!Array.isArray(pages) || !pages.length)) throw new Error("schematic page inventory is unavailable or empty");
-      for (const page of pages) {
+      for (const page2 of pages) {
         try {
-          await eda.dmt_EditorControl.openDocument(page.uuid);
-          if (requireComplete && (await eda.dmt_SelectControl.getCurrentDocumentInfo())?.uuid !== page.uuid) {
+          await eda.dmt_EditorControl.openDocument(page2.uuid);
+          if (requireComplete && (await eda.dmt_SelectControl.getCurrentDocumentInfo())?.uuid !== page2.uuid) {
             throw new Error("page did not become active");
           }
           const parts = await eda.sch_PrimitiveComponent.getAll();
           if (!Array.isArray(parts)) throw new Error("component inventory is unavailable");
           for (const c of parts) {
-            byId.set(c.getState_PrimitiveId(), { pageUuid: page.uuid, pageName: page.name });
+            byId.set(c.getState_PrimitiveId(), { pageUuid: page2.uuid, pageName: page2.name });
           }
         } catch (err) {
-          failures.push(`page ${page.uuid}: ${String(err)}`);
+          failures.push(`page ${page2.uuid}: ${String(err)}`);
         }
       }
     } catch (err) {
@@ -6716,6 +8142,45 @@
       if (err instanceof ActionError) throw err;
       throw edaError(err, "Could not measure every current-page Designator.");
     }
+  };
+  var schematicGeometryRead = async () => {
+    const kind = "part";
+    const ids = await eda.sch_PrimitiveComponent.getAllPrimitiveId(kind, false);
+    if (!Array.isArray(ids) || ids.some((id) => typeof id !== "string" || !id) || new Set(ids).size !== ids.length) {
+      throw new ActionError(ErrorCodes.EDA_CALL_FAILED, "Part inventory is unavailable or invalid.");
+    }
+    const attributes = await eda.sch_PrimitiveAttribute.getAll();
+    if (!Array.isArray(attributes)) throw new ActionError(ErrorCodes.EDA_CALL_FAILED, "Part attributes are unavailable.");
+    const designators = /* @__PURE__ */ new Map();
+    for (const attribute of attributes) {
+      if (attribute.getState_Key() === "Designator") {
+        designators.set(attribute.getState_ParentPrimitiveId(), attribute.getState_Value());
+      }
+    }
+    const components = [];
+    for (const primitiveId of ids) {
+      const bbox = await eda.sch_Primitive.getPrimitivesBBox([primitiveId]);
+      const pins = await eda.sch_PrimitiveComponent.getAllPinsByPrimitiveId(primitiveId);
+      if (!bbox || !Array.isArray(pins)) {
+        throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `Geometry unavailable for part ${primitiveId}.`);
+      }
+      components.push({
+        primitiveId,
+        componentType: "part",
+        designator: designators.get(primitiveId),
+        bbox,
+        pins: pins.map((pin) => ({ ...serializePin(pin), net: null })),
+        pinsAvailable: true
+      });
+    }
+    const rawWires = await eda.sch_PrimitiveWire.getAll();
+    if (!Array.isArray(rawWires)) throw new ActionError(ErrorCodes.EDA_CALL_FAILED, "Wire inventory is unavailable.");
+    const wires = collectWireSegments(rawWires).map(serializeWireSegment);
+    const afterIds = await eda.sch_PrimitiveComponent.getAllPrimitiveId(kind, false);
+    if (!Array.isArray(afterIds) || afterIds.length !== ids.length || new Set(afterIds).size !== ids.length || afterIds.some((id) => !ids.includes(id))) {
+      throw new ActionError(ErrorCodes.EDA_CALL_FAILED, "Part inventory changed during geometry read.");
+    }
+    return { result: { scope: "active-page-part-geometry", components, count: components.length, wires, wiresAvailable: true } };
   };
   var schematicComponentsList = async (payload) => {
     const allPages = optionalBoolean(payload, "allPages") === true;
@@ -6800,10 +8265,10 @@
         }
       }
       if (pageById) {
-        const page = pageById.get(component.getState_PrimitiveId());
-        if (page) {
-          record3.pageUuid = page.pageUuid;
-          record3.pageName = page.pageName;
+        const page2 = pageById.get(component.getState_PrimitiveId());
+        if (page2) {
+          record3.pageUuid = page2.pageUuid;
+          record3.pageName = page2.pageName;
         }
       }
       if (includeBBox) {
@@ -6861,7 +8326,7 @@
         const rawWires = await eda.sch_PrimitiveWire.getAll();
         if (!Array.isArray(rawWires)) throw new Error("Wire API did not return an array.");
         for (const s of collectWireSegments(rawWires)) {
-          wires.push({ x0: s.seg[0], y0: s.seg[1], x1: s.seg[2], y1: s.seg[3], net: s.net, primitiveId: s.wirePrimitiveId, segmentIndex: s.segmentIndex, rawLine: s.rawLine, rawEncoding: s.rawEncoding });
+          wires.push(serializeWireSegment(s));
         }
         wiresAvailable = true;
       } catch (err) {
@@ -6972,6 +8437,51 @@
       warning: `supplierId backfill to ${real} failed \u2014 the instance keeps the platform default (subPartName); fix with \`sch modify --patch '{"supplierId":"${real}"}'\`.`
     };
   }
+  var quarterTurn = (r) => (Math.round(r) % 360 + 360) % 360;
+  async function rereadSchComponent(primitiveId) {
+    for (const c of await eda.sch_PrimitiveComponent.getAll()) {
+      if (c.getState_PrimitiveId() === primitiveId) return c;
+    }
+    return void 0;
+  }
+  async function ensurePlacedRotation(component, requested) {
+    const want = quarterTurn(requested);
+    const id = component.getState_PrimitiveId();
+    const read = async () => {
+      try {
+        return await rereadSchComponent(id);
+      } catch {
+        return void 0;
+      }
+    };
+    let current = await read();
+    if (!current) {
+      return {
+        component,
+        mismatch: { requested: want, readBack: null },
+        warning: `rotation ${want} could not be read back for "${id}"; check it with \`sch list\`.`
+      };
+    }
+    const createdAs = quarterTurn(current.getState_Rotation());
+    if (createdAs === want) return { component: current };
+    for (const writtenAs of [.../* @__PURE__ */ new Set([want, quarterTurn(-want)])]) {
+      try {
+        await eda.sch_PrimitiveComponent.modify(id, { rotation: writtenAs });
+      } catch {
+        continue;
+      }
+      current = await read() ?? current;
+      if (quarterTurn(current.getState_Rotation()) === want) {
+        return { component: current, corrected: { requested: want, createdAs, writtenAs } };
+      }
+    }
+    const readBack = quarterTurn(current.getState_Rotation());
+    return {
+      component: current,
+      mismatch: { requested: want, readBack },
+      warning: `requested rotation ${want} but "${id}" is stored as ${readBack} and could not be corrected; fix it with \`sch modify --id ${id} --rotation ${want}\` and re-read.`
+    };
+  }
   var schematicComponentPlace = async (payload) => {
     const libraryUuid2 = requireString(payload, "libraryUuid");
     const uuid = requireString(payload, "uuid");
@@ -6983,6 +8493,7 @@
     const addIntoBom = optionalBoolean(payload, "addIntoBom");
     const addIntoPcb = optionalBoolean(payload, "addIntoPcb");
     const designator = optionalString(payload, "designator");
+    const uniqueId = optionalString(payload, "uniqueId");
     await preflightV4DeviceVariant(libraryUuid2, uuid);
     let component;
     try {
@@ -7002,18 +8513,20 @@
     if (!component) {
       throw new ActionError(ErrorCodes.EDA_CALL_FAILED, "Component placement returned no primitive.");
     }
-    if (designator) {
+    const identity = { ...designator ? { designator } : {}, ...uniqueId ? { uniqueId } : {} };
+    if (Object.keys(identity).length) {
       const primitiveId = component.getState_PrimitiveId();
+      const what = JSON.stringify(identity);
       let modified;
       try {
-        modified = await eda.sch_PrimitiveComponent.modify(primitiveId, { designator });
+        modified = await eda.sch_PrimitiveComponent.modify(primitiveId, identity);
       } catch (err) {
-        throw edaError(err, `Placed component "${primitiveId}" but failed to assign designator "${designator}".`);
+        throw edaError(err, `Placed component "${primitiveId}" but failed to assign ${what}.`);
       }
       if (!modified) {
         throw new ActionError(
           ErrorCodes.EDA_CALL_FAILED,
-          `Placed component "${primitiveId}" but designator assignment "${designator}" returned no primitive.`
+          `Placed component "${primitiveId}" but assigning ${what} returned no primitive.`
         );
       }
       component = modified;
@@ -7022,13 +8535,23 @@
     component = backfill.component;
     const attrs = await backfillOtherProperty(component, { libraryUuid: libraryUuid2, uuid });
     component = attrs.component;
-    const warnings = [backfill.warning, attrs.warning].filter((w) => Boolean(w));
+    if (uniqueId && component.getState_UniqueId() !== uniqueId) {
+      throw new ActionError(
+        ErrorCodes.EDA_CALL_FAILED,
+        `Placed component "${component.getState_PrimitiveId()}" but uniqueId "${uniqueId}" did not persist (read back "${component.getState_UniqueId() ?? ""}").`
+      );
+    }
+    const rotationCheck = rotation === void 0 ? void 0 : await ensurePlacedRotation(component, rotation);
+    if (rotationCheck) component = rotationCheck.component;
+    const warnings = [backfill.warning, attrs.warning, rotationCheck?.warning].filter((w) => Boolean(w));
     return {
       result: {
         primitiveId: component.getState_PrimitiveId(),
         component: serializeComponent(component),
         ...backfill.backfilled ? { supplierIdBackfilled: backfill.backfilled } : {},
-        ...attrs.filled?.length ? { otherPropertyBackfilled: attrs.filled.sort() } : {}
+        ...attrs.filled?.length ? { otherPropertyBackfilled: attrs.filled.sort() } : {},
+        ...rotationCheck?.corrected ? { rotationCorrected: rotationCheck.corrected } : {},
+        ...rotationCheck?.mismatch ? { notApplied: [{ field: "rotation", ...rotationCheck.mismatch }] } : {}
       },
       ...warnings.length ? { warnings } : {}
     };
@@ -7631,9 +9154,9 @@
     const pins = await schPartPinIds(components.filter((c) => String(c.getState_ComponentType()) === "part").map((c) => c.getState_PrimitiveId()));
     out.pins = pins;
     for (const parentId of [...components.map((c) => c.getState_PrimitiveId()), ...pins.map((p) => p.primitiveId)]) {
-      const owned = await eda.sch_PrimitiveAttribute.getAll(parentId);
-      if (!Array.isArray(owned)) throw new Error("Page per-component attribute inventory unavailable.");
-      for (const attribute of owned) {
+      const owned2 = await eda.sch_PrimitiveAttribute.getAll(parentId);
+      if (!Array.isArray(owned2)) throw new Error("Page per-component attribute inventory unavailable.");
+      for (const attribute of owned2) {
         const id = attribute.getState_PrimitiveId();
         if (!globalSet.has(id)) throw new Error("Page global attribute inventory is incomplete; orphan absence cannot be proven.");
         attributes.set(id, attribute);
@@ -7660,11 +9183,11 @@
     out.components.sort((a, b) => String(a.primitiveId).localeCompare(String(b.primitiveId)));
     return out;
   }
-  function independentSchPagePrimitives(page) {
-    const parents = new Set([...page.components, ...page.pins ?? []].map((c) => String(c.primitiveId)));
+  function independentSchPagePrimitives(page2) {
+    const parents = new Set(Object.entries(page2).filter(([kind]) => kind !== "attributes").flatMap(([, primitives]) => primitives.map((p) => p.primitiveId)).filter((id) => typeof id === "string" && id.length > 0));
     return {
-      orphanAttributes: page.attributes.filter((a) => !parents.has(String(a.ParentPrimitiveId))).map((a) => String(a.primitiveId)),
-      objects: page.objects.map((o) => String(o.primitiveId))
+      orphanAttributes: page2.attributes.filter((a) => typeof a.ParentPrimitiveId !== "string" || !parents.has(a.ParentPrimitiveId)).map((a) => String(a.primitiveId)),
+      objects: page2.objects.map((o) => String(o.primitiveId))
     };
   }
   async function verifyExpectedSchPagePrimitives(payload) {
@@ -7835,20 +9358,20 @@
       }
       const globalIds = new Set(globalAttributes.map((a) => a.getState_PrimitiveId()));
       attributeCoverage = attributes.size > 0 && [...attributes.keys()].every((id) => globalIds.has(id)) ? "global-and-existing-parents" : "existing-parents";
-      const owned = [];
+      const owned2 = [];
       for (const attribute of attributes.values()) {
         const id = attribute.getState_PrimitiveId();
         if (protectedParents.has(attribute.getState_ParentPrimitiveId())) {
           protectedIds.add(id);
-          owned.push(id);
+          owned2.push(id);
         } else (groups.orphanAttributes ??= []).push(id);
       }
-      owned.sort();
-      if (protectedAttributes && exactJSON(protectedAttributes) !== exactJSON(owned)) throw new Error("preserveParts: original owned attribute IDs changed during clear");
-      if (!protectedAttributes) protectedAttributes = owned;
+      owned2.sort();
+      if (protectedAttributes && exactJSON(protectedAttributes) !== exactJSON(owned2)) throw new Error("preserveParts: original owned attribute IDs changed during clear");
+      if (!protectedAttributes) protectedAttributes = owned2;
       const nativeReader = () => nativePromise ??= readCurrentNativePageAttributes();
       const ownedState = [];
-      for (const id of owned) ownedState.push(await schAttributeStateRecord(attributes.get(id), nativeReader));
+      for (const id of owned2) ownedState.push(await schAttributeStateRecord(attributes.get(id), nativeReader));
       if (protectedAttributeState && exactJSON(protectedAttributeState) !== exactJSON(ownedState)) throw new Error("preserveParts: a preserved attribute changed (value, visibility or geometry) during clear");
       if (!protectedAttributeState) protectedAttributeState = ownedState;
       for (const object4 of await eda.sch_PrimitiveObject.getAll()) {
@@ -8376,7 +9899,7 @@
     const mime = schImageMimeFromFileName(fileName);
     const data = requireString(payload, "dataBase64");
     if (data.length > Math.ceil(MAX_SCH_IMAGE_SOURCE_BYTES / 3) * 4) throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, "Reference image exceeds the 8 MiB limit.");
-    const geometry = pcbReferenceGeometry(payload, true);
+    const geometry2 = pcbReferenceGeometry(payload, true);
     if (payload.layer !== void 0 && payload.layer !== 13) throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, "Reference pictures require DOCUMENT layer 13.");
     let decoded;
     try {
@@ -8387,18 +9910,18 @@
     if (!decoded.length || decoded.length > MAX_SCH_IMAGE_SOURCE_BYTES) throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, "Reference image must contain 1 to 8388608 bytes.");
     const o = await pcbReferenceAPI().create(
       13,
-      geometry.x,
-      geometry.y,
+      geometry2.x,
+      geometry2.y,
       `data:${mime};base64,${data}`,
-      geometry.width,
-      geometry.height,
-      geometry.rotation,
-      geometry.mirror,
+      geometry2.width,
+      geometry2.height,
+      geometry2.rotation,
+      geometry2.mirror,
       fileName
     );
     if (!o) throw new ActionError(ErrorCodes.EDA_CALL_FAILED, "pcb_PrimitiveObject.create returned no primitive; inspect inventory before retrying.");
     const id = o.getState_PrimitiveId();
-    return { result: await pcbReferenceVerify(id, { ...geometry, layer: 13, fileName }) };
+    return { result: await pcbReferenceVerify(id, { ...geometry2, layer: 13, fileName }) };
   };
   var pcbImageList = async (payload) => {
     const api = pcbReferenceAPI();
@@ -8743,7 +10266,8 @@
     };
   };
   var schematicPinSetNoConnect = async (payload) => {
-    const designator = requireString(payload, "designator");
+    const wantId = optionalString(payload, "primitiveId");
+    const designator = wantId ? optionalString(payload, "designator") ?? "" : requireString(payload, "designator");
     const rawPins = payload.pins;
     if (!Array.isArray(rawPins) || rawPins.length === 0 || !rawPins.every((p) => typeof p === "string" || typeof p === "number")) {
       throw new ActionError(
@@ -8753,89 +10277,96 @@
     }
     const wantPins = rawPins.map(String);
     const value = optionalBoolean(payload, "noConnected") === false ? false : true;
-    let components;
-    try {
-      components = await eda.sch_PrimitiveComponent.getAll(void 0, true);
-    } catch (err) {
-      throw edaError(err, "Failed to read schematic components.");
+    const ids = await eda.sch_PrimitiveComponent.getAllPrimitiveId(void 0, false);
+    const attributes = await eda.sch_PrimitiveAttribute.getAll();
+    if (!Array.isArray(ids) || !Array.isArray(attributes)) {
+      throw new ActionError(ErrorCodes.EDA_CALL_FAILED, "Current-page component inventory is unavailable.");
     }
-    const target = (components ?? []).find((c) => c.getState_Designator() === designator);
-    if (!target) {
-      throw new ActionError(
-        ErrorCodes.EDA_CALL_FAILED,
-        `No component with designator "${designator}" on the schematic.`
-      );
+    const designatorOf = new Map(attributes.filter((a) => a.getState_Key() === "Designator" && ids.includes(a.getState_ParentPrimitiveId())).map((a) => [a.getState_ParentPrimitiveId(), a.getState_Value()]));
+    let targetIds;
+    if (wantId) {
+      if (!ids.includes(wantId)) {
+        throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `No current-page component with primitiveId "${wantId}".`);
+      }
+      if (designator && designatorOf.get(wantId) !== designator) {
+        throw new ActionError(
+          ErrorCodes.EDA_CALL_FAILED,
+          `Component "${wantId}" has designator "${designatorOf.get(wantId) ?? ""}", not "${designator}".`
+        );
+      }
+      targetIds = [wantId];
+    } else {
+      targetIds = [...designatorOf].filter(([, d]) => d === designator).map(([id]) => id);
     }
-    const cid = target.getState_PrimitiveId();
-    let component;
-    try {
-      component = await eda.sch_PrimitiveComponent.get(cid);
-    } catch (err) {
-      throw edaError(err, `Failed to read component instance "${designator}".`);
-    }
-    if (!component) {
-      throw new ActionError(
-        ErrorCodes.EDA_CALL_FAILED,
-        `Component instance "${designator}" (${cid}) is no longer available.`
-      );
-    }
-    let pins;
-    try {
-      pins = await component.getAllPins();
-    } catch (err) {
-      throw edaError(err, `Failed to read pins of "${designator}".`);
-    }
-    const byNumber = new Map((pins ?? []).map((p) => [p.getState_PinNumber(), p]));
-    const missing = wantPins.filter((n) => !byNumber.has(n));
-    if (missing.length) {
-      throw new ActionError(
-        ErrorCodes.EDA_CALL_FAILED,
-        `"${designator}" has no pin(s): ${missing.join(", ")}. Available: ${[...byNumber.keys()].join(", ")}.`
-      );
-    }
-    for (const n of wantPins) {
+    const who = designator || String(designatorOf.get(wantId ?? "") ?? wantId);
+    const readPins = async (cid, verb) => {
+      let component;
       try {
-        const pin = byNumber.get(n);
-        pin.setState_NoConnected(value);
-        await pin.done();
+        component = await eda.sch_PrimitiveComponent.get(cid);
       } catch (err) {
-        throw edaError(err, `Failed to apply no-connect on ${designator} pin ${n}.`);
+        throw edaError(err, `Failed to ${verb} component instance "${who}".`);
+      }
+      if (!component) {
+        throw new ActionError(
+          ErrorCodes.EDA_CALL_FAILED,
+          `Component instance "${who}" (${cid}) is no longer available.`
+        );
+      }
+      let pins;
+      try {
+        pins = await component.getAllPins();
+      } catch (err) {
+        throw edaError(err, `Failed to ${verb} pins of "${who}".`);
+      }
+      return { component, byNumber: new Map((pins ?? []).map((p) => [p.getState_PinNumber(), p])) };
+    };
+    const live = /* @__PURE__ */ new Map();
+    for (const cid of targetIds) live.set(cid, await readPins(cid, "read"));
+    let routed;
+    try {
+      routed = routePinsToUnits(who, targetIds.map((cid) => {
+        const { component, byNumber } = live.get(cid);
+        return {
+          primitiveId: cid,
+          uniqueId: String(component.getState_UniqueId?.() ?? ""),
+          subPartName: String(component.getState_SubPartName?.() ?? ""),
+          pinNumbers: [...byNumber.keys()]
+        };
+      }), wantPins);
+    } catch (err) {
+      throw new ActionError(ErrorCodes.EDA_CALL_FAILED, describeThrown(err));
+    }
+    for (const [cid, pins] of routed) {
+      for (const n of pins) {
+        try {
+          const pin = live.get(cid).byNumber.get(n);
+          pin.setState_NoConnected(value);
+          await pin.done();
+        } catch (err) {
+          throw edaError(err, `Failed to apply no-connect on ${who} pin ${n}.`);
+        }
       }
     }
-    let freshComponent;
-    try {
-      freshComponent = await eda.sch_PrimitiveComponent.get(cid);
-    } catch (err) {
-      throw edaError(err, `Failed to verify component instance "${designator}".`);
+    const stored = /* @__PURE__ */ new Map();
+    for (const [cid, pins] of routed) {
+      const fresh = await readPins(cid, "verify");
+      for (const n of pins) stored.set(n, fresh.byNumber.get(n)?.getState_NoConnected() ?? null);
     }
-    if (!freshComponent) {
-      throw new ActionError(
-        ErrorCodes.EDA_CALL_FAILED,
-        `Could not re-fetch component instance "${designator}" (${cid}) for verification.`
-      );
-    }
-    let freshPins;
-    try {
-      freshPins = await freshComponent.getAllPins();
-    } catch (err) {
-      throw edaError(err, `Failed to verify pins of "${designator}".`);
-    }
-    const freshByNumber = new Map((freshPins ?? []).map((p) => [p.getState_PinNumber(), p]));
-    const confirmed = wantPins.map((n) => ({
-      pin: n,
-      noConnected: freshByNumber.get(n)?.getState_NoConnected() ?? null
-    }));
+    const confirmed = wantPins.map((n) => ({ pin: n, noConnected: stored.get(n) ?? null }));
     const notApplied = confirmed.filter((c) => c.noConnected !== value);
     if (notApplied.length === wantPins.length) {
       throw new ActionError(
         ErrorCodes.EDA_CALL_FAILED,
-        `EasyEDA did not persist no-connect on ${designator} pin(s) ${wantPins.join(", ")} after pin.done() (verified by fresh component readback).`
+        `EasyEDA did not persist no-connect on ${who} pin(s) ${wantPins.join(", ")} after pin.done() (verified by fresh component readback).`
       );
     }
+    const touched = [...routed.keys()];
     return {
       result: {
-        designator,
-        primitiveId: cid,
+        designator: who,
+        // One id when a single instance was written; `units` always lists them all.
+        ...touched.length === 1 ? { primitiveId: touched[0] } : {},
+        units: touched.map((cid) => ({ primitiveId: cid, pins: routed.get(cid) })),
         noConnected: value,
         pins: confirmed,
         // Per-pin pass/fail so partial application (should a future build allow
@@ -8999,14 +10530,14 @@
     if (!Array.isArray(raw)) {
       throw new ActionError(ErrorCodes.EDA_CALL_FAILED, "DRC returned an unsupported detailed result; counts are unavailable.");
     }
-    const normalized = normalizeDrc(raw);
+    const normalized2 = normalizeDrc(raw);
     return { result: {
-      ...normalized,
+      ...normalized2,
       passed: nativePassed,
       nativePassed,
       strict,
       countsAvailable: true,
-      detailsAvailable: raw.length === 0 || normalized.violations.length > 0 && normalized.violations.every((v) => v.count === void 0),
+      detailsAvailable: raw.length === 0 || normalized2.violations.length > 0 && normalized2.violations.every((v) => v.count === void 0),
       // These are two sequential SDK reads, not an atomic snapshot.
       verdictSource: "boolean-overload"
     } };
@@ -9023,6 +10554,19 @@
   }
   function collectWireSegments(wires) {
     return readObservedWireSegments(wires);
+  }
+  function serializeWireSegment(s) {
+    return {
+      x0: s.seg[0],
+      y0: s.seg[1],
+      x1: s.seg[2],
+      y1: s.seg[3],
+      net: s.net,
+      primitiveId: s.wirePrimitiveId,
+      segmentIndex: s.segmentIndex,
+      rawLine: s.rawLine,
+      rawEncoding: s.rawEncoding
+    };
   }
   function isWhollyDegenerateWire(own2) {
     return own2.length > 0 && own2.every((s) => isDegenerateWireSegment(s.seg));
@@ -9228,6 +10772,7 @@
       if (!Array.isArray(pins)) throw new Error("Check pin API did not return an array.");
       if (pins.length === 0) continue;
       const designator = c.getState_Designator?.() ?? "";
+      const blockAbsentFromNetlist = netlistAvailable && c.getState_ComponentType?.() === "block_symbol" && !netlistPinNets.has(designator);
       if (/^c\d/i.test(designator) && pins.length === 2 && netlistAvailable) {
         const pinNets = pins.map((p) => ({
           number: String(p.getState_PinNumber?.() ?? ""),
@@ -9249,8 +10794,8 @@
         } catch {
         }
         const netlistNet = netlistPinNets.get(designator)?.get(num) ?? "";
-        const geomConnected = segs.some((s) => pointOnSegment(px, py, s[0], s[1], s[2], s[3])) || connectionMarkers.some((m) => Math.hypot(px - m.x, py - m.y) <= COINCIDE_TOL);
-        const status = classifyPinConnectivity(Boolean(netlistNet), geomConnected, netlistAvailable && Boolean(designator));
+        const geomConnected = segs.some((s) => pointOnSegment(px, py, s[0], s[1], s[2], s[3])) || !blockAbsentFromNetlist && connectionMarkers.some((m) => Math.hypot(px - m.x, py - m.y) <= COINCIDE_TOL);
+        const status = classifyPinConnectivity(Boolean(netlistNet), geomConnected, netlistAvailable && Boolean(designator) && !blockAbsentFromNetlist);
         if (status === "floating") {
           floating.push(num);
           const name2 = (() => {
@@ -9310,10 +10855,10 @@
     }
     if ([...allPins, ...connectionMarkers].some((p) => !Number.isFinite(p.x) || !Number.isFinite(p.y))) throw new Error("Incomplete check anchor coordinates.");
     const crossingAnchors = [...allPins, ...connectionMarkers];
-    const physicalIslands = physicalWireIslands(wireSegs, crossingAnchors);
+    const physicalIslands = physicalWireIslands(connectivitySegs, crossingAnchors);
     const verifiedSegments = /* @__PURE__ */ new Set();
     for (const island of physicalIslands) {
-      const own2 = island.map((i) => wireSegs[i]);
+      const own2 = island.map((i) => connectivitySegs[i]);
       const onIsland = (p) => own2.some((w) => wirePointOnSegment(p, w.seg));
       const witnesses = allPins.filter((p) => p.designator && onIsland(p));
       const markers = connectionMarkers.filter(onIsland);
@@ -9326,15 +10871,18 @@
     }
     const CROSS_CAP = 50;
     let crossingTotal = 0;
-    for (let i = 0; i < segs.length; i++) {
-      for (let j = i + 1; j < segs.length; j++) {
-        const relation = classifyWireContact(segs[i], segs[j]);
-        const a = wireSegs[i], b = wireSegs[j];
-        if ((relation === "endpoint-touch" || relation === "collinear-overlap") && a.net && b.net && a.net !== b.net) {
+    let wireContacts = 0;
+    for (let i = 0; i < connectivitySegs.length; i++) {
+      for (let j = i + 1; j < connectivitySegs.length; j++) {
+        const a = connectivitySegs[i], b = connectivitySegs[j];
+        const relation = classifyWireContact(a.seg, b.seg);
+        if (a.wirePrimitiveId !== b.wirePrimitiveId && (relation === "endpoint-touch" || relation === "collinear-overlap") && a.net && b.net && a.net !== b.net) {
+          wireContacts++;
           findings.push({
             type: "wire-contact",
             level: "error",
             nets: [a.net, b.net],
+            at: wireContactAnchor(a.seg, b.seg) ?? void 0,
             message: "\u5F02\u7F51\u5BFC\u7EBF\u5B58\u5728\u7AEF\u70B9/T\u63A5/\u5171\u7EBF\u91CD\u53E0\u7684\u771F\u5B9E\u7535\u6C14\u63A5\u89E6",
             segments: [a, b].map((s) => ({ primitiveId: s.wirePrimitiveId, segmentIndex: s.segmentIndex, rawEncoding: s.rawEncoding }))
           });
@@ -9342,13 +10890,13 @@
         if (relation !== "proper-cross") continue;
         crossingTotal++;
         if (findings.filter((f) => f.type === "wire-crossing").length >= CROSS_CAP) continue;
-        const anchorAtCrossing = [...crossingAnchors, ...wireEndpoints].some((p) => wirePointOnSegment(p, segs[i]) && wirePointOnSegment(p, segs[j]));
+        const anchorAtCrossing = [...crossingAnchors, ...wireEndpoints].some((p) => wirePointOnSegment(p, a.seg) && wirePointOnSegment(p, b.seg));
         const verified = !anchorAtCrossing && verifiedSegments.has(i) && verifiedSegments.has(j);
         findings.push({
           type: "wire-crossing",
           level: verified ? "info" : "error",
           count: 1,
-          at: segIntersection(segs[i], segs[j]) ?? void 0,
+          at: segIntersection(a.seg, b.seg) ?? void 0,
           segments: [a, b].map((s) => ({ primitiveId: s.wirePrimitiveId, segmentIndex: s.segmentIndex, rawEncoding: s.rawEncoding })),
           message: verified ? "\u5DF2\u9A8C\u8BC1\u65E0\u63A5\u70B9\u6B63\u4EA4\u5185\u90E8\u4EA4\u53C9\uFF1A\u539F\u59CB\u6BB5\u7AEF\u4E0D\u5728\u4EA4\u70B9\u3001\u65E0\u5F15\u811A/\u6807\u8BB0\uFF0C\u4E24\u4E2A\u7269\u7406\u7EBF\u5C9B\u7684\u9010pin\u7F51\u7EDC\u8BC1\u636E\u5B8C\u6574" : "\u4EA4\u53C9\u672A\u83B7\u5F97\u65E0\u63A5\u70B9\u8BC1\u636E\uFF1A\u5B58\u5728\u5F15\u811A/\u6807\u8BB0\u6216\u9010pin\u7F51\u7EDC/\u539F\u59CB\u51E0\u4F55\u4E0D\u5B8C\u6574\uFF0C\u4E0D\u80FD\u8C41\u514D"
         });
@@ -9441,6 +10989,7 @@
       geomNetMismatches,
       netMarkerMismatches,
       multiNetWires,
+      wireContacts,
       wireCrossings: crossingTotal,
       wireOverPins: overPinTotal,
       zeroLengthWires,
@@ -10002,15 +11551,15 @@
     return uuid;
   }
   function normalizeLibraryNamePart(value, fallback) {
-    const normalized = value.normalize("NFKC").trim().toUpperCase().replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_+|_+$/g, "").replace(/_+/g, "_");
-    return normalized || fallback;
+    const normalized2 = value.normalize("NFKC").trim().toUpperCase().replace(/[^\p{L}\p{N}]+/gu, "_").replace(/^_+|_+$/g, "").replace(/_+/g, "_");
+    return normalized2 || fallback;
   }
   async function namespacedLibraryAssetName(requestedName) {
     const assetMark = normalizeLibraryNamePart(requestedName, "ASSET");
     const namespace = "EA_AGENT";
-    const prefix = `${namespace}__`;
+    const prefix2 = `${namespace}__`;
     return {
-      name: requestedName.toUpperCase().startsWith(prefix) ? requestedName : `${prefix}${assetMark}`,
+      name: requestedName.toUpperCase().startsWith(prefix2) ? requestedName : `${prefix2}${assetMark}`,
       requestedName,
       namespace
     };
@@ -10222,8 +11771,8 @@
     if (here === true) return recordLibrary;
     const candidates = ["project"];
     try {
-      const personal = await eda.lib_LibrariesList.getPersonalLibraryUuid();
-      if (personal) candidates.push(personal);
+      const personal2 = await eda.lib_LibrariesList.getPersonalLibraryUuid();
+      if (personal2) candidates.push(personal2);
     } catch {
     }
     const elsewhere = [];
@@ -11137,9 +12686,9 @@
         `No schematic component found with primitiveId "${primitiveId}" on any page.`
       );
     }
-    const page = (await tagComponentPages()).get(primitiveId);
-    const where = page ? `page "${page.pageName}" (${page.pageUuid})` : "another page";
-    const fix = page ? `easyeda doc switch ${page.pageName}` : "easyeda doc ls  \u2192  easyeda doc switch <page>";
+    const page2 = (await tagComponentPages()).get(primitiveId);
+    const where = page2 ? `page "${page2.pageName}" (${page2.pageUuid})` : "another page";
+    const fix = page2 ? `easyeda doc switch ${page2.pageName}` : "easyeda doc ls  \u2192  easyeda doc switch <page>";
     return new ActionError(
       ErrorCodes.INVALID_STATE,
       `Component "${primitiveId}" is on ${where}, not the ACTIVE page \u2014 this action only reaches the active page. Switch to it first: ${fix}`
@@ -11717,9 +13266,9 @@
         try {
           await assertRebindContext();
           const observed = serializeComponent(candidate);
-          const inventory = await loadNativeFootprintInventory(identityContext);
-          if (inventory.error) throw new Error(inventory.error);
-          const native = readNativeFootprintSource(inventory.entries, readDeviceFootprint(observed).uuid);
+          const inventory2 = await loadNativeFootprintInventory(identityContext);
+          if (inventory2.error) throw new Error(inventory2.error);
+          const native = readNativeFootprintSource(inventory2.entries, readDeviceFootprint(observed).uuid);
           const association = await readAssociation(effectiveDevice);
           if (!native.source || !sameDeviceRef(native.source, target) || identityRecord(observed.device).libraryUuid !== effectiveDevice.libraryUuid || !sameDeviceRef(association.ref, target)) {
             throw new Error(`Candidate native source or library binding differs from the requested target: ${native.error ?? association.error ?? "identity mismatch"}`);
@@ -11812,6 +13361,33 @@
       italic: t.getState_Italic()
     }));
     return { result: { count: items.length, scope: "activePage", texts: items } };
+  };
+  var schematicWireList = async () => {
+    let wires;
+    try {
+      wires = await eda.sch_PrimitiveWire.getAll();
+    } catch (err) {
+      throw edaError(err, "Failed to list schematic wires.");
+    }
+    const items = [];
+    for (const w of Array.isArray(wires) ? wires : []) {
+      let primitiveId = "", line = null, net = "";
+      try {
+        primitiveId = String(w.getState_PrimitiveId?.() ?? "");
+      } catch {
+      }
+      try {
+        line = w.getState_Line?.();
+      } catch {
+      }
+      try {
+        const n = w.getState_Net?.();
+        if (typeof n === "string") net = n;
+      } catch {
+      }
+      if (primitiveId && Array.isArray(line) && line.length >= 4) items.push({ primitiveId, line, net });
+    }
+    return { result: { count: items.length, scope: "activePage", wires: items } };
   };
   var schematicTextMove = async (payload) => {
     const raw = payload.moves;
@@ -11985,29 +13561,29 @@
   async function resolveInstanceFootprintDevice(snapshot, getNativeFootprints, expectedContext) {
     const instanceFp = readDeviceFootprint(snapshot);
     const context = `instance footprint uuid=${JSON.stringify(instanceFp.uuid)}, libraryUuid=${JSON.stringify(instanceFp.libraryUuid)}`;
-    const failure = (reason, candidates = []) => ({
+    const failure2 = (reason, candidates = []) => ({
       reason: `${reason}; ${context}; instance/library UUID domains require native META.source plus exact LCSC/model and official asset-library evidence`,
       ...candidates.length ? { candidates: candidates.slice(0, 5) } : {}
     });
     try {
       await assertPlacedIdentityContext(expectedContext);
     } catch (err) {
-      return failure(describeThrown(err));
+      return failure2(describeThrown(err));
     }
-    const inventory = await getNativeFootprints();
-    if (inventory.error) return failure(inventory.error);
-    const native = readNativeFootprintSource(inventory.entries, instanceFp.uuid);
-    if (!native.source) return failure(native.error ?? "native footprint source is missing; name-only evidence cannot establish reconstruction identity");
-    if (native.source.libraryUuid !== instanceFp.libraryUuid) return failure("native footprint source library conflicts with the placed footprint provenance");
-    const deviceOrigin = inventory.deviceEntries ? readNativeDeviceSource(inventory.deviceEntries, identityText(identityRecord(snapshot.device).uuid)) : {};
-    if (deviceOrigin.error) return failure(deviceOrigin.error);
+    const inventory2 = await getNativeFootprints();
+    if (inventory2.error) return failure2(inventory2.error);
+    const native = readNativeFootprintSource(inventory2.entries, instanceFp.uuid);
+    if (!native.source) return failure2(native.error ?? "native footprint source is missing; name-only evidence cannot establish reconstruction identity");
+    if (native.source.libraryUuid !== instanceFp.libraryUuid) return failure2("native footprint source library conflicts with the placed footprint provenance");
+    const deviceOrigin = inventory2.deviceEntries ? readNativeDeviceSource(inventory2.deviceEntries, identityText(identityRecord(snapshot.device).uuid)) : {};
+    if (deviceOrigin.error) return failure2(deviceOrigin.error);
     const proof = await proveNativePlacedDevice(snapshot, native.source, {
       assertContext: () => assertPlacedIdentityContext(expectedContext),
       byLcsc: (id) => withTimeout(eda.lib_Device.getByLcscIds([id], void 0, true), 7e3, `identity getByLcscIds ${id} timed out after 7000ms`),
       search: (query, library) => withTimeout(eda.lib_Device.search(query, library), 7e3, `identity scoped search ${query} timed out after 7000ms`),
       get: (uuid, library) => withTimeout(eda.lib_Device.get(uuid, library), 7e3, `identity device.get ${uuid} timed out after 7000ms`)
     }, deviceOrigin.source);
-    if (!proof.device) return failure(proof.reason ?? "native placed device proof failed", (proof.candidates ?? []).map(asCandidate));
+    if (!proof.device) return failure2(proof.reason ?? "native placed device proof failed", (proof.candidates ?? []).map(asCandidate));
     return { device: proof.device, lcsc: proof.lcsc, deviceFootprint: proof.deviceFootprint, footprintSource: proof.footprintSource };
   }
   async function resolvePlacedDevice(snapshot, getNativeFootprints = loadNativeFootprintInventory, expectedContext) {
@@ -12036,36 +13612,50 @@
       }
       return void 0;
     };
+    const deadline = Date.now() + 7e3;
+    const failures = [];
+    const lookup = async (stage, read) => {
+      const remaining = deadline - Date.now();
+      if (remaining <= 0) throw new Error(`${stage}: identity lookup total budget exhausted (7000ms)`);
+      try {
+        return await withTimeout(read(), Math.min(7e3, remaining), `${stage}: identity lookup timed out within total 7000ms budget`);
+      } catch (err) {
+        throw new Error(`${stage}: ${describeThrown(err)}`);
+      }
+    };
     const supplierId = typeof snapshot.supplierId === "string" ? snapshot.supplierId : "";
     if (/^C\d+$/.test(supplierId)) {
       try {
-        const raw = await eda.lib_Device.getByLcscIds([supplierId], void 0, true);
+        const raw = await lookup("identity.lcsc", () => eda.lib_Device.getByLcscIds([supplierId], void 0, true));
         const r = finish(Array.isArray(raw) ? raw : [], "lcsc");
-        if (r) return r;
-      } catch {
+        if (r) return !r.device && failures.length ? { ...r, reason: `${r.reason}; prior lookup failures: ${failures.join("; ")}` } : r;
+      } catch (err) {
+        failures.push(describeThrown(err));
       }
     }
     const mpn = typeof snapshot.manufacturerId === "string" ? snapshot.manufacturerId : "";
     if (mpn) {
       let raw = [];
       try {
-        raw = await eda.lib_Device.search(mpn);
-      } catch {
+        raw = await lookup("identity.mpn", () => eda.lib_Device.search(mpn));
+      } catch (err) {
+        failures.push(describeThrown(err));
       }
       const r = finish((Array.isArray(raw) ? raw : []).filter((h) => h.manufacturerId === mpn), "mpn");
-      if (r) return r;
+      if (r) return !r.device && failures.length ? { ...r, reason: `${r.reason}; prior lookup failures: ${failures.join("; ")}` } : r;
     }
     const name2 = typeof snapshot.name === "string" ? snapshot.name : "";
     if (name2 && !name2.startsWith("={")) {
       let raw = [];
       try {
-        raw = await eda.lib_Device.search(name2, "project");
-      } catch {
+        raw = await lookup("identity.project-name", () => eda.lib_Device.search(name2, "project"));
+      } catch (err) {
+        failures.push(describeThrown(err));
       }
       const r = finish((Array.isArray(raw) ? raw : []).filter((h) => h.name === name2), "project-name");
-      if (r) return r;
+      if (r) return !r.device && failures.length ? { ...r, reason: `${r.reason}; prior lookup failures: ${failures.join("; ")}` } : r;
     }
-    return { reason: "no exact LCSC/MPN/project-name library match" };
+    return { reason: failures.length ? `identity library lookup failed; ${failures.join("; ")}` : "no exact LCSC/MPN/project-name library match" };
   }
   async function resolvePlacedDeviceIdentity(snapshot, expectedContext) {
     const res = await resolvePlacedDevice(snapshot, () => loadNativeFootprintInventory(expectedContext), expectedContext);
@@ -12204,13 +13794,13 @@
     } else if (lcsc) {
       let raw;
       try {
-        raw = await eda.lib_Device.getByLcscIds([lcsc], void 0, true);
+        raw = await withTimeout(eda.lib_Device.getByLcscIds([lcsc], void 0, true), 7e3, "replace.target.lcsc timed out after 7000ms; no canvas write attempted.");
       } catch (err) {
-        throw edaError(err, `Failed to resolve LCSC id "${lcsc}".`);
+        throw edaError(err, `replace.target.lcsc: Failed to resolve LCSC id "${lcsc}"; no canvas write attempted.`);
       }
       const hits = (Array.isArray(raw) ? raw : []).filter((r) => typeof r.uuid === "string" && typeof r.libraryUuid === "string");
       if (hits.length === 0) {
-        throw new ActionError(ErrorCodes.INVALID_STATE, `LCSC id "${lcsc}" did not resolve to any library device.`);
+        throw new ActionError(ErrorCodes.INVALID_STATE, `LCSC id "${lcsc}" did not resolve to any library device; no canvas write attempted.`);
       }
       if (hits.length > 1) {
         const uuids = hits.map((h) => h.uuid).join(", ");
@@ -12223,15 +13813,15 @@
     } else {
       let raw;
       try {
-        raw = await eda.lib_Device.search(query);
+        raw = await withTimeout(eda.lib_Device.search(query), 7e3, "replace.target.query timed out after 7000ms; no canvas write attempted.");
       } catch (err) {
-        throw edaError(err, `Failed to search the device library for "${query}".`);
+        throw edaError(err, `replace.target.query: Failed to search the device library for "${query}"; no canvas write attempted.`);
       }
       const match = pickNamedCandidate(query, Array.isArray(raw) ? raw : []);
       if (match.kind === "none") {
         throw new ActionError(
           ErrorCodes.INVALID_STATE,
-          `No device named "${query}" found. Use schematic.library.search to explore candidates, then pass "deviceUuid" or "lcsc".`
+          `No device named "${query}" found; no canvas write attempted. Use schematic.library.search to explore candidates, then pass "deviceUuid" or "lcsc".`
         );
       }
       if (match.kind === "ambiguous") {
@@ -12268,7 +13858,7 @@
       ...typeof snapshot.supplierId === "string" ? { supplierId: snapshot.supplierId } : {},
       ...cleanOtherProperty(snapshot.otherProperty) ? { otherProperty: cleanOtherProperty(snapshot.otherProperty) } : {}
     };
-    const place = async (dev, props, onCreated) => {
+    const place = async (dev, props, onCreated, deviceFieldsWin = false) => {
       await assertReplaceContext();
       let c = await eda.sch_PrimitiveComponent.create(
         { libraryUuid: dev.libraryUuid, uuid: dev.uuid },
@@ -12281,6 +13871,12 @@
         addIntoPcb
       );
       if (c) onCreated?.(c.getState_PrimitiveId());
+      if (c && deviceFieldsWin && props.otherProperty && typeof props.otherProperty === "object") {
+        const own2 = c.getState_OtherProperty?.() ?? {};
+        const kept = Object.fromEntries(Object.entries(props.otherProperty).filter(([key]) => own2[key] === void 0 || own2[key] === null || own2[key] === ""));
+        const { otherProperty: _dropped, ...rest } = props;
+        props = Object.keys(kept).length ? { ...rest, otherProperty: kept } : rest;
+      }
       await assertReplaceContext();
       if (c && Object.keys(props).length) {
         try {
@@ -12314,6 +13910,13 @@
         const identity = await resolvePlacedDeviceIdentity(observed, identityContext);
         if (!sameDeviceRef(identity, dev)) throw new ActionError(ErrorCodes.EDA_CALL_FAILED, "Replacement or rollback-original resolved to a different library device.");
         for (const [key, value] of Object.entries(props)) {
+          if (key === "otherProperty" && value && typeof value === "object") {
+            const have = observed[key] ?? {};
+            for (const [entry, kept] of Object.entries(value)) {
+              if (exactJSON(have[entry]) !== exactJSON(kept)) throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `Replacement or rollback-original property otherProperty.${entry} was not restored.`);
+            }
+            continue;
+          }
           if (exactJSON(observed[key]) !== exactJSON(value)) throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `Replacement or rollback-original property ${key} was not restored.`);
         }
         for (const key of ["x", "y", "rotation", "mirror", "addIntoBom", "addIntoPcb"]) {
@@ -12358,7 +13961,7 @@
     try {
       created = await place({ libraryUuid: target.libraryUuid, uuid: target.uuid }, carryProps, (id) => {
         attemptedCandidateId = id;
-      });
+      }, true);
     } catch (err) {
       placeError = err;
     }
@@ -12754,27 +14357,44 @@
     let pinX = payloadPinX;
     let pinY = payloadPinY;
     if (!hasCoord && designator && pinNumber) {
+      const units = [];
+      const at = /* @__PURE__ */ new Map();
       for (const c of components ?? []) {
         if ((c.getState_Designator?.() ?? "") !== designator) continue;
+        const cid = c.getState_PrimitiveId();
         let pins;
         try {
-          pins = await eda.sch_PrimitiveComponent.getAllPinsByPrimitiveId(c.getState_PrimitiveId());
-        } catch {
-          continue;
+          pins = await eda.sch_PrimitiveComponent.getAllPinsByPrimitiveId(cid);
+        } catch (err) {
+          throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `disconnect: pins of "${designator}" (${cid}) unreadable; no mutation: ${describeThrown(err)}`);
         }
+        const numbers = [];
         for (const p of pins ?? []) {
-          if (String(p.getState_PinNumber?.() ?? "") === pinNumber) {
-            pinX = p.getState_X();
-            pinY = p.getState_Y();
-          }
+          const n = String(p.getState_PinNumber?.() ?? "");
+          numbers.push(n);
+          if (n === pinNumber) at.set(cid, { x: p.getState_X(), y: p.getState_Y() });
         }
+        units.push({
+          primitiveId: cid,
+          uniqueId: String(c.getState_UniqueId?.() ?? ""),
+          subPartName: String(c.getState_SubPartName?.() ?? ""),
+          pinNumbers: numbers
+        });
       }
-      if (pinX === void 0 || pinY === void 0) {
+      if (units.length === 0) {
         throw new ActionError(
           ErrorCodes.EDA_CALL_FAILED,
           `Pin ${designator}:${pinNumber} not found on the current schematic.`
         );
       }
+      let owner;
+      try {
+        owner = [...routePinsToUnits(designator, units, [pinNumber]).keys()][0];
+      } catch (err) {
+        throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `disconnect: ${describeThrown(err)}`);
+      }
+      pinX = at.get(owner).x;
+      pinY = at.get(owner).y;
     }
     const TOL = WIRE_CONTACT_EPS;
     const targetAnchors = [];
@@ -12956,23 +14576,26 @@
     const uuid = requireString(payload, "uuid");
     const requestedSplitScreenId = optionalString(payload, "splitScreenId")?.trim() || void 0;
     let splitScreenId = requestedSplitScreenId;
+    let tabId;
     if (splitScreenId === void 0) {
       try {
         const current = await eda.dmt_SelectControl.getCurrentDocumentInfo();
         if (typeof current?.tabId === "string" && current.tabId.trim()) {
-          const split = await eda.dmt_EditorControl.getSplitScreenIdByTabId(current.tabId);
-          if (typeof split === "string" && split.trim()) {
-            splitScreenId = split;
+          if (current.uuid === uuid) tabId = current.tabId;
+          else {
+            const split = await eda.dmt_EditorControl.getSplitScreenIdByTabId(current.tabId);
+            if (typeof split === "string" && split.trim()) splitScreenId = split;
           }
         }
       } catch {
       }
     }
-    let tabId;
-    try {
-      tabId = splitScreenId === void 0 ? await eda.dmt_EditorControl.openDocument(uuid) : await eda.dmt_EditorControl.openDocument(uuid, splitScreenId);
-    } catch (err) {
-      throw edaError(err, "Failed to open document.");
+    if (tabId === void 0) {
+      try {
+        tabId = splitScreenId === void 0 ? await eda.dmt_EditorControl.openDocument(uuid) : await eda.dmt_EditorControl.openDocument(uuid, splitScreenId);
+      } catch (err) {
+        throw edaError(err, "Failed to open document.");
+      }
     }
     if (tabId === void 0) {
       throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `Failed to open document "${uuid}".`);
@@ -13096,26 +14719,26 @@
               const serializedPad = serializePcbPad(pad);
               serializedPads.push(serializedPad);
               coverage.pads.serialized++;
-              const geometry = serializedPad.availability;
-              if (geometry.shape === "available" && geometry.specialPad === "available") coverage.pads.geometryAvailable++;
+              const geometry2 = serializedPad.availability;
+              if (geometry2.shape === "available" && geometry2.specialPad === "available") coverage.pads.geometryAvailable++;
               else coverage.pads.geometryUnavailable++;
             } catch (err) {
-              const failure = {
+              const failure2 = {
                 index,
                 componentPrimitiveId,
                 error: { code: "pad-serialization-failed", message: describeThrown(err) }
               };
               try {
                 const id = pad?.getState_PrimitiveId?.();
-                if (id !== void 0 && id !== null) failure.primitiveId = id;
+                if (id !== void 0 && id !== null) failure2.primitiveId = id;
               } catch {
               }
               try {
                 const number = pad?.getState_PadNumber?.();
-                if (number !== void 0 && number !== null) failure.padNumber = number;
+                if (number !== void 0 && number !== null) failure2.padNumber = number;
               } catch {
               }
-              padFailures.push(failure);
+              padFailures.push(failure2);
               coverage.pads.failed++;
             }
           }
@@ -13135,8 +14758,8 @@
       }
       serialized.push(record3);
     }
-    const partial2 = coverage.pads.unavailable > 0 || coverage.bbox.unavailable > 0 || coverage.pads.geometryUnavailable > 0;
-    return { result: { components: serialized, count: serialized.length, partial: partial2, incomplete: partial2, coverage } };
+    const partial3 = coverage.pads.unavailable > 0 || coverage.bbox.unavailable > 0 || coverage.pads.geometryUnavailable > 0;
+    return { result: { components: serialized, count: serialized.length, partial: partial3, incomplete: partial3, coverage } };
   };
   var PCB_LAYER_ALIASES = {
     top: 1,
@@ -13321,16 +14944,94 @@
     ground: "PLANE",
     gnd: "PLANE"
   };
+  var STACKUP_UPSTREAM_ISSUE = "easyeda/easyeda-api-sdk#44";
+  var INNER_LAYER_MIN = 15;
+  var INNER_LAYER_MAX = 44;
+  function stackupHostVersion() {
+    try {
+      const read = eda.sys_Environment?.getEditorCurrentVersion;
+      const value = typeof read === "function" ? read.call(eda.sys_Environment) : void 0;
+      return typeof value === "string" && value.trim() ? value.trim() : null;
+    } catch {
+      return null;
+    }
+  }
+  function stackupOpReason(outcome) {
+    switch (outcome) {
+      case "host-rejected":
+        return "HOST_MODIFY_LAYER_REJECTED";
+      case "host-noop":
+        return "HOST_MODIFY_LAYER_TRUE_NOOP";
+      case "verification-failed":
+        return "HOST_READBACK_UNVERIFIED";
+      default:
+        return void 0;
+    }
+  }
   var pcbStackupSet = async (payload) => {
     const count = optionalNumber(payload, "count");
-    const beforeLayers = await eda.pcb_Layer.getAllLayers();
+    const initialLayers = await eda.pcb_Layer.getAllLayers();
     const beforeCount = await eda.pcb_Layer.getTheNumberOfCopperLayers();
+    const hostVersion = stackupHostVersion();
     let setCount = null;
     if (count != null) {
       const allowed = [2, 4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32];
       if (!allowed.includes(count)) {
         throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, `count must be an even number 2..32, got ${count}`);
       }
+    }
+    const entries2 = [];
+    const layers = payload.layers;
+    const targetCount = count ?? beforeCount;
+    const lastInner = INNER_LAYER_MIN + Math.max(0, Number(targetCount) - 2) - 1;
+    if (Array.isArray(layers)) {
+      for (const spec of layers) {
+        if (!spec || typeof spec !== "object") {
+          continue;
+        }
+        const s = spec;
+        const id = s.id ?? s.layer;
+        if (typeof id !== "number" || !Number.isInteger(id)) {
+          throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, "each layers[] entry needs an integer numeric id/layer");
+        }
+        if (id < INNER_LAYER_MIN || id > INNER_LAYER_MAX) {
+          throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `layer ${id} is not an inner layer; only inner layers ${INNER_LAYER_MIN}..${INNER_LAYER_MAX} accept a type/name change`);
+        }
+        if (id > lastInner) {
+          throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `layer ${id} is not an inner layer of a ${targetCount}-layer stackup (inner layers ${INNER_LAYER_MIN}..${lastInner})`);
+        }
+        const ops = [];
+        if (typeof s.type === "string") {
+          const mapped = STACKUP_LAYER_TYPE[s.type.trim().toLowerCase()];
+          if (!mapped) {
+            throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, `layer type must be signal|plane, got "${String(s.type)}"`);
+          }
+          ops.push({ field: "type", requested: mapped, before: null, written: null });
+        }
+        if (typeof s.name === "string") {
+          ops.push({ field: "name", requested: s.name, before: null, written: null });
+        }
+        if (ops.length === 0) {
+          throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, `layer ${id} entry needs type and/or name`);
+        }
+        entries2.push({ id, ops });
+      }
+    }
+    const layerIssue = (layerTable, id) => {
+      const before = layerTable.find((layer) => Number(layer.id) === id);
+      if (!before) return `layer ${id} is not present in the current stackup`;
+      if (Number(before.layerStatus) === 0) return `layer ${id} is not enabled in this stackup (layerStatus=0); enable the layer first`;
+      if (before.locked === true) return `layer ${id} is locked; unlock it before changing its type or name`;
+      return null;
+    };
+    const countWillChange = count != null && beforeCount !== count;
+    if (!countWillChange) {
+      for (const entry of entries2) {
+        const issue = layerIssue(initialLayers, entry.id);
+        if (issue) throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, issue);
+      }
+    }
+    if (count != null) {
       try {
         if (beforeCount !== count) {
           setCount = await eda.pcb_Layer.setTheNumberOfCopperLayers(count);
@@ -13339,41 +15040,35 @@
         throw edaError(err, `Failed to set copper layer count to ${count}.`);
       }
     }
+    const workingLayers = count != null && beforeCount !== count ? await eda.pcb_Layer.getAllLayers() : initialLayers;
     const modified = [];
-    const layers = payload.layers;
-    if (Array.isArray(layers)) {
-      for (const spec of layers) {
-        if (!spec || typeof spec !== "object") {
+    for (const { id, ops } of entries2) {
+      const before = workingLayers.find((layer) => Number(layer.id) === id) ?? null;
+      const requested = {
+        ...ops.some((op) => op.field === "type") ? { type: ops.find((op) => op.field === "type").requested } : {},
+        ...ops.some((op) => op.field === "name") ? { name: ops.find((op) => op.field === "name").requested } : {}
+      };
+      const issue = layerIssue(workingLayers, id);
+      if (issue) {
+        modified.push({ layer: id, before, ...requested, requested, operations: [], refused: issue });
+        continue;
+      }
+      for (const op of ops) {
+        op.before = before?.[op.field] ?? null;
+        if (op.before === op.requested) {
+          op.outcome = "already-matches";
           continue;
         }
-        const s = spec;
-        const id = s.id ?? s.layer;
-        if (typeof id !== "number") {
-          throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, "each layers[] entry needs a numeric id/layer");
-        }
-        const prop = {};
-        if (typeof s.type === "string") {
-          const mapped = STACKUP_LAYER_TYPE[s.type.trim().toLowerCase()];
-          if (!mapped) {
-            throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, `layer type must be signal|plane, got "${String(s.type)}"`);
-          }
-          prop.type = mapped;
-        }
-        if (typeof s.name === "string") {
-          prop.name = s.name;
-        }
-        const before = beforeLayers.find((layer) => Number(layer.id) === id);
-        const alreadyMatches = (!prop.type || before?.type === prop.type) && (!prop.name || before?.name === prop.name);
-        let written = null;
         try {
-          if (!alreadyMatches) {
-            written = await eda.pcb_Layer.modifyLayer(id, prop);
-          }
+          op.written = await eda.pcb_Layer.modifyLayer(
+            id,
+            { [op.field]: op.requested }
+          );
         } catch (err) {
-          throw edaError(err, `Failed to modify layer ${id} (only inner layers accept a type change).`);
+          op.error = describeThrown(err);
         }
-        modified.push({ layer: id, before: before ?? null, written, ...prop });
       }
+      modified.push({ layer: id, before, ...requested, requested, operations: ops });
     }
     const allLayers = await eda.pcb_Layer.getAllLayers();
     const copperLayerCount = await eda.pcb_Layer.getTheNumberOfCopperLayers();
@@ -13381,16 +15076,43 @@
     for (const item of modified) {
       const actual = allLayers.find((layer) => Number(layer.id) === item.layer) ?? null;
       item.actual = actual;
-      item.verified = !!actual && (item.type == null || actual.type === item.type) && (item.name == null || actual.name === item.name);
-      item.changed = !!actual && !!item.before && (actual.type !== item.before.type || actual.name !== item.before.name);
+      if (typeof item.refused === "string") {
+        Object.assign(item, { verified: false, changed: false, written: null, outcome: "refused", reason: "LAYER_REFUSED_AFTER_COUNT_CHANGE" });
+        continue;
+      }
+      const ops = item.operations;
+      for (const op of ops) {
+        op.actual = actual ? actual[op.field] ?? null : null;
+        op.verified = !!actual && op.actual === op.requested;
+        if (op.outcome === "already-matches") {
+          op.verified = true;
+        } else if (op.error) {
+          op.outcome = "verification-failed";
+        } else if (op.written === false) {
+          op.outcome = op.verified ? "already-matches" : "host-rejected";
+        } else if (op.written === true) {
+          op.outcome = op.verified ? "verified" : "host-noop";
+        } else {
+          op.outcome = "verification-failed";
+        }
+        op.reason = stackupOpReason(op.outcome);
+      }
+      item.verified = ops.every((op) => op.verified === true);
+      item.changed = ops.some((op) => op.before !== op.actual);
+      item.written = ops.some((op) => op.written === false) ? false : ops.some((op) => op.written === true) ? true : null;
+      item.outcome = !item.verified ? ops.find((op) => op.outcome === "host-rejected")?.outcome ?? ops.find((op) => op.outcome === "host-noop")?.outcome ?? "verification-failed" : item.changed ? "verified" : "already-matches";
+      item.reason = ops.find((op) => op.reason)?.reason;
     }
     const layersVerified = modified.every((item) => item.verified === true);
     const verified = countVerified && layersVerified;
     const changed = copperLayerCount !== beforeCount || modified.some((item) => item.changed === true);
-    const partial2 = changed && !verified;
+    const partial3 = changed && !verified;
+    const typeOps = modified.flatMap((item) => item.operations.filter((op) => op.field === "type"));
+    const typeSupport = typeOps.some((op) => op.outcome === "host-rejected" || op.outcome === "host-noop") ? "unsupported" : typeOps.some((op) => op.outcome === "verified") ? "supported" : "not-probed";
+    const reason = modified.map((item) => item.reason).find((value) => typeof value === "string");
     return {
       result: {
-        before: { copperLayerCount: beforeCount, layers: beforeLayers },
+        before: { copperLayerCount: beforeCount, layers: initialLayers },
         requested: { ...count == null ? {} : { copperLayerCount: count }, ...Array.isArray(layers) ? { layers } : {} },
         copperLayerCount,
         setCount,
@@ -13400,9 +15122,19 @@
         layersVerified,
         changed,
         verified,
-        partial: partial2
+        partial: partial3,
+        hostVersion,
+        layerTypeChangeSupport: {
+          status: typeSupport,
+          hostVersion,
+          api: "pcb_Layer.modifyLayer",
+          upstreamIssue: STACKUP_UPSTREAM_ISSUE
+        },
+        ...reason ? { reason } : {}
       },
-      ...verified ? {} : { warnings: ["PCB stackup was not fully applied; inspect each layer written/actual field before continuing."] }
+      ...verified ? {} : { warnings: [
+        `PCB stackup was not fully applied${reason ? ` (${reason})` : ""}; inspect each layer outcome/actual field before continuing.` + (typeSupport === "unsupported" ? ` Inner-layer type changes are rejected by this host (${hostVersion ?? "unknown version"}); see ${STACKUP_UPSTREAM_ISSUE}.` : "")
+      ] }
     };
   };
   function silkOverlap(a, b, m) {
@@ -13425,15 +15157,15 @@
   }
   async function boardOutlineIds(strict = false) {
     const ids = [];
-    const inventory = (value, name2) => strict ? silkInventory(value, name2) : value ?? [];
+    const inventory2 = (value, name2) => strict ? silkInventory(value, name2) : value ?? [];
     const layer = (value) => {
       if (strict && (typeof value !== "number" || !Number.isFinite(value))) throw new Error("Outline primitive layer unavailable");
       return Number(value);
     };
-    for (const l of inventory(await eda.pcb_PrimitiveLine.getAll(), "outline lines")) if (layer(l.getState_Layer()) === 11) ids.push(l.getState_PrimitiveId());
-    for (const a of inventory(await eda.pcb_PrimitiveArc.getAll(), "outline arcs")) if (layer(a.getState_Layer()) === 11) ids.push(a.getState_PrimitiveId());
+    for (const l of inventory2(await eda.pcb_PrimitiveLine.getAll(), "outline lines")) if (layer(l.getState_Layer()) === 11) ids.push(l.getState_PrimitiveId());
+    for (const a of inventory2(await eda.pcb_PrimitiveArc.getAll(), "outline arcs")) if (layer(a.getState_Layer()) === 11) ids.push(a.getState_PrimitiveId());
     try {
-      for (const p of inventory(await eda.pcb_PrimitivePolyline.getAll(), "outline polylines")) if (layer(p.getState_Layer()) === 11) ids.push(p.getState_PrimitiveId());
+      for (const p of inventory2(await eda.pcb_PrimitivePolyline.getAll(), "outline polylines")) if (layer(p.getState_Layer()) === 11) ids.push(p.getState_PrimitiveId());
     } catch (err) {
       if (strict) throw err;
     }
@@ -13570,9 +15302,9 @@
           ...layer === 12 ? {} : { layer: layer === 2 || layer === 4 ? 4 : 3 }
         });
       }
-      for (const text2 of silkInventory(await eda.pcb_PrimitiveString.getAll(), "strings")) {
-        const layer = readLayer(text2.getState_Layer());
-        if (onSilk(layer)) obs.push({ rect: await bbox1(text2.getState_PrimitiveId()), kind: "FROZEN", owner: text2.getState_PrimitiveId(), m: Clabel, layer });
+      for (const text3 of silkInventory(await eda.pcb_PrimitiveString.getAll(), "strings")) {
+        const layer = readLayer(text3.getState_Layer());
+        if (onSilk(layer)) obs.push({ rect: await bbox1(text3.getState_PrimitiveId()), kind: "FROZEN", owner: text3.getState_PrimitiveId(), m: Clabel, layer });
       }
       const selected = new Set(items.map((it) => it.attrId));
       for (const attr of silkInventory(await eda.pcb_PrimitiveAttribute.getAll(), "attributes")) {
@@ -13790,29 +15522,29 @@
   }
   function pcbSilkAttributeVisibility(primitive) {
     const result = {};
-    for (const [field, getter, prefix] of [
+    for (const [field, getter, prefix2] of [
       ["valueVisible", "getState_ValueVisible", "visibility"],
       ["keyVisible", "getState_KeyVisible", "keyVisibility"]
     ]) {
       if (typeof primitive[getter] !== "function") {
-        result[`${prefix}Availability`] = "unknown";
-        result[`${prefix}Error`] = "missing-getter";
+        result[`${prefix2}Availability`] = "unknown";
+        result[`${prefix2}Error`] = "missing-getter";
         continue;
       }
-      result[`${prefix}Source`] = getter;
+      result[`${prefix2}Source`] = getter;
       try {
         const value = primitive[getter]();
         if (typeof value !== "boolean") {
-          result[`${prefix}Availability`] = "unknown";
-          result[`${prefix}Error`] = "invalid-result";
+          result[`${prefix2}Availability`] = "unknown";
+          result[`${prefix2}Error`] = "invalid-result";
           continue;
         }
         result[field] = value;
         if (field === "valueVisible") result.visible = value;
-        result[`${prefix}Availability`] = "available";
+        result[`${prefix2}Availability`] = "available";
       } catch (err) {
-        result[`${prefix}Availability`] = "unknown";
-        result[`${prefix}Error`] = err instanceof Error ? err.message : String(err);
+        result[`${prefix2}Availability`] = "unknown";
+        result[`${prefix2}Error`] = err instanceof Error ? err.message : String(err);
       }
     }
     return result;
@@ -13899,7 +15631,7 @@
     return { result: { texts, count: texts.length } };
   };
   var pcbSilkAdd = async (payload) => {
-    const text2 = requireString(payload, "text");
+    const text3 = requireString(payload, "text");
     const x = requireNumber(payload, "x");
     const y = requireNumber(payload, "y");
     const layer = optionalNumber(payload, "layer") ?? PCB_TOP_SILK;
@@ -13924,7 +15656,7 @@
         layer,
         x,
         y,
-        text2,
+        text3,
         fontFamily,
         fontSize,
         lineWidth,
@@ -14018,8 +15750,8 @@
       throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, "primitiveIds must contain distinct nonempty IDs.");
     }
     const baseProps = {};
-    const fields2 = ["x", "y", "rotation", "fontFamily", "fontSize", "lineWidth", "text", "mirror", "reverse"];
-    for (const k of fields2) {
+    const fields4 = ["x", "y", "rotation", "fontFamily", "fontSize", "lineWidth", "text", "mirror", "reverse"];
+    for (const k of fields4) {
       if (!Object.prototype.hasOwnProperty.call(payload, k)) continue;
       const value = payload[k];
       if (k === "mirror" || k === "reverse") {
@@ -14168,6 +15900,44 @@
     }
     const verified = results.length === ids.length && results.every((r) => r.verified === true);
     return { result: { align: align || void 0, count: results.length, requestedIds: ids, verified, partial: !verified && appliedIds.length > 0, appliedIds, results } };
+  };
+  var pcbSilkDelete = async (payload) => {
+    const id = requireString(payload, "primitiveId");
+    for (const key of Object.keys(payload)) {
+      if (key !== "primitiveId") throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `Unsupported pcb.silk.delete field ${key}; only primitiveId is accepted.`);
+    }
+    let target;
+    try {
+      target = await eda.pcb_PrimitiveString.get(id);
+    } catch (err) {
+      throw edaError(err, `Failed to read silkscreen string ${id}; no delete was attempted.`);
+    }
+    if (!target || target.getState_PrimitiveId() !== id) {
+      throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `Free string ${id} not found or ID readback mismatched (designator/value attributes are not deletable here); no delete was attempted.`);
+    }
+    const layer = pcbPrimLayer(target);
+    if (!isPcbSilkLayer(layer)) {
+      throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `String ${id} is on layer ${layer}, not silkscreen layer 3/4; no delete was attempted.`);
+    }
+    if (pcbPrimLocked(target)) {
+      throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `String ${id} is locked; unlock it deliberately before deleting. No delete was attempted.`);
+    }
+    const text3 = target.getState_Text();
+    let deleted;
+    try {
+      deleted = await eda.pcb_PrimitiveString.delete(id) === true;
+    } catch (err) {
+      throw edaError(err, `pcb_PrimitiveString.delete failed for ${id}; it may already be deleted. Read pcb.silk.list before retrying.`);
+    }
+    let fresh;
+    let readable = false;
+    try {
+      fresh = await eda.pcb_PrimitiveString.getAll();
+      readable = Array.isArray(fresh);
+    } catch {
+    }
+    const verified = deleted && readable && !fresh.some((o) => o.getState_PrimitiveId() === id);
+    return { result: { primitiveId: id, text: text3, layer, deleted, verified, ...!verified ? { partial: true } : {} } };
   };
   var pcbSilkNetnames = async (payload) => {
     const zoneRect = payload.zone_rect;
@@ -14332,8 +16102,8 @@
       }
       return true;
     };
-    const estimateLabelBbox = (x, y, text2) => {
-      const textLen = Math.max(2, text2.length) * fontSize * 0.6;
+    const estimateLabelBbox = (x, y, text3) => {
+      const textLen = Math.max(2, text3.length) * fontSize * 0.6;
       return { minX: x, minY: y - fontSize, maxX: x + textLen, maxY: y };
     };
     let components = [];
@@ -14538,12 +16308,24 @@
     }
     try {
       const pairsRaw = await eda.pcb_Drc.getAllDifferentialPairs();
-      const pairs = (Array.isArray(pairsRaw) ? pairsRaw : Object.values(pairsRaw ?? {})).filter((p) => !!p && typeof p === "object" && "positiveNet" in p && "negativeNet" in p);
-      result.differentialPairs = await Promise.all(pairs.map(async (p) => {
+      const entries2 = Array.isArray(pairsRaw) ? pairsRaw : Object.values(pairsRaw ?? {});
+      const isPair = (p) => !!p && typeof p === "object" && typeof p.positiveNet === "string" && typeof p.negativeNet === "string";
+      const unrecognized = entries2.filter((p) => !isPair(p));
+      if (unrecognized.length) result.differentialPairsUnrecognized = unrecognized;
+      result.differentialPairs = await Promise.all(entries2.filter(isPair).map(async (p) => {
         const lp = await len(p.positiveNet);
         const ln = await len(p.negativeNet);
-        const skew = typeof lp === "number" && typeof ln === "number" ? Math.abs(lp - ln) : null;
-        return { name: p.name, positiveNet: p.positiveNet, negativeNet: p.negativeNet, positiveLength: lp, negativeLength: ln, skew };
+        const skew = typeof lp === "number" && typeof ln === "number" ? Math.round(Math.abs(lp - ln) * 1e3) / 1e3 : null;
+        const missing = [typeof lp === "number" ? "" : `positive net ${p.positiveNet}`, typeof ln === "number" ? "" : `negative net ${p.negativeNet}`].filter(Boolean);
+        return {
+          name: p.name,
+          positiveNet: p.positiveNet,
+          negativeNet: p.negativeNet,
+          positiveLength: lp,
+          negativeLength: ln,
+          skew,
+          ...skew === null ? { skewUnavailable: `pcb_Net.getNetLength returned no number for ${missing.join(" and ")}` } : {}
+        };
       }));
     } catch (err) {
       result.differentialPairsError = describeThrown(err);
@@ -15189,7 +16971,7 @@
       if (created.schematicUuid) await attempt(`schematic ${created.schematicUuid}`, () => eda.dmt_Schematic.deleteSchematic(created.schematicUuid));
       return notes;
     };
-    const fail3 = async (step, err) => {
+    const fail4 = async (step, err) => {
       const notes = await rollback();
       const cause = err === void 0 ? "host returned nothing" : err instanceof Error ? err.message : String(err);
       throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `board.new failed at ${step} (${cause}); rolled back what this call created \u2014 verify with board.list before retrying.`, `rollback: ${notes.join("; ") || "nothing to undo"}`);
@@ -15197,28 +16979,28 @@
     try {
       created.schematicUuid = await eda.dmt_Schematic.createSchematic();
     } catch (err) {
-      return fail3("createSchematic", err);
+      return fail4("createSchematic", err);
     }
-    if (!created.schematicUuid) return fail3("createSchematic");
+    if (!created.schematicUuid) return fail4("createSchematic");
     try {
       created.boardName = await eda.dmt_Board.createBoard(created.schematicUuid);
     } catch (err) {
-      return fail3("createBoard", err);
+      return fail4("createBoard", err);
     }
-    if (!created.boardName) return fail3("createBoard");
+    if (!created.boardName) return fail4("createBoard");
     try {
       created.pcbUuid = await eda.dmt_Pcb.createPcb(created.boardName);
     } catch (err) {
-      return fail3("createPcb", err);
+      return fail4("createPcb", err);
     }
-    if (!created.pcbUuid) return fail3("createPcb");
+    if (!created.pcbUuid) return fail4("createPcb");
     let pageUuid;
     try {
       pageUuid = (await eda.dmt_Schematic.getSchematicInfo(created.schematicUuid))?.page?.[0]?.uuid ?? await eda.dmt_Schematic.createSchematicPage(created.schematicUuid);
     } catch (err) {
-      return fail3("createSchematicPage", err);
+      return fail4("createSchematicPage", err);
     }
-    if (!pageUuid) return fail3("createSchematicPage");
+    if (!pageUuid) return fail4("createSchematicPage");
     let boardName = created.boardName;
     const warnings = [];
     const notApplied = [];
@@ -15428,9 +17210,9 @@
     let duplicateUniqueIds = [];
     let identityInventoryAvailable = false;
     try {
-      const inventory = await eda.pcb_PrimitiveComponent.getAll();
-      if (Array.isArray(inventory)) {
-        duplicateUniqueIds = pcbImportDuplicateIdentities(inventory.map((component) => ({
+      const inventory2 = await eda.pcb_PrimitiveComponent.getAll();
+      if (Array.isArray(inventory2)) {
+        duplicateUniqueIds = pcbImportDuplicateIdentities(inventory2.map((component) => ({
           uniqueId: component.getState_UniqueId(),
           primitiveId: component.getState_PrimitiveId()
         })));
@@ -15440,7 +17222,7 @@
     }
     const noChanges = imported === true && confirmOutcome === "no-dialog" && componentsAfter === componentsBefore;
     const verified = imported === true && (confirmOutcome === "applied" || noChanges) && identityInventoryAvailable && duplicateUniqueIds.length === 0 && componentsAfter >= 0;
-    const partial2 = !verified && (imported === true || confirmOutcome === "dialog-open");
+    const partial3 = !verified && (imported === true || confirmOutcome === "dialog-open");
     if (verified && recomputeRatline) {
       try {
         await eda.pcb_Document.startCalculatingRatline();
@@ -15461,14 +17243,14 @@
         confirmationClickCount: confirmOutcome === "applied" || confirmOutcome === "dialog-open" ? 1 : 0,
         identityInventoryAvailable,
         duplicateUniqueIds,
-        partial: partial2,
+        partial: partial3,
         verified,
         createdBoard,
         // Read schematic/pcb defensively: a Board can legitimately hold only one
         // side (e.g. after a rebuild the schematic ref may be a deleted/orphaned
         // UUID), so `board.schematic.uuid` would crash — mirror serializeBoard.
         board: board ? { name: board.name, schematicUuid: board.schematic?.uuid ?? null, pcbUuid: board.pcb?.uuid ?? null } : null,
-        reason: partial2 ? "import not verified: confirmation dialog still open, duplicate uniqueIds, or unreadable identity inventory; preserve returned IDs and fresh state, do not repeat import" : imported ? confirmOutcome === "no-button" ? 'the \u786E\u8BA4\u5BFC\u5165\u4FE1\u606F / "Confirm Importing changes information" dialog is open but its \u5E94\u7528\u4FEE\u6539 / "Apply Changes" button was not found \u2014 stop and inspect the dialog/readback; update the typed import handler before retrying' : null : "importChanges returned false \u2014 the PCB may be floating (no linked schematic) or schematicUuid is invalid."
+        reason: partial3 ? "import not verified: confirmation dialog still open, duplicate uniqueIds, or unreadable identity inventory; preserve returned IDs and fresh state, do not repeat import" : imported ? confirmOutcome === "no-button" ? 'the \u786E\u8BA4\u5BFC\u5165\u4FE1\u606F / "Confirm Importing changes information" dialog is open but its \u5E94\u7528\u4FEE\u6539 / "Apply Changes" button was not found \u2014 stop and inspect the dialog/readback; update the typed import handler before retrying' : null : "importChanges returned false \u2014 the PCB may be floating (no linked schematic) or schematicUuid is invalid."
       }
     };
   };
@@ -15676,8 +17458,8 @@
     let actualUniqueId = null;
     let bindingVerified = false;
     try {
-      const inventory = await eda.pcb_PrimitiveComponent.getAll();
-      const fresh = Array.isArray(inventory) ? inventory.find((c) => c.getState_PrimitiveId() === id) : void 0;
+      const inventory2 = await eda.pcb_PrimitiveComponent.getAll();
+      const fresh = Array.isArray(inventory2) ? inventory2.find((c) => c.getState_PrimitiveId() === id) : void 0;
       if (fresh) {
         actualDesignator = fresh.getState_Designator() ?? null;
         actualUniqueId = fresh.getState_UniqueId() ?? null;
@@ -15788,17 +17570,17 @@
         "DSN export returned no file \u2014 the PCB may be empty or have no nets (run pcb.import_changes first)."
       );
     }
-    let text2 = await file.text();
+    let text3 = await file.text();
     let keepouts = 0;
     if (inject) {
       try {
-        const injected = await injectRegionKeepouts(text2);
-        text2 = injected.text;
+        const injected = await injectRegionKeepouts(text3);
+        text3 = injected.text;
         keepouts = injected.count;
       } catch {
       }
     }
-    const outFile = new File([text2], file.name || fileName, { type: "text/plain" });
+    const outFile = new File([text3], file.name || fileName, { type: "text/plain" });
     const artifact = await blobToArtifact(outFile, "pcb_dsn", file.name || fileName, "text/plain");
     return { result: { artifactId: artifact.id, fileName: file.name || fileName, size: outFile.size, keepouts }, artifacts: [artifact] };
   };
@@ -16064,9 +17846,9 @@
       throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, 'Missing required object field "patch".');
     }
     const patch = normalizePcbComponentPatch(rawPatch);
-    const inventory = await eda.pcb_PrimitiveComponent.getAll();
-    if (!Array.isArray(inventory)) throw new ActionError(ErrorCodes.INVALID_STATE, "PCB component inventory unavailable; modification was not dispatched.");
-    if (!inventory.some((c) => c.getState_PrimitiveId() === primitiveId)) {
+    const inventory2 = await eda.pcb_PrimitiveComponent.getAll();
+    if (!Array.isArray(inventory2)) throw new ActionError(ErrorCodes.INVALID_STATE, "PCB component inventory unavailable; modification was not dispatched.");
+    if (!inventory2.some((c) => c.getState_PrimitiveId() === primitiveId)) {
       throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `PCB component primitive ID not found: ${primitiveId}. Pull fresh IDs from pcb list; no modification was dispatched.`);
     }
     let component;
@@ -17613,12 +19395,12 @@
         continue;
       }
       if (typeof r === "string") {
-        const normalized = r.trim().toLowerCase();
-        if (/^\d+$/.test(normalized)) {
-          out.push(Number(normalized));
+        const normalized2 = r.trim().toLowerCase();
+        if (/^\d+$/.test(normalized2)) {
+          out.push(Number(normalized2));
           continue;
         }
-        const v = REGION_RULE_BY_NAME[normalized];
+        const v = REGION_RULE_BY_NAME[normalized2];
         if (v == null) {
           throw new ActionError(
             ErrorCodes.MISSING_PAYLOAD_FIELD,
@@ -17845,6 +19627,78 @@
       };
     }
   };
+  function footprintSourceFailure(err) {
+    return err instanceof FootprintSourceError ? { code: err.code, detail: err.message } : { code: "read-failed", detail: describeThrown(err) };
+  }
+  var pcbFootprintHoles = async () => {
+    let components;
+    try {
+      components = await eda.pcb_PrimitiveComponent.getAll();
+    } catch (err) {
+      throw edaError(err, "Failed to list PCB components.");
+    }
+    const footprints = /* @__PURE__ */ new Map();
+    const placed = [];
+    let projectSource;
+    const readProjectSource = () => {
+      projectSource ??= (async () => {
+        if (typeof eda.sys_FileManager?.getProjectFile !== "function") {
+          throw new Error("official project source export is unavailable");
+        }
+        const file = await withTimeout(
+          eda.sys_FileManager.getProjectFile("easyeda-agent-footprint-holes.epro2", void 0, "epro2"),
+          1e4,
+          "footprint hole project source timed out after 10000ms"
+        );
+        if (!file) throw new Error("official project source export returned nothing");
+        return readProjectNativeSourceArchive(file);
+      })();
+      return projectSource;
+    };
+    for (const component of components ?? []) {
+      const ref = readDeviceFootprint({ footprint: component.getState_Footprint() });
+      const key = ref.uuid && ref.libraryUuid ? `${ref.uuid}|${ref.libraryUuid}` : "";
+      placed.push({ primitiveId: component.getState_PrimitiveId(), designator: component.getState_Designator(), footprintKey: key || null });
+      if (!key || footprints.has(key)) continue;
+      const entry = { key, uuid: ref.uuid, libraryUuid: ref.libraryUuid, name: ref.name || null };
+      footprints.set(key, entry);
+      let libraryFailure;
+      try {
+        const file = await withTimeout(
+          eda.sys_FileManager.getFootprintFileByFootprintUuid(ref.uuid, ref.libraryUuid, "elibz2"),
+          5e3,
+          `getFootprintFileByFootprintUuid ${ref.uuid} (elibz2) timed out after 5000ms`
+        );
+        if (!file) throw new Error("official footprint file read returned nothing");
+        const parsed = parseFootprintSourceHoles(await readFootprintLibrarySourceArchive(file), ref.uuid);
+        Object.assign(entry, { status: "available", sourceKind: "library", fileType: "elibz2", pads: parsed.pads, fills: parsed.fills });
+      } catch (err) {
+        libraryFailure = err;
+      }
+      if (entry.status === "available") continue;
+      const library = footprintSourceFailure(libraryFailure);
+      try {
+        const parsed = parseFootprintSourceHoles(projectFootprintSourceByUuid(await readProjectSource(), ref.uuid), ref.uuid);
+        Object.assign(entry, {
+          status: "available",
+          sourceKind: "project-epro2",
+          fileType: "epro2",
+          pads: parsed.pads,
+          fills: parsed.fills,
+          fallbackReasonCode: library.code,
+          fallbackReason: library.detail
+        });
+      } catch (projectError) {
+        const project = footprintSourceFailure(projectError);
+        Object.assign(entry, {
+          status: "unknown",
+          reasonCode: library.code,
+          reason: `library ${library.code}: ${library.detail}; project ${project.code}: ${project.detail}`
+        });
+      }
+    }
+    return { result: { components: placed, footprints: [...footprints.values()] } };
+  };
   var pcbFillList = async (payload) => {
     const layer = optionalNumber(payload, "layer");
     const net = optionalString(payload, "net");
@@ -17902,9 +19756,38 @@
     }
     return { result: { deleted, primitiveIds: ids } };
   };
+  async function precisePcbPrimitive(primitive) {
+    const toAsync = primitive.toAsync;
+    if (typeof toAsync !== "function") return null;
+    let asyncPrimitive;
+    try {
+      asyncPrimitive = toAsync.call(primitive);
+    } catch {
+      return null;
+    }
+    const reset = asyncPrimitive?.reset;
+    if (typeof reset !== "function") return null;
+    try {
+      const exact = await reset.call(asyncPrimitive);
+      const beforeId = primitive.getState_PrimitiveId?.();
+      const afterId = exact.getState_PrimitiveId?.();
+      if (typeof beforeId === "string" && typeof afterId === "string" && beforeId !== afterId) return null;
+      return exact;
+    } catch {
+      return null;
+    }
+  }
+  function pcbListPrecision(requested, fallbacks) {
+    return {
+      precise: requested && fallbacks.length === 0,
+      precision: !requested ? "display" : fallbacks.length === 0 ? "exact" : "mixed",
+      ...fallbacks.length > 0 ? { preciseFallbacks: fallbacks } : {}
+    };
+  }
   var pcbLineList = async (payload) => {
     const net = optionalString(payload, "net");
     const layer = optionalNumber(payload, "layer");
+    const precise = optionalBoolean(payload, "precise") === true;
     let lines;
     try {
       lines = await eda.pcb_PrimitiveLine.getAll(net, layer);
@@ -17919,50 +19802,304 @@
       arcs = [];
       arcsAvailable = false;
     }
-    const list = (lines ?? []).map((l) => ({
-      primitiveId: l.getState_PrimitiveId(),
-      net: l.getState_Net(),
-      layer: l.getState_Layer(),
-      startX: l.getState_StartX(),
-      startY: l.getState_StartY(),
-      endX: l.getState_EndX(),
-      endY: l.getState_EndY(),
-      lineWidth: l.getState_LineWidth(),
-      locked: l.getState_PrimitiveLock()
-    }));
-    const arcList = (arcs ?? []).map((a) => ({
-      primitiveId: a.getState_PrimitiveId(),
-      net: a.getState_Net(),
-      layer: a.getState_Layer(),
-      startX: a.getState_StartX(),
-      startY: a.getState_StartY(),
-      endX: a.getState_EndX(),
-      endY: a.getState_EndY(),
-      arcAngle: a.getState_ArcAngle(),
-      lineWidth: a.getState_LineWidth(),
-      locked: a.getState_PrimitiveLock()
-    }));
-    return { result: { lines: list, arcs: arcList, arcsAvailable, count: list.length, arcCount: arcList.length } };
+    const preciseFallbacks = [];
+    const read = async (p) => {
+      if (!precise) return p;
+      const exact = await precisePcbPrimitive(p);
+      if (exact) return exact;
+      preciseFallbacks.push(p.getState_PrimitiveId());
+      return p;
+    };
+    const list = [];
+    for (const l of lines ?? []) {
+      const r = await read(l);
+      list.push({
+        primitiveId: r.getState_PrimitiveId(),
+        net: r.getState_Net(),
+        layer: r.getState_Layer(),
+        startX: r.getState_StartX(),
+        startY: r.getState_StartY(),
+        endX: r.getState_EndX(),
+        endY: r.getState_EndY(),
+        lineWidth: r.getState_LineWidth(),
+        locked: r.getState_PrimitiveLock()
+      });
+    }
+    const arcList = [];
+    for (const a of arcs ?? []) {
+      const r = await read(a);
+      arcList.push({
+        primitiveId: r.getState_PrimitiveId(),
+        net: r.getState_Net(),
+        layer: r.getState_Layer(),
+        startX: r.getState_StartX(),
+        startY: r.getState_StartY(),
+        endX: r.getState_EndX(),
+        endY: r.getState_EndY(),
+        arcAngle: r.getState_ArcAngle(),
+        lineWidth: r.getState_LineWidth(),
+        locked: r.getState_PrimitiveLock()
+      });
+    }
+    return { result: { lines: list, arcs: arcList, arcsAvailable, count: list.length, arcCount: arcList.length, ...pcbListPrecision(precise, preciseFallbacks) } };
   };
   var pcbViaList = async (payload) => {
     const net = optionalString(payload, "net");
+    const precise = optionalBoolean(payload, "precise") === true;
     let vias;
     try {
       vias = await eda.pcb_PrimitiveVia.getAll(net);
     } catch (err) {
       throw edaError(err, "Failed to list PCB vias.");
     }
-    const list = (vias ?? []).map((v) => ({
-      primitiveId: v.getState_PrimitiveId(),
-      net: v.getState_Net(),
-      x: v.getState_X(),
-      y: v.getState_Y(),
-      holeDiameter: v.getState_HoleDiameter(),
-      diameter: v.getState_Diameter(),
-      locked: v.getState_PrimitiveLock()
-    }));
-    return { result: { vias: list, count: list.length } };
+    const preciseFallbacks = [];
+    const list = [];
+    for (const v of vias ?? []) {
+      let r = v;
+      if (precise) {
+        const exact = await precisePcbPrimitive(v);
+        if (exact) r = exact;
+        else preciseFallbacks.push(v.getState_PrimitiveId());
+      }
+      list.push({
+        primitiveId: r.getState_PrimitiveId(),
+        net: r.getState_Net(),
+        x: r.getState_X(),
+        y: r.getState_Y(),
+        holeDiameter: r.getState_HoleDiameter(),
+        diameter: r.getState_Diameter(),
+        locked: r.getState_PrimitiveLock()
+      });
+    }
+    return { result: { vias: list, count: list.length, ...pcbListPrecision(precise, preciseFallbacks) } };
   };
+  var pcbViaModify = async (payload) => {
+    const primitiveId = requireString(payload, "primitiveId");
+    const requested = {};
+    for (const key of ["x", "y", "holeDiameter", "diameter"]) {
+      if (payload[key] === void 0) continue;
+      if (typeof payload[key] !== "number" || !Number.isFinite(payload[key])) {
+        throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `"${key}" must be a finite number.`);
+      }
+      requested[key] = payload[key];
+    }
+    const net = optionalString(payload, "net");
+    if (net !== void 0) requested.net = net;
+    if (payload.viaType !== void 0) requested.viaType = payload.viaType;
+    if (payload.designRuleBlindViaName !== void 0) requested.designRuleBlindViaName = payload.designRuleBlindViaName;
+    if (payload.solderMaskExpansion !== void 0) requested.solderMaskExpansion = payload.solderMaskExpansion;
+    if (payload.primitiveLock !== void 0) requested.primitiveLock = optionalBoolean(payload, "primitiveLock");
+    if (Object.keys(requested).length === 0) {
+      throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, "Provide at least one of primitiveId+net/x/y/holeDiameter/diameter/viaType/designRuleBlindViaName/solderMaskExpansion/primitiveLock.");
+    }
+    let current;
+    try {
+      current = await eda.pcb_PrimitiveVia.get(primitiveId);
+    } catch (err) {
+      throw edaError(err, "Failed to read the PCB via before modify.");
+    }
+    if (!current) throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `PCB via primitive ID not found: ${primitiveId}.`);
+    const currentExact = await precisePcbPrimitive(current);
+    if (!currentExact) {
+      throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, "Precise via readback is unavailable; refusing to modify because the host would round unspecified geometry (#403).");
+    }
+    const property = { ...requested };
+    const fill = (key, getter) => {
+      if (property[key] !== void 0 || typeof getter !== "function") return;
+      try {
+        const value = getter.call(currentExact);
+        if (value !== void 0) property[key] = value;
+      } catch {
+      }
+    };
+    fill("net", currentExact.getState_Net);
+    fill("x", currentExact.getState_X);
+    fill("y", currentExact.getState_Y);
+    fill("holeDiameter", currentExact.getState_HoleDiameter);
+    fill("diameter", currentExact.getState_Diameter);
+    fill("viaType", currentExact.getState_ViaType);
+    fill("designRuleBlindViaName", currentExact.getState_DesignRuleBlindViaName);
+    fill("solderMaskExpansion", currentExact.getState_SolderMaskExpansion);
+    fill("primitiveLock", currentExact.getState_PrimitiveLock);
+    let updated;
+    try {
+      updated = await eda.pcb_PrimitiveVia.modify(primitiveId, property);
+    } catch (err) {
+      throw edaError(err, "Failed to modify PCB via.");
+    }
+    if (!updated) throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `Failed to modify PCB via "${primitiveId}".`);
+    const exact = await precisePcbPrimitive(updated);
+    const read = exact ?? updated;
+    const applied = [];
+    const notApplied = [];
+    const verify = new Set([
+      ...Object.keys(requested),
+      "x",
+      "y",
+      "holeDiameter",
+      "diameter",
+      "net",
+      "primitiveLock"
+    ].filter((key) => property[key] !== void 0));
+    const followsRule = (value) => {
+      if (!value || typeof value !== "object") return false;
+      const values = Object.values(value);
+      return values.length > 0 && values.every((v) => typeof v === "number" && v < 0);
+    };
+    const compare = (field, expected, actual) => {
+      let ok = false;
+      if (actual !== void 0) {
+        if (typeof expected === "number" && typeof actual === "number") ok = Math.abs(expected - actual) <= 1e-6;
+        else if (typeof expected === "string" || typeof expected === "boolean" || expected === null) ok = expected === actual;
+        else if (field === "solderMaskExpansion" && followsRule(expected) && followsRule(actual)) ok = true;
+        else ok = JSON.stringify(expected) === JSON.stringify(actual);
+      }
+      if (ok) applied.push(field);
+      else notApplied.push({ field, expected, actual });
+    };
+    for (const key of ["x", "y", "holeDiameter", "diameter"]) {
+      if (!verify.has(key)) continue;
+      const getter = read[`getState_${key[0].toUpperCase()}${key.slice(1)}`];
+      compare(key, property[key], typeof getter === "function" ? getter.call(read) : void 0);
+    }
+    if (verify.has("net")) compare("net", property.net, read.getState_Net());
+    if (verify.has("primitiveLock")) compare("primitiveLock", property.primitiveLock, read.getState_PrimitiveLock());
+    const optionalRead = read;
+    if (verify.has("viaType")) compare("viaType", property.viaType, optionalRead.getState_ViaType?.());
+    if (verify.has("designRuleBlindViaName")) compare("designRuleBlindViaName", property.designRuleBlindViaName, optionalRead.getState_DesignRuleBlindViaName?.());
+    if (verify.has("solderMaskExpansion")) compare("solderMaskExpansion", property.solderMaskExpansion, optionalRead.getState_SolderMaskExpansion?.());
+    return { result: {
+      via: {
+        primitiveId: read.getState_PrimitiveId(),
+        net: read.getState_Net(),
+        x: read.getState_X(),
+        y: read.getState_Y(),
+        holeDiameter: read.getState_HoleDiameter(),
+        diameter: read.getState_Diameter(),
+        locked: read.getState_PrimitiveLock()
+      },
+      applied,
+      notApplied,
+      verified: notApplied.length === 0,
+      precision: exact ? "exact" : "display"
+    } };
+  };
+  var pcbLockApi = (kind) => {
+    switch (kind) {
+      case "lines":
+        return {
+          modify: (id, property) => eda.pcb_PrimitiveLine.modify(id, property),
+          get: (id) => eda.pcb_PrimitiveLine.get(id)
+        };
+      case "arcs":
+        return {
+          modify: (id, property) => eda.pcb_PrimitiveArc.modify(id, property),
+          get: (id) => eda.pcb_PrimitiveArc.get(id)
+        };
+      case "vias":
+        return {
+          modify: (id, property) => eda.pcb_PrimitiveVia.modify(id, property),
+          get: (id) => eda.pcb_PrimitiveVia.get(id)
+        };
+      case "fills":
+        return {
+          modify: (id, property) => eda.pcb_PrimitiveFill.modify(id, property),
+          get: (id) => eda.pcb_PrimitiveFill.get(id)
+        };
+    }
+  };
+  function pcbLockGeometry(kind, p) {
+    const field = (getter) => {
+      if (typeof getter !== "function") return null;
+      try {
+        const value = getter.call(p);
+        if (typeof value === "number" && Number.isFinite(value)) return value;
+        if (typeof value === "string") return value;
+        if (value && typeof value === "object") return JSON.stringify(value);
+        return null;
+      } catch {
+        return null;
+      }
+    };
+    const fields4 = kind === "lines" ? [
+      ["startX", p.getState_StartX],
+      ["startY", p.getState_StartY],
+      ["endX", p.getState_EndX],
+      ["endY", p.getState_EndY],
+      ["lineWidth", p.getState_LineWidth]
+    ] : kind === "arcs" ? [
+      ["startX", p.getState_StartX],
+      ["startY", p.getState_StartY],
+      ["endX", p.getState_EndX],
+      ["endY", p.getState_EndY],
+      ["arcAngle", p.getState_ArcAngle],
+      ["lineWidth", p.getState_LineWidth]
+    ] : kind === "vias" ? [
+      ["x", p.getState_X],
+      ["y", p.getState_Y],
+      ["holeDiameter", p.getState_HoleDiameter],
+      ["diameter", p.getState_Diameter]
+    ] : [["lineWidth", p.getState_LineWidth]];
+    const out = {};
+    for (const [name2, getter] of fields4) {
+      const value = field(getter);
+      if (value === null) return null;
+      out[name2] = value;
+    }
+    return out;
+  }
+  function pcbLockPatch(kind, p, locked) {
+    const patch = { primitiveLock: locked };
+    const put = (key, value) => {
+      if (value !== void 0) patch[key] = value;
+    };
+    const call = (getter) => {
+      if (typeof getter !== "function") return void 0;
+      try {
+        return getter.call(p);
+      } catch {
+        return void 0;
+      }
+    };
+    put("net", call(p.getState_Net));
+    if (kind === "vias") {
+      put("x", call(p.getState_X));
+      put("y", call(p.getState_Y));
+      put("holeDiameter", call(p.getState_HoleDiameter));
+      put("diameter", call(p.getState_Diameter));
+      put("viaType", call(p.getState_ViaType));
+      put("designRuleBlindViaName", call(p.getState_DesignRuleBlindViaName));
+      put("solderMaskExpansion", call(p.getState_SolderMaskExpansion));
+      return patch;
+    }
+    put("layer", call(p.getState_Layer));
+    if (kind === "lines" || kind === "arcs") {
+      put("startX", call(p.getState_StartX));
+      put("startY", call(p.getState_StartY));
+      put("endX", call(p.getState_EndX));
+      put("endY", call(p.getState_EndY));
+      put("lineWidth", call(p.getState_LineWidth));
+      if (kind === "arcs") put("arcAngle", call(p.getState_ArcAngle));
+      return patch;
+    }
+    put("complexPolygon", call(p.getState_ComplexPolygon));
+    put("fillMode", call(p.getState_FillMode));
+    put("lineWidth", call(p.getState_LineWidth));
+    return patch;
+  }
+  function pcbGeometryDiff(before, after) {
+    const keys = /* @__PURE__ */ new Set([...Object.keys(before), ...Object.keys(after)]);
+    const out = [];
+    for (const key of keys) {
+      const a = before[key], b = after[key];
+      if (typeof a === "number" && typeof b === "number") {
+        if (Math.abs(a - b) > 1e-6) out.push(`${key} ${a} \u2192 ${b}`);
+      } else if (a !== b) {
+        out.push(`${key} ${JSON.stringify(a)} \u2192 ${JSON.stringify(b)}`);
+      }
+    }
+    return out;
+  }
   var pcbTrackLock = async (payload) => {
     const locked = optionalBoolean(payload, "locked") ?? true;
     const all = optionalBoolean(payload, "all") === true;
@@ -17993,7 +20130,10 @@
     };
     const counts = { lines: 0, arcs: 0, vias: 0, fills: 0 };
     const failures = [];
-    const apply = async (prims, kind) => {
+    const geometryChanged = [];
+    const unverified = [];
+    const apply = async (kind, prims) => {
+      const api = pcbLockApi(kind);
       for (const p of prims ?? []) {
         let pid = "";
         try {
@@ -18003,25 +20143,60 @@
             counts[kind]++;
             continue;
           }
-          p.setState_PrimitiveLock(locked);
-          await p.done();
+          const before = await precisePcbPrimitive(p);
+          if (!before) {
+            failures.push(`${kind} ${pid}: precise geometry readback unavailable; refusing the lock write because the host would round it`);
+            continue;
+          }
+          const beforeGeometry = pcbLockGeometry(kind, before);
+          if (!beforeGeometry) {
+            failures.push(`${kind} ${pid}: geometry is unreadable; refusing the lock write`);
+            continue;
+          }
+          await api.modify(pid, pcbLockPatch(kind, before, locked));
+          const fresh = await api.get(pid);
+          if (!fresh || fresh.getState_PrimitiveId() !== pid || fresh.getState_PrimitiveLock() !== locked) {
+            failures.push(`${kind} ${pid}: host did not apply the lock write`);
+            continue;
+          }
+          const after = await precisePcbPrimitive(fresh);
+          const afterGeometry = after ? pcbLockGeometry(kind, after) : null;
+          if (!afterGeometry) {
+            unverified.push(`${kind} ${pid}: precise geometry readback unavailable after the lock write`);
+          } else {
+            const diff = pcbGeometryDiff(beforeGeometry, afterGeometry);
+            if (diff.length > 0) geometryChanged.push(`${kind} ${pid}: ${diff.join("; ")}`);
+          }
           counts[kind]++;
-        } catch {
-          failures.push(pid || kind);
+        } catch (err) {
+          failures.push(`${kind} ${pid || "?"}: ${describeThrown(err)}`);
         }
       }
     };
-    await apply(lines, "lines");
-    await apply(arcs, "arcs");
-    await apply(vias, "vias");
-    await apply(fills, "fills");
-    return { result: { locked, counts, total: counts.lines + counts.arcs + counts.vias + counts.fills, failures } };
+    await apply("lines", lines);
+    await apply("arcs", arcs);
+    await apply("vias", vias);
+    await apply("fills", fills);
+    return { result: {
+      locked,
+      counts,
+      total: counts.lines + counts.arcs + counts.vias + counts.fills,
+      failures,
+      geometryChanged,
+      unverified,
+      verified: failures.length === 0 && geometryChanged.length === 0,
+      geometryVerified: geometryChanged.length === 0 && unverified.length === 0
+    } };
   };
   var pcbRouteRipUp = async (payload) => {
     const rawNet = payload.net ?? payload.nets;
     let nets = null;
-    if (typeof rawNet === "string") nets = [rawNet];
-    else if (Array.isArray(rawNet) && rawNet.every((n) => typeof n === "string")) nets = rawNet;
+    if (rawNet !== void 0 && rawNet !== null) {
+      const list = typeof rawNet === "string" ? [rawNet] : rawNet;
+      if (!Array.isArray(list) || list.length === 0 || !list.every((n) => typeof n === "string" && n.trim() !== ""))
+        throw new Error("pcb.route.rip_up: net must be a non-empty net name or a non-empty list of them; omit net to rip up all routing.");
+      nets = list;
+    }
     const want = nets ? new Set(nets) : null;
     const onCopper2 = (layer) => {
       const n = Number(layer);
@@ -18035,6 +20210,11 @@
     } catch (err) {
       throw edaError(err, "Failed to read tracks/arcs/vias for rip-up.");
     }
+    const skippedLocked = {
+      lines: (lines ?? []).filter((l) => (!want || want.has(l.getState_Net())) && onCopper2(l.getState_Layer()) && l.getState_PrimitiveLock()).length,
+      arcs: (arcs ?? []).filter((a) => (!want || want.has(a.getState_Net())) && onCopper2(a.getState_Layer()) && a.getState_PrimitiveLock()).length,
+      vias: (vias ?? []).filter((v) => (!want || want.has(v.getState_Net())) && v.getState_PrimitiveLock()).length
+    };
     const lineIds = (lines ?? []).filter((l) => (!want || want.has(l.getState_Net())) && onCopper2(l.getState_Layer()) && !l.getState_PrimitiveLock()).map((l) => l.getState_PrimitiveId());
     const arcIds = (arcs ?? []).filter((a) => (!want || want.has(a.getState_Net())) && onCopper2(a.getState_Layer()) && !a.getState_PrimitiveLock()).map((a) => a.getState_PrimitiveId());
     let componentIds;
@@ -18055,7 +20235,8 @@
     const linesRes = await ripDelete("tracks", lineIds, (ids) => eda.pcb_PrimitiveLine.delete(ids));
     const arcsRes = await ripDelete("arcs", arcIds, (ids) => eda.pcb_PrimitiveArc.delete(ids));
     const viasRes = await ripDelete("vias", viaIds, (ids) => eda.pcb_PrimitiveVia.delete(ids));
-    return { result: { nets: nets ?? "all", lines: linesRes, arcs: arcsRes, vias: viasRes } };
+    const skippedLockedTotal = skippedLocked.lines + skippedLocked.arcs + skippedLocked.vias;
+    return { result: { nets: nets ?? "all", lines: linesRes, arcs: arcsRes, vias: viasRes, skippedLocked, skippedLockedTotal } };
   };
   var pcbClearRouting = async (payload) => {
     const type = optionalString(payload, "type") ?? "all";
@@ -18090,14 +20271,34 @@
       // EPCB_AutoRoutingOptimization
     };
   }
+  async function pcbScopeAutoRoute(props) {
+    const requested = props.RoutingNets;
+    if (!Array.isArray(requested) || !requested.length) return props;
+    let names;
+    try {
+      names = await eda.pcb_Net.getAllNetsName() ?? [];
+    } catch (err) {
+      throw edaError(err, "Net names are unavailable, so the --net scope cannot be enforced; nothing was routed.");
+    }
+    const want = new Set(requested);
+    const unknown = [...want].filter((n) => !names.includes(n));
+    if (unknown.length) throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `Requested net(s) not on this board: ${unknown.join(", ")}; nothing was routed.`);
+    const ignored = new Set(props.ignoreNets ?? []);
+    const both = [...want].filter((n) => ignored.has(n));
+    if (both.length) throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `Net(s) both requested and ignored: ${both.join(", ")}; nothing was routed.`);
+    for (const n of names) if (!want.has(n)) ignored.add(n);
+    return { ...props, ignoreNets: [...ignored].sort() };
+  }
   async function pcbCopperInventory() {
-    const inv = { lines: /* @__PURE__ */ new Set(), arcs: /* @__PURE__ */ new Set(), vias: /* @__PURE__ */ new Set(), locked: /* @__PURE__ */ new Set() };
+    const inv = { lines: /* @__PURE__ */ new Set(), arcs: /* @__PURE__ */ new Set(), vias: /* @__PURE__ */ new Set(), locked: /* @__PURE__ */ new Set(), nets: /* @__PURE__ */ new Map() };
     const take = (items, into, layerFilter) => {
       for (const p of items ?? []) {
         if (layerFilter && !onPcbCopperLayer(pcbPrimLayer(p))) continue;
         const id = p.getState_PrimitiveId();
         into.add(id);
         if (pcbPrimLocked(p)) inv.locked.add(id);
+        const net = p.getState_Net?.();
+        inv.nets.set(id, typeof net === "string" ? net : "");
       }
     };
     take(await eda.pcb_PrimitiveLine.getAll(), inv.lines, true);
@@ -18106,7 +20307,7 @@
     return inv;
   }
   var pcbRouteAuto = async (payload) => {
-    const props = parsePcbAutoRouteProps(payload);
+    const props = await pcbScopeAutoRoute(parsePcbAutoRouteProps(payload));
     const route = eda.pcb_Document.autoRouting;
     if (typeof route !== "function") {
       throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, "unsupported: eda.pcb_Document.autoRouting is not available on this EasyEDA build.");
@@ -18124,29 +20325,134 @@
       throw edaError(err, "eda.pcb_Document.autoRouting failed.");
     }
     const after = await pcbCopperInventory();
-    const added = (a, b) => [...b].filter((id) => !a.has(id)).length;
-    const removed = (a, b) => [...a].filter((id) => !b.has(id));
-    const lockedLost = [...before.locked].filter((id) => !after.locked.has(id));
-    const removedIds = [...removed(before.lines, after.lines), ...removed(before.arcs, after.arcs), ...removed(before.vias, after.vias)];
-    const created = { tracks: added(before.lines, after.lines), arcs: added(before.arcs, after.arcs), vias: added(before.vias, after.vias) };
+    const { created, removedIds } = pcbCopperDelta(before, after);
     const changed = created.tracks + created.arcs + created.vias + removedIds.length > 0;
     const ok = report?.success;
     const failedNets = report?.failedNets;
     if (!changed && (ok !== true || Array.isArray(failedNets) && failedNets.length > 0)) {
       throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `autoRouting changed nothing (router report: ${JSON.stringify(report)}).`);
     }
+    return { result: { router: report ?? null, props, ...pcbCopperReport(before, after, props) } };
+  };
+  function pcbCopperDelta(before, after) {
+    const added = (a, b) => [...b].filter((id) => !a.has(id)).length;
+    const removed = (a, b) => [...a].filter((id) => !b.has(id));
     return {
-      result: {
-        router: report ?? null,
-        props,
-        created,
-        removedPrimitiveIds: removedIds,
-        lockedBefore: before.locked.size,
-        lockedLost,
-        before: { tracks: before.lines.size, arcs: before.arcs.size, vias: before.vias.size },
-        after: { tracks: after.lines.size, arcs: after.arcs.size, vias: after.vias.size }
-      }
+      created: { tracks: added(before.lines, after.lines), arcs: added(before.arcs, after.arcs), vias: added(before.vias, after.vias) },
+      removedIds: [...removed(before.lines, after.lines), ...removed(before.arcs, after.arcs), ...removed(before.vias, after.vias)],
+      lockedLost: [...before.locked].filter((id) => !after.locked.has(id))
     };
+  }
+  function pcbCopperReport(before, after, props) {
+    const { created, removedIds, lockedLost } = pcbCopperDelta(before, after);
+    const createdByNet = {};
+    for (const set of ["lines", "arcs", "vias"]) {
+      for (const id of after[set]) if (!before[set].has(id)) {
+        const net = after.nets.get(id) ?? "";
+        createdByNet[net] = (createdByNet[net] ?? 0) + 1;
+      }
+    }
+    const scope = Array.isArray(props?.RoutingNets) ? new Set(props.RoutingNets) : void 0;
+    return {
+      created,
+      createdByNet,
+      ...scope ? { outOfScopeNets: Object.keys(createdByNet).filter((n) => !scope.has(n)).sort() } : {},
+      removedPrimitiveIds: removedIds,
+      lockedBefore: before.locked.size,
+      lockedLost,
+      before: { tracks: before.lines.size, arcs: before.arcs.size, vias: before.vias.size },
+      after: { tracks: after.lines.size, arcs: after.arcs.size, vias: after.vias.size }
+    };
+  }
+  var pcbRouteJobs = /* @__PURE__ */ new Map();
+  var PCB_ROUTE_JOB_TERMINAL = /* @__PURE__ */ new Set(["completed", "canceled", "failed"]);
+  function pcbAutoJobApi() {
+    const doc = eda.pcb_Document;
+    for (const fn of ["startAutoRouting", "getAutoJobStatus", "cancelAutoJob", "getAutoJobLog"]) {
+      if (typeof doc[fn] !== "function") {
+        throw new ActionError(ErrorCodes.PRECONDITION_REFUSED, `unsupported: eda.pcb_Document.${fn} is not available on this EasyEDA build (auto-route job model needs EDA \u2265 4.1.79); nothing was started.`);
+      }
+    }
+    return doc;
+  }
+  function requiredJobId(payload) {
+    const id = optionalString(payload, "jobId");
+    if (!id) throw new ActionError(ErrorCodes.MISSING_PAYLOAD_FIELD, 'Missing required field "jobId" (from pcb.route.auto.start).');
+    return id;
+  }
+  var pcbRouteAutoStart = async (payload) => {
+    const props = await pcbScopeAutoRoute(parsePcbAutoRouteProps(payload));
+    const api = pcbAutoJobApi();
+    let before;
+    try {
+      before = await pcbCopperInventory();
+    } catch (err) {
+      throw edaError(err, "Copper inventory before auto-routing is unavailable; nothing was started.");
+    }
+    let handle;
+    try {
+      handle = await api.startAutoRouting.call(eda.pcb_Document, props);
+    } catch (err) {
+      throw edaError(err, "eda.pcb_Document.startAutoRouting failed; nothing was started.");
+    }
+    const jobId = typeof handle?.jobId === "string" ? handle.jobId : "";
+    if (!jobId) throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `startAutoRouting returned no jobId (${JSON.stringify(handle)}).`);
+    const startedAt = Date.now();
+    pcbRouteJobs.set(jobId, { props, before, startedAt });
+    return { result: { jobId, props, startedAt, lockedBefore: before.locked.size, before: { tracks: before.lines.size, arcs: before.arcs.size, vias: before.vias.size } } };
+  };
+  var pcbRouteAutoStatus = async (payload) => {
+    const jobId = requiredJobId(payload);
+    const api = pcbAutoJobApi();
+    const job = pcbRouteJobs.get(jobId);
+    if (job?.final) return { result: job.final };
+    let status;
+    try {
+      status = await api.getAutoJobStatus.call(eda.pcb_Document, jobId);
+    } catch (err) {
+      throw edaError(err, "eda.pcb_Document.getAutoJobStatus failed.");
+    }
+    let snapshot;
+    try {
+      snapshot = await api.getAutoJobLog.call(eda.pcb_Document, jobId);
+    } catch {
+      snapshot = void 0;
+    }
+    const logs = Array.isArray(snapshot?.logs) ? snapshot.logs : [];
+    const state = typeof status?.state === "string" ? status.state : "unknown";
+    const base = {
+      jobId,
+      state,
+      // 'unknown' = host has no such job (e.g. editor reloaded) — not a success
+      hostProgress: typeof status?.progress === "number" ? status.progress : null,
+      engine: snapshot?.progress ?? null,
+      error: status?.error ?? null,
+      partial: status?.partial ?? null,
+      lastLog: logs.length ? logs[logs.length - 1] : null,
+      elapsedMs: job ? Date.now() - job.startedAt : null,
+      tracked: Boolean(job)
+    };
+    if (!PCB_ROUTE_JOB_TERMINAL.has(state) || !job) return { result: { ...base, terminal: PCB_ROUTE_JOB_TERMINAL.has(state) } };
+    let after;
+    try {
+      after = await pcbCopperInventory();
+    } catch (err) {
+      throw edaError(err, "Copper inventory after auto-routing is unavailable; poll status again.");
+    }
+    const errorLogs = logs.filter((l) => l?.level === "error").slice(-5);
+    job.final = { ...base, terminal: true, props: job.props, errorLogs, ...pcbCopperReport(job.before, after, job.props) };
+    return { result: job.final };
+  };
+  var pcbRouteAutoCancel = async (payload) => {
+    const jobId = requiredJobId(payload);
+    const api = pcbAutoJobApi();
+    let accepted;
+    try {
+      accepted = await api.cancelAutoJob.call(eda.pcb_Document, jobId);
+    } catch (err) {
+      throw edaError(err, "eda.pcb_Document.cancelAutoJob failed.");
+    }
+    return { result: { jobId, cancelRequested: accepted === true } };
   };
   var pcbRouteDelete = async (payload) => {
     const raw = payload.primitiveIds ?? payload.ids;
@@ -18227,7 +20533,8 @@
       if (notDeletable.length) {
         throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `Nothing deletable: ${notDeletable.length} id(s) are FOOTPRINT-EMBEDDED (e.g. EPAD thermal vias \u2014 part of ${notDeletable[0].parentComponent}); the primitive API cannot delete them. To bond them to a net use \`easyeda pcb via-bond\`; to remove them edit the footprint or delete the component.`);
       }
-      throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `Nothing to delete: ${notFound.length} id(s) not found among routing primitives${skippedLocked.length ? `, ${skippedLocked.length} locked` : ""}. Pull fresh ids from pcb.line.list / pcb.via.list.`);
+      const lockedHint = skippedLocked.length ? ` Locked copper is never deleted: unlock it first with \`easyeda pcb track-lock --ids ${skippedLocked.length <= 8 ? skippedLocked.join(",") : "<the locked ids>"} --unlock\` (or --net <net> / --all with --unlock), then delete again.` : "";
+      throw new ActionError(ErrorCodes.EDA_CALL_FAILED, `Nothing to delete: ${notFound.length} id(s) not found among routing primitives${skippedLocked.length ? `, ${skippedLocked.length} locked` : ""}.${lockedHint}${notFound.length ? " Pull fresh ids for the missing ones from pcb.line.list / pcb.via.list." : ""}`);
     }
     const results = {};
     const deleters = {
@@ -18586,7 +20893,8 @@
       throw edaError(err, "Failed to set board outline.");
     }
   };
-  var pcbOutlineGet = async () => {
+  var pcbOutlineGet = async (payload) => {
+    const includeSources = payload?.includeSources === true;
     let polylines, lines;
     try {
       polylines = await eda.pcb_PrimitivePolyline.getAll(void 0, BOARD_OUTLINE_LAYER);
@@ -18627,22 +20935,34 @@
     let locked = null;
     let sourceSegments = null;
     let sourceArcs = null;
+    let rawSources = null;
     if (polylines.length > 0) {
       try {
         const sources = polylines.map((p) => p.getState_Polygon()?.getSource());
+        if (includeSources) rawSources = sources.map((src) => Array.isArray(src) ? src.slice(0, 4e3) : src ?? null);
         const selected = selectBoardOutlineSource(sources);
         points = selected.points;
         outlineFormat = selected.format;
-        if (points && selected.index >= 0) {
+        if (points) {
           centerlineBBox = centerlineBounds(points);
           width = centerlineBBox.maxX - centerlineBBox.minX;
           height = centerlineBBox.maxY - centerlineBBox.minY;
-          radius = roundedRectRadius(sources[selected.index]);
+        }
+        if (points && selected.index >= 0) {
+          const source = sources[selected.index];
+          if (source[0] === "R") {
+            const r = Number(source[6]);
+            radius = Number.isFinite(r) && r > 0 ? Math.min(r, width / 2, height / 2) : null;
+            sourceSegments = 4;
+            sourceArcs = radius ? 4 : 0;
+          } else {
+            radius = roundedRectRadius(source);
+            const sourceCounts = outlineSourceCounts(source);
+            sourceSegments = sourceCounts.segments;
+            sourceArcs = sourceCounts.arcs;
+          }
           lineWidth = polylines[selected.index].getState_LineWidth();
           locked = polylines[selected.index].getState_PrimitiveLock();
-          const sourceCounts = outlineSourceCounts(sources[selected.index]);
-          sourceSegments = sourceCounts.segments;
-          sourceArcs = sourceCounts.arcs;
         }
       } catch {
       }
@@ -18663,11 +20983,47 @@
       height,
       radius,
       lineWidth,
-      locked
+      locked,
+      ...includeSources ? { sources: rawSources } : {}
     } };
   };
   function polygonSourceToPoints(src) {
+    if (Array.isArray(src) && src[0] === "R") return roundedRectSourceToPoints(src);
     if (!Array.isArray(src) || src.length < 6) return { points: null, format: "empty" };
+    const path = polygonSourceToPath(src);
+    if (!path.points) return path;
+    const pts = path.points;
+    if (pts.length > 2) {
+      const [fx, fy] = pts[0];
+      const [lx, ly] = pts[pts.length - 1];
+      if (Math.abs(fx - lx) < 1e-6 && Math.abs(fy - ly) < 1e-6) pts.pop();
+    }
+    if (pts.length < 3) return { points: null, format: "degenerate" };
+    return { points: pts, format: path.format };
+  }
+  function roundedRectSourceToPoints(src) {
+    const [, left, top, w, h, rotation, radius] = src;
+    const finite = (v) => typeof v === "number" && Number.isFinite(v);
+    if (src.length < 5 || !finite(left) || !finite(top) || !finite(w) || !finite(h) || w <= 0 || h <= 0) return { points: null, format: "malformed-R" };
+    if (rotation !== void 0 && (!finite(rotation) || Math.abs(rotation % 360) > 1e-9)) return { points: null, format: "unsupported-command:R-rotated" };
+    const r = Math.min(finite(radius) && radius > 0 ? radius : 0, w / 2, h / 2);
+    const right = left + w, bottom = top - h;
+    if (r <= 1e-9) return { points: [[left, top], [right, top], [right, bottom], [left, bottom]], format: "rect" };
+    const pts = [];
+    const corner = (cx, cy, from) => {
+      for (let step = 0; step <= 45; step++) {
+        const a = (from + 90 * step / 45) * Math.PI / 180;
+        pts.push([cx + r * Math.cos(a), cy + r * Math.sin(a)]);
+      }
+    };
+    corner(right - r, top - r, 0);
+    corner(left + r, top - r, 90);
+    corner(left + r, bottom + r, 180);
+    corner(right - r, bottom + r, 270);
+    return { points: pts, format: "rounded-rect" };
+  }
+  function polygonSourceToPath(src) {
+    if (!Array.isArray(src) || src.length < 5) return { points: null, format: "empty" };
     const pts = [];
     let i = 0;
     if (typeof src[0] !== "number" || !Number.isFinite(src[0]) || typeof src[1] !== "number" || !Number.isFinite(src[1])) {
@@ -18694,7 +21050,7 @@
         if (consumed === 0) return { points: null, format: "malformed-L" };
         continue;
       }
-      if (tok !== "ARC") return { points: null, format: `unsupported-command:${tok}` };
+      if (tok !== "ARC" && tok !== "CARC") return { points: null, format: `unsupported-command:${tok}` };
       if (i + 3 >= src.length || typeof src[i + 1] !== "number" || !Number.isFinite(src[i + 1]) || typeof src[i + 2] !== "number" || !Number.isFinite(src[i + 2]) || typeof src[i + 3] !== "number" || !Number.isFinite(src[i + 3])) {
         return { points: null, format: "malformed-ARC" };
       }
@@ -18738,13 +21094,51 @@
       hasArc = true;
       i += 4;
     }
-    if (pts.length > 2) {
-      const [fx, fy] = pts[0];
-      const [lx, ly] = pts[pts.length - 1];
-      if (Math.abs(fx - lx) < 1e-6 && Math.abs(fy - ly) < 1e-6) pts.pop();
-    }
-    if (pts.length < 3) return { points: null, format: "degenerate" };
+    if (pts.length < 2) return { points: null, format: "degenerate" };
     return { points: pts, format: hasArc ? "arc-polyline" : "polyline" };
+  }
+  var CHAIN_TOLERANCE = 0.05;
+  function chainOutlinePaths(sources) {
+    const paths = [];
+    for (const src of sources) {
+      const path = polygonSourceToPath(src);
+      if (!path.points) return null;
+      paths.push(path.points);
+    }
+    const nodes = [];
+    const node = (p) => {
+      const k = nodes.findIndex((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) <= CHAIN_TOLERANCE);
+      if (k >= 0) return k;
+      nodes.push(p);
+      return nodes.length - 1;
+    };
+    const ends = paths.map((p) => [node(p[0]), node(p[p.length - 1])]);
+    const touching = /* @__PURE__ */ new Map();
+    ends.forEach(([a, b], k) => {
+      touching.set(a, [...touching.get(a) ?? [], k]);
+      touching.set(b, [...touching.get(b) ?? [], k]);
+    });
+    if ([...touching.values()].some((list) => list.length !== 2)) return null;
+    const used = /* @__PURE__ */ new Set();
+    const rings = [];
+    for (let first = 0; first < paths.length; first++) {
+      if (used.has(first)) continue;
+      const ring = [];
+      let k = first, at = ends[first][0];
+      while (!used.has(k)) {
+        used.add(k);
+        const forward = ends[k][0] === at;
+        const pts = forward ? paths[k] : [...paths[k]].reverse();
+        ring.push(...ring.length ? pts.slice(1) : pts);
+        at = forward ? ends[k][1] : ends[k][0];
+        k = touching.get(at).find((j) => j !== k) ?? k;
+      }
+      if (at !== ends[first][0]) return null;
+      ring.pop();
+      if (ring.length < 3) return null;
+      rings.push(ring);
+    }
+    return rings;
   }
   function polygonArea(points) {
     let twice = 0;
@@ -18782,12 +21176,62 @@
     }
     return true;
   }
+  function decodeOutlineSource(src) {
+    if (Array.isArray(src) && src[0] === "R") {
+      const rect = roundedRectSourceToPoints(src);
+      return { ...rect, closed: rect.points !== null };
+    }
+    const path = polygonSourceToPath(src);
+    if (!path.points) return { ...path, closed: false };
+    const [fx, fy] = path.points[0];
+    const [lx, ly] = path.points[path.points.length - 1];
+    const closed = path.points.length >= 4 && Math.abs(fx - lx) <= 1e-6 && Math.abs(fy - ly) <= 1e-6;
+    return {
+      points: closed ? path.points.slice(0, -1) : path.points,
+      format: path.format,
+      closed
+    };
+  }
+  function fragmentInsideOrOnRing(fragment, ring) {
+    if (fragment.length < 2) return false;
+    if (!fragment.every(([x, y]) => pointOnRing(x, y, ring) || pointInPolygon(x, y, ring))) return false;
+    for (let i = 1; i < fragment.length; i++) {
+      if (segmentProperlyCrossesRing(fragment[i - 1], fragment[i], ring)) return false;
+    }
+    return true;
+  }
+  function segmentProperlyCrossesRing(a, b, ring) {
+    const cross = (p, q, r) => (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]);
+    for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+      const c = ring[j], d = ring[i];
+      const abC = cross(a, b, c), abD = cross(a, b, d);
+      const cdA = cross(c, d, a), cdB = cross(c, d, b);
+      if ((abC > 1e-9 && abD < -1e-9 || abC < -1e-9 && abD > 1e-9) && (cdA > 1e-9 && cdB < -1e-9 || cdA < -1e-9 && cdB > 1e-9)) return true;
+    }
+    return false;
+  }
   function selectBoardOutlineSource(sources) {
     if (!Array.isArray(sources) || sources.length === 0) return { points: null, format: "empty", index: -1 };
-    const parsed = sources.map(polygonSourceToPoints);
+    const decoded = sources.map(decodeOutlineSource);
+    if (sources.length > 1 && decoded.every((result) => result.points)) {
+      const ringIndices = decoded.map((result, index) => result.closed ? index : -1).filter((index) => index >= 0);
+      if (ringIndices.length === 1) {
+        const ringIndex = ringIndices[0];
+        const ring = decoded[ringIndex].points;
+        const fragmentsInside = decoded.every((result, index) => index === ringIndex || fragmentInsideOrOnRing(result.points, ring));
+        if (!fragmentsInside) return { points: null, format: `ambiguous:${sources.length}-polylines`, index: -1 };
+        return { points: ring, format: `${decoded[ringIndex].format};ring-among-open:${decoded.length}`, index: ringIndex };
+      }
+    }
+    let parsed = sources.map(polygonSourceToPoints);
     const failed = parsed.find((result) => !result.points);
     if (failed) {
-      return { points: null, format: sources.length === 1 ? failed.format : `ambiguous:${sources.length}-polylines:${failed.format}`, index: -1 };
+      const chained = sources.length > 1 ? chainOutlinePaths(sources) : null;
+      if (!chained) return { points: null, format: sources.length === 1 ? failed.format : `ambiguous:${sources.length}-polylines:${failed.format}`, index: -1 };
+      const hasArc = sources.some((src) => Array.isArray(src) && src.some((t) => t === "ARC" || t === "CARC"));
+      const format = `${hasArc ? "arc-polyline" : "polyline"};chained-from:${sources.length}`;
+      if (chained.length === 1) return { points: chained[0], format, index: -1 };
+      parsed = chained.map((points) => ({ points, format }));
     }
     if (parsed.length === 1) return { ...parsed[0], index: 0 };
     const ranked = parsed.map((result, index) => ({ ...result, index, area: polygonArea(result.points) })).sort((a, b) => b.area - a.area);
@@ -18797,7 +21241,7 @@
     const outer = ranked[0].points;
     const containsEveryOtherRing = ranked.slice(1).every((candidate) => ringStrictlyInside(candidate.points, outer));
     if (!containsEveryOtherRing) return { points: null, format: `ambiguous:${sources.length}-polylines`, index: -1 };
-    return { points: outer, format: `${ranked[0].format};outer-of:${sources.length}`, index: ranked[0].index };
+    return { points: outer, format: `${ranked[0].format};outer-of:${parsed.length}`, index: parsed.length === sources.length ? ranked[0].index : -1 };
   }
   var pcbOutlineClear = async () => {
     let removed = 0;
@@ -19004,12 +21448,16 @@
     "project.export_source": projectExportSource,
     "project.find": projectFind,
     "project.create": projectCreate,
+    "project.delete_preview": projectDeletePreview,
+    "project.delete": projectDelete,
     "project.open": projectOpen,
     "project.export": projectExport,
     "project.import": projectImport,
     "document.current": documentCurrent,
+    "selection.get": selectionGet,
     "document.source.get": documentSourceGet,
     "document.source.roundtrip": documentSourceRoundtrip,
+    "document.source.restore": documentSourceRestore,
     "document.open": documentOpen,
     "document.close": documentClose,
     "view.fit": viewFit,
@@ -19027,6 +21475,7 @@
     "schematic.titleblock.get": schematicTitleBlockGet,
     "schematic.titleblock.modify": schematicTitleBlockModify,
     "schematic.components.list": schematicComponentsList,
+    "schematic.geometry.read": schematicGeometryRead,
     "schematic.attribute.inspect": schematicAttributeInspect,
     "schematic.attribute.move": (payload) => moveSchematicAttribute(payload, (attribute) => schAttributeStateRecord(attribute, readCurrentNativePageAttributes)),
     "schematic.designators.list": schematicDesignatorsList,
@@ -19055,6 +21504,17 @@
     "library.list": libraryList,
     "library.common.list": listSystemCommonLibrary,
     "library.footprint.create": libraryFootprintCreate,
+    "library.cbb.search": libraryCbbSearch,
+    "library.cbb.get": libraryCbbGet,
+    "library.cbb.create": cbbCreate,
+    "library.cbb.delete": cbbDelete,
+    "library.cbb.open": cbbOpen,
+    "library.cbb.symbol_open": cbbSymbolOpen,
+    "library.cbb.symbol_build": cbbSymbolBuild,
+    "library.cbb.symbol_rectangle_delete": cbbSymbolRectangleDelete,
+    "schematic.cbb.place": cbbPlace,
+    "schematic.cbb.project_place": cbbProjectPlace,
+    "library.cbb.export_source": libraryCbbExportSource,
     "library.footprint.get": libraryFootprintGet,
     "library.footprint.copy": libraryFootprintCopy,
     "library.footprint.delete": libraryFootprintDelete,
@@ -19079,6 +21539,8 @@
     "schematic.component.replace": schematicComponentReplace,
     "schematic.component.resolve_lcsc": schematicComponentResolveLcsc,
     "schematic.text.list": schematicTextList,
+    "schematic.wire.list": schematicWireList,
+    "schematic.text.create": createSchematicText,
     "schematic.text.move": schematicTextMove,
     "schematic.visible_text.bboxes": schematicVisibleTextBBoxes,
     "pcb.documents.list": pcbDocumentsList,
@@ -19097,6 +21559,7 @@
     "pcb.image.modify": pcbImageModify,
     "pcb.image.delete": pcbImageDelete,
     "pcb.silk.set": pcbSilkSet,
+    "pcb.silk.delete": pcbSilkDelete,
     "pcb.silk.netnames": pcbSilkNetnames,
     "pcb.silk.label_pads": pcbSilkLabelPads,
     "pcb.nets.list": pcbNetsList,
@@ -19142,6 +21605,7 @@
     "pcb.net.color.set": pcbNetColorSet,
     "pcb.line.create": pcbLineCreate,
     "pcb.via.create": pcbViaCreate,
+    "pcb.via.modify": pcbViaModify,
     "pcb.line.list": pcbLineList,
     "pcb.via.list": pcbViaList,
     "pcb.route.rip_up": pcbRouteRipUp,
@@ -19150,6 +21614,9 @@
     "pcb.route.via_hop": pcbRouteViaHop,
     "pcb.clear_routing": pcbClearRouting,
     "pcb.route.auto": pcbRouteAuto,
+    "pcb.route.auto.start": pcbRouteAutoStart,
+    "pcb.route.auto.status": pcbRouteAutoStatus,
+    "pcb.route.auto.cancel": pcbRouteAutoCancel,
     "pcb.pour.create": pcbPourCreate,
     "pcb.pour.list": pcbPourList,
     "pcb.poured.list": pcbPouredList,
@@ -19161,9 +21628,12 @@
     "pcb.region.delete": pcbRegionDelete,
     "pcb.fill.create": pcbFillCreate,
     "pcb.fill.list": pcbFillList,
+    "pcb.footprint.holes": pcbFootprintHoles,
     "pcb.fill.delete": pcbFillDelete,
     "pcb.save": pcbSave,
     "pcb.export.dsn": pcbExportDsn,
+    "pcb.export.gerber": pcbExportGerber,
+    "pcb.export.placement": pcbExportPlacement,
     "pcb.export.3d": pcbExport3D,
     "pcb.model3d.list": pcbModel3dList,
     "pcb.model3d.set_transform": pcbModel3dSetTransform,
@@ -19194,6 +21664,12 @@
     let identityError = mutationContextError(before, after);
     if (identityError === void 0 && result.context !== after) {
       identityError = mutationContextError({ ...result.context, tabId: result.context?.tabId ?? after.tabId }, after);
+    }
+    if (action === "schematic.text.create" && identityError !== void 0) {
+      const evidence = result.result;
+      evidence.verified = false;
+      evidence.partial = true;
+      evidence.errors = [...Array.isArray(evidence.errors) ? evidence.errors : [], identityError];
     }
     result.mutationContext = { ...before };
     result.mutationContextAvailable = identityError === void 0;
@@ -19272,7 +21748,7 @@
     } };
   }
   (window.__vcorpLoads ||= {}).eda = {
-    version: "1.15.0+7a73a68.f00c96",
+    version: "1.26.1+82d64c6.0648d8",
     async ready() {
       if (typeof eda === "undefined") return { ok: false, reason: "\u7F16\u8F91\u5668\u8FD8\u6CA1\u52A0\u8F7D\u5B8C" };
       const info = { ok: true, editor: "", project: null };

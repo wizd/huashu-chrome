@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   cleanShares, cleanNotices, mergeNotices, noticeUrl, popupWanted, NOTICES_MAX,
-  checkCommand, urlAllowed, initialTask, normalizeOrigin, resolveOrigin, allowedOrigins, pickDetectedOrigin, ALLOWED_ORIGINS, mediaAllowed, mediaFetchMs, MEDIA_FETCH_MAX_MS, MEDIA_STALL_MS, MEDIA_WRITE_MAX_MS, PULL_FETCH_MS, MEDIA_MAX, CLOUD_CMDS,
+  checkCommand, urlAllowed, initialTask, normalizeOrigin, resolveOrigin, allowedOrigins, pickDetectedOrigin, matchWebSession, ALLOWED_ORIGINS, mediaAllowed, mediaFetchMs, MEDIA_FETCH_MAX_MS, MEDIA_STALL_MS, MEDIA_WRITE_MAX_MS, PULL_FETCH_MS, MEDIA_MAX, CLOUD_CMDS,
   normalizeSite, cleanSites, cleanAllowList, SITES_MAX, taskHosts, sitesToAsk,
   cleanFolderName, cleanFolderNames, foldersToAsk, normalizeRelPath, fileAllowed, writeAllowed, skipEntry, matchGlob, pullUrlAllowed,
   FS_EXTS, FS_DEPTH_MAX, FS_FOLDERS_MAX, mediaBody, PULL_CHUNK_MAX,
@@ -198,6 +198,14 @@ test('自动识别当前使用的白名单服务：当前标签页 > 唯一已�
     }),
     { origin: 'https://maker.vcorp.ai', reason: 'default' },
   );
+});
+
+test('网页登录态必须与已配对账号一致：登出、停用或切账号均拒绝连接', () => {
+  assert.deepEqual(matchWebSession('alice', null), { ok: false, reason: 'logged_out', current: '' });
+  assert.deepEqual(matchWebSession('alice', { id: 'u1', username: 'alice' }), { ok: true, reason: 'ok', current: 'alice' });
+  assert.deepEqual(matchWebSession('Alice', { id: 'u1', username: 'alice' }), { ok: true, reason: 'ok', current: 'alice' });
+  assert.deepEqual(matchWebSession('alice', { id: 'u2', username: 'bob' }), { ok: false, reason: 'account_mismatch', current: 'bob' });
+  assert.deepEqual(matchWebSession('alice', { id: 'u1', username: 'alice', disabled: true }), { ok: false, reason: 'disabled', current: 'alice' });
 });
 
 test('通用任务的站点：只收公网域名，去掉 www.，子域跟着放行', () => {

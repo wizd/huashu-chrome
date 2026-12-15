@@ -221,6 +221,23 @@ export function pickDetectedOrigin({ activeUrl = '', tabUrls = [], loggedIn = []
   return { origin: list[0] || DEFAULT_ORIGIN, reason: 'default' };
 }
 
+// 核对当前浏览器的网页登录态（/api/me 返回的 user）是否与已配对的账号一致：
+// 未登录、账号已停用、或网页已切到其他账号时，一律不允许扩展继续连着旧账号。
+export function matchWebSession(pairedAccount, meUser) {
+  if (!meUser || typeof meUser !== 'object') return { ok: false, reason: 'logged_out', current: '' };
+  const current = String(meUser.username || meUser.email || meUser.name || meUser.id || '').trim();
+  if (meUser.disabled) return { ok: false, reason: 'disabled', current };
+  const paired = String(pairedAccount || '').trim();
+  if (!paired) return { ok: true, reason: 'ok', current };
+  const ids = [meUser.username, meUser.id, meUser.email, meUser.name]
+    .map((v) => String(v || '').trim().toLowerCase())
+    .filter(Boolean);
+  if (!ids.includes(paired.toLowerCase())) {
+    return { ok: false, reason: 'account_mismatch', current };
+  }
+  return { ok: true, reason: 'ok', current };
+}
+
 export function hostOf(url) {
   try { return new URL(url).hostname.toLowerCase(); } catch { return ''; }
 }

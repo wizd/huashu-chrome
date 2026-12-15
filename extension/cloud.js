@@ -297,7 +297,65 @@ function socketUrl(origin) {
   return u.href;
 }
 
-export async function connect() {
+let sessionCheckInFlight = false;
+let lastSessionCheckAt = 0;
+
+function sessionBlockMessage(sess) {
+  if (sess.state === 'logged_out') return '网页已登出：请重新登录后自动恢复连接';
+  if (sess.state === 'account_mismatch') {
+    return sess.current
+      ? `网页已切换为账号「${sess.current}」：请切回原账号或解除配对后重新绑定`
+      : '网页已切换为其他账号：请切回原账号或解除配对后重新绑定';
+  }
+  if (sess.state === 'disabled') return '当前账号已停用';
+  return '';
+}
+
+async function checkWebSession(cfg) {
+  if (!cfg?.origin) return { state: 'logged_out', current: '' };
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 4000);
+  try {
+    const res = await fetch(`${cfg.origin}/api/me`, { credentials: 'include', signal: ac.signal });
+    if (res.status === 401 || res.status === 403) return { state: 'logged_out', current: '' };
+    if (!res.ok) return { state: 'unreachable', current: '' };
+    const data = await res.json().catch(() => null);
+    const m = policy.matchWebSession(cfg.account, data?.user);
+    return m.ok ? { state: 'ok', current: m.current } : { state: m.reason, current: m.current };
+  } catch {
+    return { state: 'unreachable', current: '' };
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function syncWebSession({ force = false } = {}) {
+  const now = Date.now();
+  if (sessionCheckInFlight || (!force && now - lastSessionCheckAt < 1500)) return;
+  const cfg = await getCfg();
+  if (!cfg?.deviceId || cfg.paused) return;
+  sessionCheckInFlight = true;
+  lastSessionCheckAt = now;
+  try {
+    const sess = await checkWebSession(cfg);
+    if (sess.state === 'logged_out' || sess.state === 'account_mismatch' || sess.state === 'disabled') {
+      const msg = sessionBlockMessage(sess);
+      const wasOpen = !!(ws && ws.readyState !== 3);
+      if (wasOpen || retryTimer) disconnect();
+      await setStatus('paused', msg);
+      if (wasOpen) await log({ ev: 'session_lost', msg });
+      return;
+    }
+    if (sess.state === 'ok' && !connecting && !retryTimer && (!ws || ws.readyState === 3)) {
+      retryDelay = 0;
+      void connect({ skipSessionCheck: true });
+    }
+  } finally {
+    sessionCheckInFlight = false;
+  }
+}
+
+export async function connect({ skipSessionCheck = false } = {}) {
   // readyState 2 是 CLOSING。只挡 0 和 1 的话，旧连接还在关、新连接已经握上，
   // 代理会把叠在一起的升级请求回 503。
   if (connecting || retryTimer || (ws && ws.readyState !== 3)) return;
@@ -308,6 +366,13 @@ export async function connect() {
   let sock;
   let opened = false;
   try {
+    if (!skipSessionCheck) {
+      const sess = await checkWebSession(cfg);
+      if (sess.state === 'logged_out' || sess.state === 'account_mismatch' || sess.state === 'disabled') {
+        await setStatus('paused', sessionBlockMessage(sess));
+        return;
+      }
+    }
     await setStatus('connecting');
     // 地址不合法时构造函数会抛，接住后重连。握手被拒（代理 503 等）不会抛：
     // Chrome 把 HTTP 状态写进自己的网络日志，脚本取消不了那一行。
@@ -440,9 +505,14 @@ export async function connect() {
 
 // alarm 每 30 秒叫一次：配了对、没暂停、却没连着，就连
 export async function ensureCloud() {
-  if (retryTimer || (ws && ws.readyState !== 3)) return;
   const cfg = await getCfg();
-  if (cfg?.deviceId && !cfg.paused) await connect();
+  if (!cfg?.deviceId || cfg.paused) return;
+  if (ws && ws.readyState === 1) {
+    await syncWebSession({ force: true });
+    return;
+  }
+  if (retryTimer || (ws && ws.readyState !== 3)) return;
+  await connect();
 }
 
 // 服务器要先收到 hello，别的消息抢在前面它会以 4401 断开，所以 welcome 之前一律不发。
@@ -2279,6 +2349,16 @@ export function initCloud(d) {
       await setTasks(tasks);
     });
   });
+  chrome.tabs.onUpdated.addListener((_tabId, info, tab) => {
+    if (!info.url && info.status !== 'complete') return;
+    const url = info.url || tab?.url || '';
+    if (!url) return;
+    void getCfg().then((cfg) => {
+      if (!cfg?.deviceId || cfg.paused || !cfg.origin) return;
+      if (url.startsWith(cfg.origin + '/') || url === cfg.origin) void syncWebSession();
+    });
+  });
+
   chrome.tabs.onRemoved.addListener((tabId) => {
     void serial(async () => {
       const tasks = await getTasks();

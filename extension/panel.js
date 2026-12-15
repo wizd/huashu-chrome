@@ -430,7 +430,7 @@ const LOG_TEXT = LANG === 'zh' ? {
   site_on: '网站加入允许名单', site_off: '从允许名单移除网站', auto_on: '打开自动允许', auto_off: '关闭自动允许',
   notes_saved: '记下网站经验', notes_deleted: '删除网站经验',
   eval_on: '允许云端执行脚本', eval_off: '禁止云端执行脚本', confirm_on: '打开对外动作免确认', confirm_off: '关闭对外动作免确认', ask_auto: '免确认放行', confirm_task: '本任务内都同意',
-  paused: '暂停', resumed: '恢复', asked: '交给 maker：',
+  paused: '暂停', resumed: '恢复', session_lost: '登录态失效', asked: '交给 maker：',
   mcp_call: '本地 MCP 调用', mcp_failed: '本地 MCP 调用失败',
   watch_on: '允许了哨兵', watch_off: '拒绝了哨兵', watch_deleted: '删除哨兵',
 } : {
@@ -444,7 +444,7 @@ const LOG_TEXT = LANG === 'zh' ? {
   site_on: 'Site added to allow list', site_off: 'Site removed from allow list', auto_on: 'Turned on auto-approve', auto_off: 'Turned off auto-approve',
   notes_saved: 'Saved site notes', notes_deleted: 'Deleted site notes',
   eval_on: 'Allowed cloud scripts', eval_off: 'Blocked cloud scripts', confirm_on: 'Turned on skip-confirmation', confirm_off: 'Turned off skip-confirmation', ask_auto: 'Let through without asking', confirm_task: 'Approved for the rest of this task',
-  paused: 'Paused', resumed: 'Resumed', asked: 'Handed to maker:',
+  paused: 'Paused', resumed: 'Resumed', session_lost: 'Session ended', asked: 'Handed to maker:',
   mcp_call: 'Local MCP call', mcp_failed: 'Local MCP call failed',
   watch_on: 'Allowed sentinel', watch_off: 'Declined sentinel', watch_deleted: 'Deleted sentinel',
 };

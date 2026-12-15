@@ -645,6 +645,101 @@ function renderNotices(s) {
   box.scrollTop = top;
 }
 
+const LOCAL_ORIGIN_OPT = '__local__';
+let pairOriginTouched = false;
+let pairDetected = null;
+let pairDetectInFlight = false;
+let lastPairOriginsKey = '';
+
+function selectedPairOrigin() {
+  const sel = $('pairOrigin').value;
+  if (sel === LOCAL_ORIGIN_OPT) return $('pairLocalOrigin').value.trim();
+  return sel;
+}
+
+function syncPairPrompt() {
+  const raw = selectedPairOrigin();
+  let host = '';
+  try { host = new URL(raw).host; } catch { host = ''; }
+  if (host) {
+    $('pairPrompt').textContent = L(
+      `到 ${host}「浏览器扩展」里拿一个配对码填在这里。`,
+      `Get a pairing code under "Browser extension" on ${host} and enter it here.`,
+    );
+  }
+  $('pairLocalWrap').hidden = $('pairOrigin').value !== LOCAL_ORIGIN_OPT;
+}
+
+function renderPairServers(s, detected = pairDetected) {
+  const origins = s.allowedOrigins?.length ? s.allowedOrigins : [s.defaultOrigin].filter(Boolean);
+  const allowLocal = !!s.allowLocal;
+  const loggedIn = new Set(detected?.loggedIn || []);
+  const accounts = detected?.accounts || {};
+  const key = JSON.stringify({ origins, allowLocal, loggedIn: [...loggedIn], accounts });
+  const sel = $('pairOrigin');
+  const prev = sel.value;
+
+  if (key !== lastPairOriginsKey || !sel.options.length) {
+    lastPairOriginsKey = key;
+    sel.textContent = '';
+    for (const o of origins) {
+      let host = o;
+      try { host = new URL(o).host; } catch { /* keep raw */ }
+      const opt = document.createElement('option');
+      opt.value = o;
+      if (loggedIn.has(o)) {
+        const acct = accounts[o] ? ` · ${accounts[o]}` : '';
+        opt.textContent = L(`${host}（已登录${acct}）`, `${host} (signed in${acct})`);
+      } else {
+        opt.textContent = host;
+      }
+      sel.appendChild(opt);
+    }
+    if (allowLocal) {
+      const opt = document.createElement('option');
+      opt.value = LOCAL_ORIGIN_OPT;
+      opt.textContent = L('本地开发 (localhost)', 'Local dev (localhost)');
+      sel.appendChild(opt);
+    }
+    if (prev && [...sel.options].some((o) => o.value === prev)) sel.value = prev;
+  }
+
+  if (!pairOriginTouched) {
+    const target = detected?.origin || s.defaultOrigin || origins[0] || '';
+    if (target && [...sel.options].some((o) => o.value === target)) sel.value = target;
+  }
+
+  const hint = $('pairOriginHint');
+  if (!pairOriginTouched && detected?.origin && detected.reason !== 'default') {
+    let host = detected.origin;
+    try { host = new URL(detected.origin).host; } catch { /* keep raw */ }
+    const why = detected.reason === 'active-tab'
+      ? L(`已自动匹配当前标签页：${host}`, `Matched current tab: ${host}`)
+      : detected.reason === 'logged-in' || detected.reason === 'logged-in-tab'
+        ? L(`已自动识别登录服务：${host}`, `Detected signed-in server: ${host}`)
+        : L(`已自动匹配打开的标签页：${host}`, `Matched open tab: ${host}`);
+    hint.textContent = why;
+    hint.hidden = false;
+  } else {
+    hint.hidden = true;
+  }
+  syncPairPrompt();
+}
+
+async function detectPairServers(s) {
+  if (pairDetectInFlight || s.cfg || s.claim) return;
+  pairDetectInFlight = true;
+  try {
+    const r = await send({ __hcCloud: 'detectServers' });
+    if (r?.ok && r.state) {
+      pairDetected = r.state;
+      renderPairServers(s, pairDetected);
+    }
+  } finally {
+    pairDetectInFlight = false;
+  }
+}
+
 function renderCloud(s) {
   renderFolders(s);
   renderNotices(s);
@@ -655,7 +750,13 @@ function renderCloud(s) {
   $('cloudPair').hidden = on || !!s.claim;
   $('cloudClaim').hidden = on || !s.claim;
   $('cloudOn').hidden = !on;
-  if (!$('pairOrigin').value) $('pairOrigin').value = s.defaultOrigin;
+  if (!on && !s.claim) {
+    renderPairServers(s);
+    if (!pairDetected) void detectPairServers(s);
+  } else if (on) {
+    pairOriginTouched = false;
+    pairDetected = null;
+  }
   if (s.claim) {
     $('claimOrigin').textContent = new URL(s.claim.origin).host;
     $('claimAccount').textContent = L(`「${s.claim.account || '（未命名）'}」`, `"${s.claim.account || '(unnamed)'}"`);
@@ -735,9 +836,15 @@ function renderCloud(s) {
   }
 }
 
+$('pairOrigin').onchange = () => {
+  pairOriginTouched = true;
+  $('pairOriginHint').hidden = true;
+  syncPairPrompt();
+};
+$('pairLocalOrigin').oninput = () => syncPairPrompt();
 $('pairGo').onclick = async () => {
   $('pairGo').disabled = true;
-  await cloudCall('claim', { origin: $('pairOrigin').value, code: $('pairCode').value });
+  await cloudCall('claim', { origin: selectedPairOrigin(), code: $('pairCode').value });
   $('pairGo').disabled = false;
 };
 $('pairCode').onkeydown = (e) => { if (e.key === 'Enter') $('pairGo').click(); };
@@ -1161,7 +1268,14 @@ chrome.storage.onChanged.addListener((changes, area) => {
   if (keys.includes(`panel:${tabId}`) || keys.includes('liveSids')) renderPage();
   if (keys.includes('liveSids') || keys.includes('bridgeConnected') || keys.includes('markedTabs')) refreshAll();
 });
-chrome.tabs.onActivated.addListener(({ windowId }) => { if (windowId === winId) renderPage(); });
+chrome.tabs.onActivated.addListener(({ windowId }) => {
+  if (windowId !== winId) return;
+  renderPage();
+  if (!$('cloudPair').hidden && !pairOriginTouched) {
+    pairDetected = null;
+    void cloudCall('state');
+  }
+});
 chrome.tabs.onUpdated.addListener((id, info) => { if (info.title) refreshAll(); if (id === tabId && info.status === 'complete') renderPage(); });
 
 renderPage();

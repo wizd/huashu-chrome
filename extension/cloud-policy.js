@@ -31,6 +31,11 @@ import { checkLoadParams, checkCallParams } from './load.js';
 import { cleanApps } from './desktop-policy.js';
 
 export const DEFAULT_ORIGIN = 'https://maker.vcorp.ai';
+// 受信任的云端服务器白名单：防止商店版扩展被社工诱导连到任意第三方服务器。
+export const ALLOWED_ORIGINS = [
+  'https://maker.vcorp.ai',
+  'https://maker.hseri.com',
+];
 
 // 远端能调的命令。tabs 的子动作另外管（见 checkCommand）。
 export const CLOUD_CMDS = new Set([
@@ -152,6 +157,68 @@ export function normalizeOrigin(raw) {
   if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) return null;
   if (u.username || u.password) return null;
   return u.origin;
+}
+
+export function isLocalOrigin(raw) {
+  let u;
+  try { u = new URL(String(raw || '').trim()); } catch { return false; }
+  return ['localhost', '127.0.0.1', '[::1]'].includes(u.hostname);
+}
+
+// 实际配对用的地址校验：必须落在受信任白名单（含当前包的 DEFAULT_ORIGIN）；
+// 仅 unpacked 开发者模式（allowLocal=true）额外放行本机 localhost / 127.0.0.1 / [::1]。
+export function allowedOrigins(allowed = ALLOWED_ORIGINS, fallback = DEFAULT_ORIGIN) {
+  const out = [];
+  for (const raw of [fallback, ...(allowed || [])]) {
+    const o = normalizeOrigin(raw);
+    if (o && !out.includes(o)) out.push(o);
+  }
+  return out;
+}
+
+export function resolveOrigin(raw, { allowLocal = false, allowed = ALLOWED_ORIGINS, fallback = DEFAULT_ORIGIN } = {}) {
+  const o = normalizeOrigin(raw);
+  if (!o) return null;
+  if (allowLocal && isLocalOrigin(o)) return o;
+  return allowedOrigins(allowed, fallback).includes(o) ? o : null;
+}
+
+// 自动识别用户当前使用的白名单服务：
+// 1) 当前激活标签页命中的白名单服务
+// 2) 唯一已登录的白名单服务
+// 3) 多个已登录时，优先选已打开标签页里的那个，否则按白名单顺序取第一个
+// 4) 都没登录但有打开的白名单标签页，选该标签页
+// 5) 否则回退到 DEFAULT_ORIGIN
+export function pickDetectedOrigin({ activeUrl = '', tabUrls = [], loggedIn = [], allowed = ALLOWED_ORIGINS, fallback = DEFAULT_ORIGIN } = {}) {
+  const list = allowedOrigins(allowed, fallback);
+  const allowSet = new Set(list);
+  const originOf = (u) => {
+    const o = normalizeOrigin(u);
+    return o && allowSet.has(o) ? o : null;
+  };
+  const active = originOf(activeUrl);
+  if (active) return { origin: active, reason: 'active-tab' };
+
+  const signed = [];
+  for (const u of loggedIn || []) {
+    const o = originOf(u);
+    if (o && !signed.includes(o)) signed.push(o);
+  }
+  const signedSet = new Set(signed);
+  const openTabs = [];
+  for (const u of tabUrls || []) {
+    const o = originOf(u);
+    if (o && !openTabs.includes(o)) openTabs.push(o);
+  }
+
+  if (signed.length === 1) return { origin: signed[0], reason: 'logged-in' };
+  if (signed.length > 1) {
+    const hit = openTabs.find((o) => signedSet.has(o));
+    if (hit) return { origin: hit, reason: 'logged-in-tab' };
+    return { origin: list.find((o) => signedSet.has(o)) || signed[0], reason: 'logged-in' };
+  }
+  if (openTabs.length) return { origin: openTabs[0], reason: 'open-tab' };
+  return { origin: list[0] || DEFAULT_ORIGIN, reason: 'default' };
 }
 
 export function hostOf(url) {

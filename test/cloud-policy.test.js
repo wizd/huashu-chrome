@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   cleanShares, cleanNotices, mergeNotices, noticeUrl, popupWanted, NOTICES_MAX,
-  checkCommand, urlAllowed, initialTask, normalizeOrigin, mediaAllowed, mediaFetchMs, MEDIA_FETCH_MAX_MS, MEDIA_STALL_MS, MEDIA_WRITE_MAX_MS, PULL_FETCH_MS, MEDIA_MAX, CLOUD_CMDS,
+  checkCommand, urlAllowed, initialTask, normalizeOrigin, resolveOrigin, allowedOrigins, pickDetectedOrigin, ALLOWED_ORIGINS, mediaAllowed, mediaFetchMs, MEDIA_FETCH_MAX_MS, MEDIA_STALL_MS, MEDIA_WRITE_MAX_MS, PULL_FETCH_MS, MEDIA_MAX, CLOUD_CMDS,
   normalizeSite, cleanSites, cleanAllowList, SITES_MAX, taskHosts, sitesToAsk,
   cleanFolderName, cleanFolderNames, foldersToAsk, normalizeRelPath, fileAllowed, writeAllowed, skipEntry, matchGlob, pullUrlAllowed,
   FS_EXTS, FS_DEPTH_MAX, FS_FOLDERS_MAX, mediaBody, PULL_CHUNK_MAX,
@@ -142,6 +142,62 @@ test('服务器地址只收 https（本机调试可 http），素材地址认准
   assert.ok(mediaAllowed(`${ORIGIN}/api/ext/media/x`, ORIGIN));
   assert.ok(!mediaAllowed(`${ORIGIN}.evil.cn/api/ext/media/x`, ORIGIN));
   assert.ok(!mediaAllowed(`${ORIGIN}/api/ext/medias/x`, ORIGIN));
+});
+
+test('配对服务器白名单：生产仅认受信任域名，开发模式额外放行 localhost', () => {
+  assert.deepEqual(ALLOWED_ORIGINS, ['https://maker.vcorp.ai', 'https://maker.hseri.com']);
+  assert.equal(resolveOrigin('https://maker.vcorp.ai/devices'), 'https://maker.vcorp.ai');
+  assert.equal(resolveOrigin('https://maker.hseri.com/'), 'https://maker.hseri.com');
+  assert.equal(resolveOrigin('https://evil.example.com'), null);
+  assert.equal(resolveOrigin('https://maker.vcorp.ai.evil.com'), null);
+  assert.equal(resolveOrigin('http://localhost:5170'), null);
+  assert.equal(resolveOrigin('http://localhost:5170', { allowLocal: true }), 'http://localhost:5170');
+  assert.equal(resolveOrigin('http://127.0.0.1:5170', { allowLocal: true }), 'http://127.0.0.1:5170');
+  assert.equal(resolveOrigin('https://evil.example.com', { allowLocal: true }), null);
+  // 自定义 OEM 包覆写 DEFAULT_ORIGIN 时仍被包含
+  assert.deepEqual(
+    allowedOrigins(ALLOWED_ORIGINS, 'https://maker.acme.example'),
+    ['https://maker.acme.example', 'https://maker.vcorp.ai', 'https://maker.hseri.com'],
+  );
+  assert.equal(resolveOrigin('https://maker.acme.example', { fallback: 'https://maker.acme.example' }), 'https://maker.acme.example');
+});
+
+test('自动识别当前使用的白名单服务：当前标签页 > 唯一已登录 > 多登录优先打开标签页 > 打开标签页 > 默认', () => {
+  assert.deepEqual(
+    pickDetectedOrigin({ activeUrl: 'https://maker.hseri.com/devices', loggedIn: ['https://maker.vcorp.ai'] }),
+    { origin: 'https://maker.hseri.com', reason: 'active-tab' },
+  );
+  assert.deepEqual(
+    pickDetectedOrigin({ activeUrl: 'https://example.com', loggedIn: ['https://maker.hseri.com'] }),
+    { origin: 'https://maker.hseri.com', reason: 'logged-in' },
+  );
+  assert.deepEqual(
+    pickDetectedOrigin({
+      activeUrl: 'https://example.com',
+      tabUrls: ['https://example.com', 'https://maker.hseri.com/jobs'],
+      loggedIn: ['https://maker.vcorp.ai', 'https://maker.hseri.com'],
+    }),
+    { origin: 'https://maker.hseri.com', reason: 'logged-in-tab' },
+  );
+  assert.deepEqual(
+    pickDetectedOrigin({
+      activeUrl: 'https://example.com',
+      loggedIn: ['https://maker.hseri.com', 'https://maker.vcorp.ai'],
+    }),
+    { origin: 'https://maker.vcorp.ai', reason: 'logged-in' },
+  );
+  assert.deepEqual(
+    pickDetectedOrigin({ activeUrl: 'https://example.com', tabUrls: ['https://maker.hseri.com/'] }),
+    { origin: 'https://maker.hseri.com', reason: 'open-tab' },
+  );
+  assert.deepEqual(
+    pickDetectedOrigin({
+      activeUrl: 'https://evil.example.com',
+      tabUrls: ['https://evil.example.com'],
+      loggedIn: ['https://evil.example.com'],
+    }),
+    { origin: 'https://maker.vcorp.ai', reason: 'default' },
+  );
 });
 
 test('通用任务的站点：只收公网域名，去掉 www.，子域跟着放行', () => {

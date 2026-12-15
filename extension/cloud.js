@@ -162,9 +162,63 @@ async function post(origin, path, body) {
   return data;
 }
 
+async function isDevInstall() {
+  try {
+    const info = await chrome.management?.getSelf?.();
+    return info?.installType === 'development';
+  } catch {
+    return false;
+  }
+}
+
+async function probeLoggedIn(origin) {
+  const ac = new AbortController();
+  const timer = setTimeout(() => ac.abort(), 2500);
+  try {
+    const res = await fetch(`${origin}/api/me`, { credentials: 'include', signal: ac.signal });
+    if (!res.ok) return null;
+    const data = await res.json().catch(() => null);
+    if (!data?.user) return null;
+    const u = data.user;
+    return String(u.username || u.email || u.name || u.id || '');
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function detectServers() {
+  const allowedOrigins = policy.allowedOrigins();
+  const allowLocal = await isDevInstall();
+  let activeUrl = '';
+  let tabUrls = [];
+  try {
+    const [activeTabs, allTabs] = await Promise.all([
+      chrome.tabs.query({ active: true, lastFocusedWindow: true }).catch(() => []),
+      chrome.tabs.query({}).catch(() => []),
+    ]);
+    activeUrl = activeTabs[0]?.url || '';
+    tabUrls = allTabs.map((t) => t.url || '').filter(Boolean);
+  } catch { /* 查不到标签页时只按 /api/me 探测 */ }
+
+  const probed = await Promise.all(allowedOrigins.map(async (o) => [o, await probeLoggedIn(o)]));
+  const loggedIn = [];
+  const accounts = {};
+  for (const [o, acct] of probed) {
+    if (acct !== null) {
+      loggedIn.push(o);
+      if (acct) accounts[o] = acct;
+    }
+  }
+  const picked = policy.pickDetectedOrigin({ activeUrl, tabUrls, loggedIn, allowed: allowedOrigins, fallback: policy.DEFAULT_ORIGIN });
+  return { ...picked, loggedIn, accounts, allowedOrigins, allowLocal };
+}
+
 async function claim(rawOrigin, rawCode) {
-  const origin = policy.normalizeOrigin(rawOrigin || policy.DEFAULT_ORIGIN);
-  if (!origin) throw err('CLOUD_PAIR', '服务器地址必须是 https://（本机调试可用 http://localhost）');
+  const allowLocal = await isDevInstall();
+  const origin = policy.resolveOrigin(rawOrigin || policy.DEFAULT_ORIGIN, { allowLocal });
+  if (!origin) throw err('CLOUD_PAIR', allowLocal ? '服务器地址不在受信任列表中（开发模式也允许 http://localhost）' : '不支持的服务器地址，请从受信任的服务器列表中选择');
   const code = String(rawCode || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 8) throw err('CLOUD_PAIR', '配对码是 8 位字母和数字');
   const r = await post(origin, '/api/ext/pair/claim', { code });
@@ -1974,6 +2028,8 @@ async function panelState() {
     notes: Object.entries(notes).sort(([a], [b]) => a.localeCompare(b)).map(([site, n]) => ({ site, text: n.text, at: n.at })),
     watches: await watches.watchPanelState(),
     defaultOrigin: policy.DEFAULT_ORIGIN,
+    allowedOrigins: policy.allowedOrigins(),
+    allowLocal: await isDevInstall(),
   };
 }
 
@@ -1996,6 +2052,7 @@ async function onPanel(m) {
       return localMcp.configure(cfg, m);
     }
     case 'state': return panelState();
+    case 'detectServers': return detectServers();
     case 'claim': await claim(m.origin, m.code); return panelState();
     case 'cancelClaim': await chrome.storage.session.remove(CLAIM); return panelState();
     case 'confirm': await confirmClaim(m.name); return panelState();

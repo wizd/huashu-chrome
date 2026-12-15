@@ -129,7 +129,7 @@ export const helloText = (origin, deviceId, nonce) => `vcorp-cloud-v1\n${origin}
 
 const getCfg = async () => (await chrome.storage.local.get(CFG))[CFG] || null;
 const setCfg = (v) => chrome.storage.local.set({ [CFG]: v });
-const setStatus = (state, message = '') => chrome.storage.session.set({ [STATUS]: { state, message, at: Date.now() } }).catch(() => {});
+const setStatus = (state, message = '', code = '') => chrome.storage.session.set({ [STATUS]: { state, message, code, at: Date.now() } }).catch(() => {});
 
 async function log(entry) {
   try {
@@ -314,9 +314,9 @@ function sessionBlockMessage(sess) {
 async function checkWebSession(cfg) {
   if (!cfg?.origin) return { state: 'logged_out', current: '' };
   const ac = new AbortController();
-  const timer = setTimeout(() => ac.abort(), 4000);
+  const timer = setTimeout(() => ac.abort(), 2500);
   try {
-    const res = await fetch(`${cfg.origin}/api/me`, { credentials: 'include', signal: ac.signal });
+    const res = await fetch(`${cfg.origin}/api/me`, { credentials: 'include', cache: 'no-store', signal: ac.signal });
     if (res.status === 401 || res.status === 403) return { state: 'logged_out', current: '' };
     if (!res.ok) return { state: 'unreachable', current: '' };
     const data = await res.json().catch(() => null);
@@ -342,7 +342,7 @@ async function syncWebSession({ force = false } = {}) {
       const msg = sessionBlockMessage(sess);
       const wasOpen = !!(ws && ws.readyState !== 3);
       if (wasOpen || retryTimer) disconnect();
-      await setStatus('paused', msg);
+      await setStatus('paused', msg, sess.state);
       if (wasOpen) await log({ ev: 'session_lost', msg });
       return;
     }
@@ -369,7 +369,7 @@ export async function connect({ skipSessionCheck = false } = {}) {
     if (!skipSessionCheck) {
       const sess = await checkWebSession(cfg);
       if (sess.state === 'logged_out' || sess.state === 'account_mismatch' || sess.state === 'disabled') {
-        await setStatus('paused', sessionBlockMessage(sess));
+        await setStatus('paused', sessionBlockMessage(sess), sess.state);
         return;
       }
     }
@@ -2083,6 +2083,7 @@ async function panelState() {
   const [cfg, { [STATUS]: status }, { [CLAIM]: claimed }, tasks, { [LOG]: list = [], [DESK_ERR]: deskErr }] = await Promise.all([
     getCfg(), chrome.storage.session.get(STATUS), chrome.storage.session.get(CLAIM), getTasks(), chrome.storage.local.get([LOG, DESK_ERR]),
   ]);
+  if (cfg?.deviceId && !cfg.paused && (!status || status.state === 'off')) void ensureCloud();
   const { [NOTES]: notes = {} } = await chrome.storage.local.get(NOTES);
   const { [SHARES]: shares = null } = await chrome.storage.session.get(SHARES);
   return {

@@ -238,6 +238,32 @@ export function matchWebSession(pairedAccount, meUser) {
   return { ok: true, reason: 'ok', current };
 }
 
+// 侧栏顶部状态胶囊：本机桥未连接时，如果已配对云端，应直接反映云端真实状态
+// （如网页已登出、账号不一致、连接中），而不是一律退回红灯「未连接」。
+export function cloudPillState(cloud, lang = 'zh') {
+  if (!cloud?.paired) return null;
+  const zh = lang !== 'en';
+  const state = String(cloud.state || 'off');
+  const code = String(cloud.code || '');
+  const msg = String(cloud.message || '');
+  if (state === 'online') return { dot: 'ok', text: zh ? '已连接' : 'Connected', action: 'details' };
+  if (state === 'connecting') return { dot: 'warn', text: zh ? '连接中…' : 'Connecting…', action: 'cloud' };
+  if (state === 'paused') {
+    if (code === 'logged_out' || msg.includes('网页已登出')) {
+      return { dot: 'warn', text: zh ? '网页已登出' : 'Web signed out', action: 'login', origin: cloud.origin || '' };
+    }
+    if (code === 'account_mismatch' || msg.includes('切换为')) {
+      return { dot: 'warn', text: zh ? '账号不一致' : 'Account mismatch', action: 'cloud', origin: cloud.origin || '' };
+    }
+    if (code === 'disabled' || msg.includes('已停用')) {
+      return { dot: 'bad', text: zh ? '账号已停用' : 'Account disabled', action: 'cloud', origin: cloud.origin || '' };
+    }
+    return { dot: 'warn', text: zh ? '云端已暂停' : 'Cloud paused', action: 'cloud' };
+  }
+  if (state === 'error') return { dot: 'bad', text: zh ? '云端连接失败' : 'Cloud error', action: 'cloud' };
+  return { dot: 'warn', text: zh ? '检查登录态…' : 'Checking session…', action: 'cloud' };
+}
+
 export function hostOf(url) {
   try { return new URL(url).hostname.toLowerCase(); } catch { return ''; }
 }

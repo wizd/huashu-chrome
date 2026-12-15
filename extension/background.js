@@ -143,7 +143,10 @@ async function connState() {
   if (directWs?.readyState === 1 && Date.now() - directLastRx <= DIRECT_DEAD_MS) {
     return { connected: true, lastRx: directLastRx, bridge: directBridgeVersion, leg: 'direct', hasBridgeSecret };
   }
-  const r = await chrome.runtime.sendMessage({ __hcBridge: 'status' }).catch(() => null);
+  const r = await Promise.race([
+    chrome.runtime.sendMessage({ __hcBridge: 'status' }).catch(() => null),
+    sleep(1000).then(() => null),
+  ]);
   return { connected: !!r?.connected, lastRx: r?.lastRx || directLastRx || 0, bridge: r?.bridge || '', leg: 'offscreen', offscreenError: offscreenFailed, hasBridgeSecret };
 }
 

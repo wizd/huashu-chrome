@@ -9,6 +9,7 @@
 // 网页标题、client 名）一律 textContent——它们都可能源自被注入的页面。
 
 import { compat, compatNote, cmpVersion } from './compat.js';
+import { cloudPillState } from './cloud-policy.js';
 import { setWrite } from './folders.js';
 import { L, LANG, LANG_KEY, setupPage } from './i18n.js';
 
@@ -142,8 +143,17 @@ setInterval(() => {
 }, 1000);
 const ACT_MS = 5000;   // 「正在做」只亮 5 秒——停手了还亮着就是在骗人
 
+let connJumpAction = { action: 'conn', origin: '' };
 $('connJump').onclick = (e) => {
   e.preventDefault();
+  if (connJumpAction.action === 'login' && connJumpAction.origin) {
+    chrome.tabs.create({ url: connJumpAction.origin }).catch(() => {});
+    return;
+  }
+  if (connJumpAction.action === 'cloud') {
+    ($('cloudOn').hidden ? $('conn') : $('cloudOn')).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    return;
+  }
   $('conn').scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
 
@@ -319,24 +329,53 @@ async function renderConn(sessionCount) {
   paintPill();
 }
 
-// 顶部状态：本地端和云端任一条连着就算连上。只用 Maker 云端任务的电脑
-// 根本不需要装本地端，以前这里照样亮红灯「未连接」，用户以为扩展坏了。
-// 本地端「有更新」的黄灯仍然保留，那是要用户动手的事。
+// 顶部状态：本地端连上按本地端显示；本地端没连上但配对了云端时，直接反映云端真实状态
+// （已连接、网页已登出、账号不一致、连接中…），避免把「已登出」误报成红灯「未连接」。
+// 不再死等 localPill 才画，云端状态先回来就先更新，消除重载后长时间停在「检查中…」。
 let localPill = null;
-let cloudOnline = false;
+let cloudSummary = null;
 function paintPill() {
-  if (!localPill) return;
-  const pill = localPill[0] === 'bad' && cloudOnline ? ['ok', L('已连接', 'Connected')] : localPill;
-  $('pilldot').className = `dot ${pill[0]}`;
-  $('pilltxt').textContent = pill[1];
-  // 断了或有更新时，跳转链接改成「去修复」，修法在下面的连接区
-  $('connJump').textContent = pill[0] === 'ok' ? L('连接详情', 'Connection details') : L('去修复', 'Fix it');
-  $('connJump').className = `jump${pill[0] === 'bad' ? ' bad' : ''}`;
+  const cloudPill = cloudSummary ? cloudPillState(cloudSummary, LANG) : null;
+  let dot = '';
+  let text = '';
+  let jumpText = L('连接详情', 'Connection details');
+  let jumpBad = false;
+  let nextAction = { action: 'conn', origin: '' };
+
+  if (localPill && localPill[0] !== 'bad') {
+    [dot, text] = localPill;
+    jumpText = dot === 'ok' ? L('连接详情', 'Connection details') : L('去修复', 'Fix it');
+  } else if (cloudPill) {
+    dot = cloudPill.dot;
+    text = cloudPill.text;
+    nextAction = { action: cloudPill.action, origin: cloudPill.origin || '' };
+    if (cloudPill.action === 'login') {
+      jumpText = L('去登录', 'Sign in');
+      jumpBad = true;
+    } else if (cloudPill.action === 'cloud') {
+      jumpText = L('查看云端', 'View cloud');
+      jumpBad = dot === 'bad';
+    } else {
+      jumpText = L('连接详情', 'Connection details');
+    }
+  } else if (localPill) {
+    [dot, text] = localPill;
+    jumpText = L('去修复', 'Fix it');
+    jumpBad = dot === 'bad';
+  } else {
+    return;
+  }
+
+  connJumpAction = nextAction;
+  $('pilldot').className = `dot ${dot}`;
+  $('pilltxt').textContent = text;
+  $('connJump').textContent = jumpText;
+  $('connJump').className = `jump${jumpBad ? ' bad' : ''}`;
 }
 
 async function refreshAll() {
-  const rows = await renderSessions();
-  await renderConn(rows.length);
+  const [rows] = await Promise.all([renderSessions(), renderConn(0)]);
+  if (rows.length) await renderConn(rows.length);
 }
 
 $('bridgeKeySave').onclick = async () => {
@@ -762,14 +801,24 @@ function renderCloud(s) {
     $('claimAccount').textContent = L(`「${s.claim.account || '（未命名）'}」`, `"${s.claim.account || '(unnamed)'}"`);
     if (!$('claimName').value) $('claimName').value = s.claim.name;
   }
-  cloudOnline = on && s.status?.state === 'online';
+  cloudSummary = {
+    paired: on,
+    state: s.status?.state || 'off',
+    code: s.status?.code || '',
+    message: s.status?.message || '',
+    origin: s.cfg?.origin || '',
+    paused: !!s.cfg?.paused,
+  };
   paintPill();
   if (!on) { syncAlert(); return; }
   if (document.activeElement !== $('deviceName')) $('deviceName').value = s.cfg.name;
   // 改名时没连上：连上那一刻 hello 已把名字写进服务器，提示跟着变
   if (namePending === s.cfg.name && s.status?.state === 'online') nameSaved(s);
 
-  const [cls, word] = CLOUD_STATE[s.status?.state] || CLOUD_STATE.off;
+  const cloudPill = cloudPillState(cloudSummary, LANG);
+  const [cls, word] = s.status?.state === 'paused' && cloudPill
+    ? [cloudPill.dot, cloudPill.text]
+    : (CLOUD_STATE[s.status?.state] || CLOUD_STATE.off);
   $('cloudDot').className = `dot ${cls}`;
   $('cloudName').textContent = `${new URL(s.cfg.origin).host} · ${word}`;
   $('cloudSub').textContent = s.status?.state === 'error' || s.status?.state === 'paused'

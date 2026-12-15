@@ -8,7 +8,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   cleanShares, cleanNotices, mergeNotices, noticeUrl, popupWanted, NOTICES_MAX,
-  checkCommand, urlAllowed, initialTask, normalizeOrigin, resolveOrigin, allowedOrigins, pickDetectedOrigin, matchWebSession, ALLOWED_ORIGINS, mediaAllowed, mediaFetchMs, MEDIA_FETCH_MAX_MS, MEDIA_STALL_MS, MEDIA_WRITE_MAX_MS, PULL_FETCH_MS, MEDIA_MAX, CLOUD_CMDS,
+  checkCommand, urlAllowed, initialTask, normalizeOrigin, resolveOrigin, allowedOrigins, pickDetectedOrigin, matchWebSession, cloudPillState, ALLOWED_ORIGINS, mediaAllowed, mediaFetchMs, MEDIA_FETCH_MAX_MS, MEDIA_STALL_MS, MEDIA_WRITE_MAX_MS, PULL_FETCH_MS, MEDIA_MAX, CLOUD_CMDS,
   normalizeSite, cleanSites, cleanAllowList, SITES_MAX, taskHosts, sitesToAsk,
   cleanFolderName, cleanFolderNames, foldersToAsk, normalizeRelPath, fileAllowed, writeAllowed, skipEntry, matchGlob, pullUrlAllowed,
   FS_EXTS, FS_DEPTH_MAX, FS_FOLDERS_MAX, mediaBody, PULL_CHUNK_MAX,
@@ -644,5 +644,38 @@ test('wait：校验 for/value，支持有上限的纯 ms 延时，非法参数�
   for (const bad of [{}, { for: 'bogus' }, { for: 'selector' }, { for: 'text', value: '' }, { ms: -1 }, { ms: 'nope' }]) {
     assert.throws(() => checkCommand('wait', bad, ctx), (e) => e.code === 'BAD_PARAMS', JSON.stringify(bad));
   }
+});
+
+test('cloudPillState：已配对云端且网页登出时展示「网页已登出 + 去登录」而非「未连接」', () => {
+  assert.equal(cloudPillState({ paired: false, state: 'off' }), null);
+  assert.deepEqual(cloudPillState({ paired: true, state: 'online' }, 'zh'), { dot: 'ok', text: '已连接', action: 'details' });
+  assert.deepEqual(
+    cloudPillState({ paired: true, state: 'paused', code: 'logged_out', message: '网页已登出：请重新登录后自动恢复连接', origin: ORIGIN }, 'zh'),
+    { dot: 'warn', text: '网页已登出', action: 'login', origin: ORIGIN },
+  );
+  assert.deepEqual(
+    cloudPillState({ paired: true, state: 'paused', message: '网页已登出：请重新登录后自动恢复连接', origin: ORIGIN }, 'en'),
+    { dot: 'warn', text: 'Web signed out', action: 'login', origin: ORIGIN },
+  );
+  assert.deepEqual(
+    cloudPillState({ paired: true, state: 'paused', code: 'account_mismatch', origin: ORIGIN }, 'zh'),
+    { dot: 'warn', text: '账号不一致', action: 'cloud', origin: ORIGIN },
+  );
+  assert.deepEqual(
+    cloudPillState({ paired: true, state: 'paused', code: 'disabled', origin: ORIGIN }, 'zh'),
+    { dot: 'bad', text: '账号已停用', action: 'cloud', origin: ORIGIN },
+  );
+  assert.deepEqual(
+    cloudPillState({ paired: true, state: 'paused', message: '已暂停：云端命令一律不接' }, 'zh'),
+    { dot: 'warn', text: '云端已暂停', action: 'cloud' },
+  );
+  assert.deepEqual(
+    cloudPillState({ paired: true, state: 'connecting' }, 'zh'),
+    { dot: 'warn', text: '连接中…', action: 'cloud' },
+  );
+  assert.deepEqual(
+    cloudPillState({ paired: true, state: 'off' }, 'zh'),
+    { dot: 'warn', text: '检查登录态…', action: 'cloud' },
+  );
 });
 

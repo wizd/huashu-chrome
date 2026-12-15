@@ -283,7 +283,7 @@ export async function readFile(handle, rel) {
   if (skipEntry(base) || !fileAllowed(base) || !fileAllowed(file.name)) {
     throw fail('CLOUD_DENIED', `不读取这种文件：${base}`);
   }
-  if (file.size > FS_FILE_MAX) throw fail('CLOUD_DENIED', `「${base}」有 ${sizeText(file.size)}，超过单文件 32MB 上限`);
+  if (file.size > FS_FILE_MAX) throw fail('CLOUD_DENIED', `「${base}」有 ${sizeText(file.size)}，超过单文件 100MB 上限`);
   return file;
 }
 

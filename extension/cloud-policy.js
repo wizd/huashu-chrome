@@ -129,7 +129,7 @@ export const MEDIA_WRITE_MAX_MS = 15 * 60 * 1000;
 
 // 本地文件夹。数字和 opus-video-maker/extlink.js 的 PULL_MAX 必须一致：
 // 扩展拒绝超限的文件，服务器拒绝超限的上传，两边对不齐就会一截一放。
-export const FS_FILE_MAX = 32 * 1024 * 1024;     // 单个文件
+export const FS_FILE_MAX = 100 * 1024 * 1024;    // 单个文件
 export const FS_TASK_MAX = 256 * 1024 * 1024;    // 一个任务累计读走的字节
 export const FS_LIST_MAX = 2000;                 // 一次列出的条目
 export const FS_DEPTH_MAX = 8;
@@ -137,9 +137,10 @@ export const FS_FOLDERS_MAX = 8;                 // 一个浏览器最多挂这�
 export const FS_EXTS = new Set([
   '.md', '.markdown', '.txt', '.pdf', '.docx', '.xlsx', '.pptx', '.csv', '.json', '.html', '.htm',
   '.png', '.jpg', '.jpeg', '.gif', '.webp',
+  '.zip', '.tar', '.gz', '.tgz', '.bz2', '.tbz2', '.xz', '.txz', '.7z', '.rar', '.zst',
 ]);
-// 写进用户文件夹的文件：能读的文档和图片（不含 .html/.htm，防双击执行脚本），加上音视频和字幕。
-// 可执行文件、脚本、快捷方式、HTML、SVG、压缩包一律不写——它们放进用户的文件夹后，双击就能跑。
+// 写进用户文件夹的文件：能读的文档、图片、常见压缩包（不含 .html/.htm，防双击执行脚本），加上音视频和字幕。
+// 可执行文件、脚本、快捷方式、HTML、SVG 一律不写——它们放进用户的文件夹后，双击就能跑。
 export const FS_WRITE_EXTS = new Set([
   ...[...FS_EXTS].filter((ext) => ext !== '.html' && ext !== '.htm'),
   '.mp4', '.mov', '.webm', '.mkv', '.m4v', '.m4a', '.mp3', '.wav', '.aac', '.flac', '.ogg', '.opus',

@@ -313,7 +313,7 @@ test('本地文件夹：路径出不了根，隐藏文件和私钥这类扩展�
   assert.equal(cleanFolderName('x'.repeat(41)), null);
   assert.ok(fileAllowed('笔记.md'));
   assert.ok(fileAllowed('a.DOCX'));
-  for (const ok of ['报价.xlsx', '汇报.PPTX', '照片.JPG', 'a.jpeg', 'a.png', 'a.webp', 'a.gif']) assert.ok(fileAllowed(ok), ok);
+  for (const ok of ['报价.xlsx', '汇报.PPTX', '照片.JPG', 'a.jpeg', 'a.png', 'a.webp', 'a.gif', 'nhds.tar.bz2', 'a.zip', 'a.tar.gz', 'a.7z', 'a.rar', 'a.tar.xz', 'a.tgz', 'a.zst']) assert.ok(fileAllowed(ok), ok);
   for (const ext of FS_EXTS) assert.ok(fileAllowed(`a${ext}`), ext);
   for (const bad of ['.ssh/id_rsa', 'id_rsa', '.env', 'secret.pem', 'note.exe', 'old.xls', 'old.ppt', 'a.svg', 'a.xlsm', 'a.md/../../x', '.bashrc']) {
     assert.equal(fileAllowed(bad), false, bad);
@@ -374,8 +374,8 @@ test('fs_write：只写素材接口的字节，不写可执行文件和隐藏目
   const w = checkCommand('fs_write', { folder: 'share', path: './videos//a.mp4', media: { url: MEDIA, size: 1024, name: 'x' }, overwrite: 'yes', tabId: 1 }, ctx);
   assert.deepEqual(w, { folder: 'share', path: 'videos/a.mp4', media: { url: MEDIA, size: 1024 }, overwrite: false });
   assert.equal(checkCommand('fs_write', { folder: 'share', path: 'a.srt', media: { url: MEDIA, size: 1 }, overwrite: true }, ctx).overwrite, true);
-  for (const ok of ['a.mp4', 'a.MKV', 'a.webm', 'a.m4a', 'a.mp3', 'a.vtt', 'a.md', 'a.png', '报告.docx']) assert.ok(writeAllowed(ok), ok);
-  for (const bad of ['a.exe', 'a.bat', 'a.ps1', 'a.lnk', 'a.js', 'a.svg', 'a.zip', 'a.html', 'a.htm', 'a.html.', 'a.mp4 ', '.a.mp4', 'mp4', 'a:b.mp4', 'a?.mp4', 'a.mp4\u0000']) {
+  for (const ok of ['a.mp4', 'a.MKV', 'a.webm', 'a.m4a', 'a.mp3', 'a.vtt', 'a.md', 'a.png', '报告.docx', 'a.zip', 'nhds.tar.bz2', 'a.tar.gz', 'a.7z', 'a.rar']) assert.ok(writeAllowed(ok), ok);
+  for (const bad of ['a.exe', 'a.bat', 'a.ps1', 'a.lnk', 'a.js', 'a.svg', 'a.html', 'a.htm', 'a.html.', 'a.mp4 ', '.a.mp4', 'mp4', 'a:b.mp4', 'a?.mp4', 'a.mp4\u0000']) {
     assert.equal(writeAllowed(bad), false, bad);
   }
   const base = { folder: 'share', media: { url: MEDIA, size: 10 } };

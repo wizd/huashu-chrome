@@ -61,6 +61,7 @@ const DROP_MAX = 48 * 1024 * 1024;   // SW 读字节再交给页面的那条路�
 let deps = null;     // background 注入：run(cmd, params, tabId, sid, label)、setCloudLive(sids)
 let ws = null;
 let welcomed = false;   // 服务器回了 welcome，之后才能发 hello 以外的消息
+let voiceToken = '';    // welcome 返回的短期语音播报令牌（连接断开即失效）
 let helloConfig = '';  // hello 里报上去的设置，welcome 时跟最新的比
 let pingTimer = null;
 let retryTimer = null;
@@ -408,6 +409,7 @@ export async function connect({ skipSessionCheck = false } = {}) {
                 type: 'hello', v: 1, deviceId: cfg.deviceId, sig,
                 version: chrome.runtime.getManifest().version, name: deviceName(cfg), ...identity(),
                 localMcp: 1,
+                voiceNotice: true,
                 sites: policy.cleanAllowList(cfg.sites), auto: !!cfg.auto, autoConfirm: !!cfg.autoConfirm, eval: evalOn(cfg), shareOk: !!cfg.shareOk, grantOk: !!cfg.grantOk, grantDesk: !!cfg.grantDesk,
                 folders: mounted,
                 // 手里最后一条通知的时间：断线期间的由服务器补发（它只留最近一天的）
@@ -422,6 +424,7 @@ export async function connect({ skipSessionCheck = false } = {}) {
           if (m.type === 'welcome') {
             retryDelay = 0;
             welcomed = true;
+            voiceToken = String(m.voiceToken || '');
             // 握手途中用户改了设置（比如改名）：hello 带的是旧的，先补发，再报「已连接」
             const latest = await getCfg();
             if (latest) {
@@ -606,6 +609,15 @@ const editNotices = (fn) => noteSerial(async () => {
 
 const POPUP_MAX = 3;   // 重连时一口气补发很多条：只弹一条汇总，不刷屏
 
+async function speakViaOffscreen(item) {
+  if (!item?.text) return;
+  try {
+    const ok = await deps?.ensureOffscreen?.();
+    if (!ok) return;
+    await chrome.runtime.sendMessage({ __hcVoice: 'speak', ...item }).catch(() => {});
+  } catch { /* 语音播报失败不影响桌面弹窗 */ }
+}
+
 async function onNotices(raw) {
   const items = policy.cleanNotices(raw);
   if (!items.length) return;
@@ -618,6 +630,29 @@ async function onNotices(raw) {
     const { [NOTICE_AT]: since = 0 } = await chrome.storage.local.get(NOTICE_AT);
     await chrome.storage.local.set({ [NOTICES]: merged.list, [NOTICE_AT]: Math.max(since, ...items.map((n) => n.at)) });
   });
+  const spoken = fresh.filter((n) => n.speak?.text);
+  if (spoken.length > POPUP_MAX) {
+    const first = spoken[0].speak;
+    void speakViaOffscreen({
+      text: `离开期间有 ${spoken.length} 条新通知，请查看。`,
+      preset: first.preset,
+      voice: first.voice,
+      instructions: first.instructions,
+      origin: cfg.origin,
+      voiceToken,
+    });
+  } else {
+    for (const n of spoken) {
+      void speakViaOffscreen({
+        text: n.speak.text,
+        preset: n.speak.preset,
+        voice: n.speak.voice,
+        instructions: n.speak.instructions,
+        origin: cfg.origin,
+        voiceToken,
+      });
+    }
+  }
   const show = fresh.filter((n) => policy.popupWanted(n.kind, cfg));
   if (show.length > POPUP_MAX) {
     chrome.notifications?.create('hc-notes', {

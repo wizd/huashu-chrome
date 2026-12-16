@@ -883,6 +883,17 @@ export function cleanNotices(v) {
     const item = { id, at: n.at, kind: n.kind, head, text: oneLine(n.text, 300) };
     if (refOf(n.job)) item.job = refOf(n.job);
     if (refOf(n.chain)) item.chain = refOf(n.chain);
+    if (n.speak && typeof n.speak === 'object' && typeof n.speak.text === 'string' && n.speak.text.trim()) {
+      const text = oneLine(n.speak.text, 160);
+      if (text) {
+        item.speak = {
+          text,
+          preset: oneLine(n.speak.preset || 'sweet_female', 32) || 'sweet_female',
+          voice: oneLine(n.speak.voice || 'default', 64) || 'default',
+          instructions: oneLine(n.speak.instructions || '', 200),
+        };
+      }
+    }
     out.push(item);
   }
   return out;

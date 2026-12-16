@@ -194,8 +194,159 @@ function stopPing() {
 // 但 chrome.storage 在 offscreen 里够不着，只能回报给 SW，由它去落盘。
 const setStatus = (connected) => post({ __hcBridge: 'status', connected });
 
+// ---------- 桌面语音播报（AUDIO_PLAYBACK） ----------
+// 收到 SW 发来的 { __hcVoice: 'speak', text, preset, voice, instructions, origin, voiceToken }
+// 后串行播放：优先调云端 /api/ext/notice-tts 获取 mp3，失败或未配置时降级到 speechSynthesis。
+
+const voiceQueue = [];
+let voicePlaying = false;
+let currentVoiceAudio = null;
+
+const FEMALE_VOICE_HINTS = [
+  /Xiaoxiao.*Online|Xiaoxiao.*Natural/i,
+  /Xiaoyi.*Online|Xiaoyi.*Natural/i,
+  /Tingting|Meijia|Sinji/i,
+  /Microsoft.*Yaoyao|Microsoft.*Huihui/i,
+  /Google\s*普通话/i,
+  /Samantha|Victoria|Aria|Jenny/i,
+];
+const MALE_VOICE_HINTS = [
+  /Yunxi.*Online|Yunxi.*Natural/i,
+  /Yunjian.*Online|Yunjian.*Natural/i,
+  /Kangkang|Daniel|Alex|Guy/i,
+];
+
+function pickSpeechVoice(preset, isEn) {
+  if (!('speechSynthesis' in window)) return null;
+  const list = window.speechSynthesis.getVoices?.() || [];
+  if (!list.length) return null;
+  const isMale = preset === 'sunny_male' || preset === 'calm_male';
+  const hints = isMale ? MALE_VOICE_HINTS : FEMALE_VOICE_HINTS;
+  const langRe = isEn ? /^en/i : /^zh/i;
+  const langList = list.filter((v) => langRe.test(v.lang || ''));
+  const pool = langList.length ? langList : list;
+  for (const re of hints) {
+    const hit = pool.find((v) => re.test(v.name || ''));
+    if (hit) return hit;
+  }
+  return pool[0] || null;
+}
+
+function speakWithWebSpeech(text, preset) {
+  return new Promise((resolve) => {
+    if (!('speechSynthesis' in window)) return resolve();
+    try {
+      const ss = window.speechSynthesis;
+      const u = new SpeechSynthesisUtterance(text);
+      const isEn = !/[\u4e00-\u9fa5]/.test(text);
+      u.lang = isEn ? 'en-US' : 'zh-CN';
+      const v = pickSpeechVoice(preset, isEn);
+      if (v) u.voice = v;
+      u.rate = preset === 'sweet_female' ? 1.04 : preset === 'calm_male' ? 0.96 : 1.0;
+      u.pitch = preset === 'sweet_female' ? 1.12 : preset === 'calm_male' ? 0.9 : 1.0;
+      u.onend = () => resolve();
+      u.onerror = () => resolve();
+      ss.speak(u);
+    } catch {
+      resolve();
+    }
+  });
+}
+
+async function speakWithServerTts(item) {
+  if (!item.origin || !item.voiceToken) throw new Error('missing origin or voiceToken');
+  const r = await fetch(`${item.origin.replace(/\/+$/, '')}/api/ext/notice-tts`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${item.voiceToken}`,
+    },
+    body: JSON.stringify({
+      text: item.text,
+      ...(item.preset ? { preset: item.preset } : {}),
+      ...(item.voice ? { voice: item.voice } : {}),
+      ...(item.instructions !== undefined ? { instructions: item.instructions } : {}),
+    }),
+  });
+  if (!r.ok) throw new Error(`TTS HTTP ${r.status}`);
+  const blob = await r.blob();
+  const url = URL.createObjectURL(blob);
+  const audio = new Audio(url);
+  currentVoiceAudio = audio;
+  return new Promise((resolve, reject) => {
+    const cleanup = () => {
+      if (currentVoiceAudio === audio) currentVoiceAudio = null;
+      URL.revokeObjectURL(url);
+    };
+    audio.onended = () => { cleanup(); resolve(); };
+    audio.onerror = () => { cleanup(); reject(new Error('Audio playback failed')); };
+    const p = audio.play();
+    if (p && typeof p.catch === 'function') p.catch((err) => { cleanup(); reject(err); });
+  });
+}
+
+async function drainVoiceQueue() {
+  if (voicePlaying) return;
+  voicePlaying = true;
+  try {
+    while (voiceQueue.length) {
+      if (voiceQueue.length > 3) {
+        const first = voiceQueue[0];
+        const count = voiceQueue.length;
+        voiceQueue.length = 0;
+        const summary = `收到 ${count} 条新的任务通知，请查看。`;
+        try { await speakWithServerTts({ ...first, text: summary }); }
+        catch { await speakWithWebSpeech(summary, first?.preset); }
+        continue;
+      }
+      const item = voiceQueue.shift();
+      if (!item?.text) continue;
+      try {
+        await speakWithServerTts(item);
+      } catch {
+        await speakWithWebSpeech(item.text, item.preset);
+      }
+    }
+  } finally {
+    voicePlaying = false;
+  }
+}
+
+function stopVoice() {
+  voiceQueue.length = 0;
+  if (currentVoiceAudio) {
+    try { currentVoiceAudio.pause(); currentVoiceAudio.currentTime = 0; } catch { /* ignore */ }
+    currentVoiceAudio = null;
+  }
+  if ('speechSynthesis' in window) {
+    try { window.speechSynthesis.cancel(); } catch { /* ignore */ }
+  }
+  voicePlaying = false;
+}
+
 chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
   if (!m || sender?.id !== chrome.runtime.id || sender.tab) return false;
+  if (m.__hcVoice === 'speak') {
+    const text = String(m.text || '').trim();
+    if (text) {
+      voiceQueue.push({
+        text,
+        preset: String(m.preset || 'sweet_female'),
+        voice: String(m.voice || 'default'),
+        instructions: String(m.instructions || ''),
+        origin: String(m.origin || ''),
+        voiceToken: String(m.voiceToken || ''),
+      });
+      void drainVoiceQueue();
+    }
+    sendResponse({ ok: true });
+    return true;
+  }
+  if (m.__hcVoice === 'stop') {
+    stopVoice();
+    sendResponse({ ok: true });
+    return true;
+  }
   if (m.__hcBridge === 'out') {                    // SW 要往桥上发一条（res / event）
     if (ws?.readyState === 1) ws.send(JSON.stringify(m.msg));
     sendResponse({ sent: ws?.readyState === 1 });

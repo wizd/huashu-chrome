@@ -679,3 +679,38 @@ test('cloudPillState：已配对云端且网页登出时展示「网页已登出
   );
 });
 
+test('cleanNotices：保留并裁剪合法的 speak 语音播报字段，忽略无效 speak', () => {
+  const out = cleanNotices([
+    {
+      id: 'j:1:done:100',
+      at: 100,
+      kind: 'done',
+      head: '任务做完了',
+      text: '「宣传片」',
+      job: 'j1',
+      speak: {
+        text: '  任务宣传片，任务做完了  ',
+        preset: 'sweet_female',
+        voice: 'default',
+        instructions: '甜美女生',
+      },
+    },
+    {
+      id: 'j:2:done:101',
+      at: 101,
+      kind: 'done',
+      head: '无播报',
+      text: '',
+      speak: { text: '   ' },
+    },
+  ]);
+  assert.equal(out.length, 2);
+  assert.deepEqual(out[0].speak, {
+    text: '任务宣传片，任务做完了',
+    preset: 'sweet_female',
+    voice: 'default',
+    instructions: '甜美女生',
+  });
+  assert.equal(out[1].speak, undefined);
+});
+

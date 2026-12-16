@@ -68,8 +68,8 @@ async function ensureOffscreen() {
       await Promise.race([
         chrome.offscreen.createDocument({
           url: 'offscreen.html',
-          reasons: ['WORKERS'],
-          justification: '维持与本机桥（127.0.0.1）的长连接；service worker 会被回收，连接会跟着断。',
+          reasons: ['WORKERS', 'AUDIO_PLAYBACK'],
+          justification: '维持与本机桥（127.0.0.1）的长连接并播放桌面任务语音播报通知。',
         }),
         new Promise((_, rej) => setTimeout(() => rej(new Error('createDocument 8 秒没返回')), 8000)),
       ]);
@@ -3284,7 +3284,7 @@ chrome.runtime.onMessage.addListener((m, sender, sendResponse) => {
 });
 
 // 云端通道：配过对才会连，没配对时什么都不做
-initCloud({ run: runCloud, setCloudLive });
+initCloud({ run: runCloud, setCloudLive, ensureOffscreen });
 // 交给 maker：右键菜单、快捷键、站点图标 → 扩展自己的输入窗口 → 云端通道
 initAsk();
 

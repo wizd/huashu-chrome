@@ -13,7 +13,11 @@
 
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { matchChallenge, hostOf, hostMatches, L2_ORIGINS_SEED } from '../extension/risk.js';
+import fs from 'node:fs';
+import {
+  matchChallenge, hostOf, hostMatches, L2_ORIGINS_SEED,
+  NO_WRITE_SNIFF_HOSTS, skipWriteSniff, netHookPattern, mergeNetHookMatches,
+} from '../extension/risk.js';
 
 test('lovart 那个弹窗被认出来 —— 就是撞出这套机制的原文', () => {
   const ev = {
@@ -112,4 +116,59 @@ test('种子表里的站点确实会命中 —— 装上就生效，不必等它
   assert.ok(hostMatches('www.lovart.art', L2_ORIGINS_SEED));
   assert.ok(hostMatches('www.lovart.ai', L2_ORIGINS_SEED));
   assert.equal(hostMatches('www.google.com', L2_ORIGINS_SEED), false);
+});
+
+test('强风控站点跳过写操作旁证 sniffWrites —— 不裸改淘宝/京东等站点的 XHR/fetch/sendBeacon', () => {
+  assert.ok(NO_WRITE_SNIFF_HOSTS.includes('taobao.com'));
+  for (const url of [
+    'https://www.taobao.com/',
+    'https://s.taobao.com/search?q=mouse',
+    'https://detail.tmall.com/item.htm?id=1',
+    'https://auth.alipay.com/login/index.htm',
+    'https://item.jd.com/10001.html',
+    'https://mobile.yangkeduo.com/',
+  ]) {
+    assert.equal(skipWriteSniff(url), true, `应当跳过 ${url}`);
+  }
+  for (const url of [
+    'https://github.com/org/repo',
+    'https://evil-taobao.com/',
+    'chrome://extensions/',
+    '',
+  ]) {
+    assert.equal(skipWriteSniff(url), false, `不应误伤 ${url}`);
+  }
+});
+
+test('netHookPattern 只生成精确 host 模式，拒绝非网页 URL', () => {
+  assert.equal(netHookPattern('https://Creator.Xiaohongshu.com/publish'), '*://creator.xiaohongshu.com/*');
+  assert.equal(netHookPattern('http://localhost:3000/api'), '*://localhost/*');
+  assert.equal(netHookPattern('chrome://extensions'), null);
+  assert.equal(netHookPattern('about:blank'), null);
+  assert.equal(netHookPattern(''), null);
+});
+
+test('mergeNetHookMatches 按 host 增量合并并自动清除历史 <all_urls>', () => {
+  const first = mergeNetHookMatches(undefined, '*://creator.xiaohongshu.com/*');
+  assert.deepEqual(first, { matches: ['*://creator.xiaohongshu.com/*'], added: true, cleanedAllUrls: false });
+
+  const dup = mergeNetHookMatches(first.matches, '*://creator.xiaohongshu.com/*');
+  assert.deepEqual(dup, { matches: ['*://creator.xiaohongshu.com/*'], added: false, cleanedAllUrls: false });
+
+  const legacy = mergeNetHookMatches(['<all_urls>'], '*://member.bilibili.com/*');
+  assert.deepEqual(legacy, { matches: ['*://member.bilibili.com/*'], added: true, cleanedAllUrls: true });
+});
+
+test('反风控回归守卫：默认弹出 popup 不挤视口、net-hook 不注册 <all_urls>、XHR 读体前判 responseType', () => {
+  const manifest = JSON.parse(fs.readFileSync(new URL('../extension/manifest.json', import.meta.url), 'utf8'));
+  assert.equal(manifest.action?.default_popup, 'panel.html?mode=popup');
+
+  const bg = fs.readFileSync(new URL('../extension/background.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(bg, /openPanelOnActionClick:\s*true/);
+  assert.match(bg, /openPanelOnActionClick:\s*false/);
+  assert.doesNotMatch(bg, /matches:\s*\[\s*['"]<all_urls>['"]\s*\]/);
+  assert.match(bg, /persistAcrossSessions:\s*false/);
+
+  const netHook = fs.readFileSync(new URL('../extension/net-hook.js', import.meta.url), 'utf8');
+  assert.match(netHook, /this\.responseType/);
 });

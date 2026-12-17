@@ -26,6 +26,23 @@ const el = (tag, cls, text) => {
 const send = (msg) => chrome.runtime.sendMessage(msg).catch(() => null);
 const MINE = chrome.runtime.getManifest().version;
 
+// 默认以悬浮 popup 打开（不挤压网页 innerWidth，避免触发淘宝等站的 DevTools 停靠检测）；
+// 需要常驻侧栏时由顶部按钮按需切换。
+if (new URLSearchParams(location.search).get('mode') === 'popup') {
+  document.body.classList.add('is-popup');
+  const sideBtn = $('openSidePanel');
+  if (sideBtn && chrome.sidePanel?.open) {
+    sideBtn.hidden = false;
+    sideBtn.onclick = async () => {
+      try {
+        const win = await chrome.windows.getCurrent();
+        if (win?.id != null) await chrome.sidePanel.open({ windowId: win.id });
+      } catch {}
+      window.close();
+    };
+  }
+}
+
 const mcpForm = $('localMcpForm');
 async function localMcpSettings(request) {
   const response = await send({ __hcCloud: 'localMcp', ...request });

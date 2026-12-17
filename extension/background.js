@@ -11,7 +11,7 @@
 import * as cdp from './cdp.js';
 import { compat, compatNote } from './compat.js';
 import { LANG } from './i18n.js';
-import { matchChallenge, hostOf, hostMatches, L2_ORIGINS_SEED } from './risk.js';
+import { matchChallenge, hostOf, hostMatches, L2_ORIGINS_SEED, skipWriteSniff, netHookPattern, mergeNetHookMatches } from './risk.js';
 import { CRED_URL, redactCreds } from './redact.js';
 import { identityOf, stripMarkPrefix } from './identity.js';
 import { validateScript, condText, repeatMax, EXEC_BUDGET, collectRefs, toRecipe } from './script.js';
@@ -1272,18 +1272,39 @@ const NET_SCRIPT_ID = 'hc-net-hook';
 
 // hook 必须赶在页面自己的 JS 之前，否则首屏那批请求全漏掉——而列表数据恰恰在首屏那批里。
 // 所以走 registerContentScripts + document_start，事后 executeScript 只能算补救。
-async function ensureNetHook() {
-  const existing = await chrome.scripting.getRegisteredContentScripts({ ids: [NET_SCRIPT_ID] }).catch(() => []);
-  if (existing.length) return false;
-  await chrome.scripting.registerContentScripts([{
+// 按需只注册到实际调用 network 的 host，且 persistAcrossSessions:false，
+// 避免在任意站点调过一次 network 后永久污染淘宝等强风控站点。
+async function ensureNetHook(url) {
+  const pattern = netHookPattern(url);
+  if (!pattern) return false;
+  const [existing] = await chrome.scripting.getRegisteredContentScripts({ ids: [NET_SCRIPT_ID] }).catch(() => []);
+  const { matches, added, cleanedAllUrls } = mergeNetHookMatches(existing?.matches, pattern);
+  const script = {
     id: NET_SCRIPT_ID,
-    matches: ['<all_urls>'],
+    matches,
     js: ['net-hook.js'],
     runAt: 'document_start',
     world: 'MAIN',
     allFrames: false,
-  }]);
-  return true; // 刚注册，当前这个页面还没被 hook 到，得刷一次
+    persistAcrossSessions: false,
+  };
+  if (!existing) {
+    await chrome.scripting.registerContentScripts([script]);
+    return true; // 刚注册，当前这个页面还没被 hook 到，得刷一次
+  }
+  if (added || cleanedAllUrls || existing.persistAcrossSessions !== false) {
+    await chrome.scripting.updateContentScripts([script]);
+    return added;
+  }
+  return false;
+}
+
+// 升级清理：旧版本注册过永久 <all_urls> 的 hc-net-hook，SW 启动时自动摘掉。
+async function cleanupLegacyNetHook() {
+  const [existing] = await chrome.scripting.getRegisteredContentScripts({ ids: [NET_SCRIPT_ID] }).catch(() => []);
+  if (existing && Array.isArray(existing.matches) && existing.matches.includes('<all_urls>')) {
+    await chrome.scripting.unregisterContentScripts({ ids: [NET_SCRIPT_ID] }).catch(() => {});
+  }
 }
 
 // 能力包用的网络记录：只开在 netHook 包的 hosts 上（不是 <all_urls>），云端任务也能用上。
@@ -1794,7 +1815,8 @@ function sniffWrites() {
   return window.__hcWn;
 }
 
-async function armWrites(tabId) {
+async function armWrites(tabId, url) {
+  if (skipWriteSniff(url)) return null;
   try {
     const [r] = await chrome.scripting.executeScript({ target: { tabId }, world: 'MAIN', func: sniffWrites });
     return typeof r?.result === 'number' ? r.result : null;
@@ -1839,7 +1861,7 @@ async function performCore(id, cmd, p, { blockSensitive = false } = {}, ctx) {
           + '这是明确的「别做」——不要重试，也不要换个方式绕过去。');
       }
     }
-    const wmark = await armWrites(id);
+    const wmark = await armWrites(id, before);
     let note;
     if (params.dragTo && Number.isFinite(params.dragTo.x) && Number.isFinite(params.dragTo.y)) {
       await cdp.drag(id, x, y, Number(params.dragTo.x), Number(params.dragTo.y));
@@ -1896,7 +1918,7 @@ async function performCore(id, cmd, p, { blockSensitive = false } = {}, ctx) {
   };
 
   let note = '', usedL2 = layer === 'L2', l2note = '';
-  const wmark = await armWrites(id);
+  const wmark = await armWrites(id, before);
   try {
     note = usedL2 ? await execL2(id, cmd, params, loc) : await runL1();
   } catch (e) {
@@ -2546,7 +2568,8 @@ const HANDLERS = {
   // 看这个页面调了哪些接口、返回了什么。抓数据的首选入口。
   async network(p, tabId) {
     const id = await resolveTab(tabId);
-    const justRegistered = await ensureNetHook();
+    const tabUrl = (await chrome.tabs.get(id).catch(() => null))?.url || '';
+    const justRegistered = await ensureNetHook(tabUrl);
     // 当前页面若在注册之前就加载了，补一针（只能抓到此刻之后的请求）
     await chrome.scripting.executeScript({ target: { tabId: id }, world: 'MAIN', files: ['net-hook.js'] }).catch(() => {});
 
@@ -3070,8 +3093,10 @@ const veilMarks = (tabId, on) =>
 
 // ---------- 生命周期 ----------
 
-// 点工具栏图标 = 打开侧栏。状态、开关、当前页 agent 在做什么都在那里（原 popup 并入）。
-chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: true }).catch(() => {});
+// 点工具栏图标默认弹悬浮 popup（不挤压网页视口宽度，避免触发淘宝等站点的 DevTools 停靠检测）；
+// 需要长驻侧栏时由 popup 顶部按钮按需打开 sidePanel。
+chrome.sidePanel?.setPanelBehavior({ openPanelOnActionClick: false }).catch(() => {});
+void cleanupLegacyNetHook();
 
 // 从商店装好扩展的人，以前落地后什么都看不到——引导只存在于终端那条路上。
 // 首装时打开欢迎页，它会实时探测本地端，连上就变绿。更新不打扰。

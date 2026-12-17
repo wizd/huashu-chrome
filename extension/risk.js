@@ -54,3 +54,45 @@ export function hostMatches(host, keys) {
   if (!host) return false;
   return keys.some((k) => host === k || host.endsWith(`.${k}`));
 }
+
+// 对运行时原生 API 完整性校验极严的强风控站点：跳过写操作旁证 sniffWrites()，
+// 避免事后往 MAIN world 裸改 window.fetch / XMLHttpRequest.prototype / navigator.sendBeacon
+// 触发风控完整性检测（例如阿里 baxia/awsc 直接吊销登录态）。
+export const NO_WRITE_SNIFF_HOSTS = [
+  'taobao.com',
+  'tmall.com',
+  'tmall.hk',
+  'alipay.com',
+  '1688.com',
+  'jd.com',
+  'pinduoduo.com',
+  'yangkeduo.com',
+];
+
+export function skipWriteSniff(url) {
+  return hostMatches(hostOf(url).toLowerCase(), NO_WRITE_SNIFF_HOSTS);
+}
+
+// 按需网络钩子（hc-net-hook）的域名模式：只对实际调用 network 的目标 host 生效，
+// 绝不再注册 <all_urls>，避免在任意站点调过一次 network 后永久污染淘宝等强风控站点。
+export function netHookPattern(url) {
+  try {
+    const u = new URL(String(url || ''));
+    if (u.protocol !== 'http:' && u.protocol !== 'https:') return null;
+    const h = u.hostname.toLowerCase();
+    return h ? `*://${h}/*` : null;
+  } catch {
+    return null;
+  }
+}
+
+export function mergeNetHookMatches(existing, pattern) {
+  const clean = (Array.isArray(existing) ? existing : [])
+    .filter((m) => typeof m === 'string' && m && m !== '<all_urls>');
+  const hadAllUrls = Array.isArray(existing) && existing.includes('<all_urls>');
+  const set = new Set(clean);
+  const had = pattern ? set.has(pattern) : true;
+  if (pattern) set.add(pattern);
+  const matches = [...set].sort();
+  return { matches, added: !!pattern && !had, cleanedAllUrls: hadAllUrls };
+}

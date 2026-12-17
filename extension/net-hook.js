@@ -69,12 +69,13 @@
   XMLHttpRequest.prototype.send = function (...a) {
     this.addEventListener('load', () => {
       try {
+        const textReadable = !this.responseType || this.responseType === 'text';
         push({
           t: Date.now(),
           ...this.__hc,
           status: this.status,
           ct: this.getResponseHeader('content-type') || '',
-          body: String(this.responseText || '').slice(0, MAX_BODY),
+          body: textReadable ? String(this.responseText || '').slice(0, MAX_BODY) : '',
         });
       } catch {}
     });

@@ -26,7 +26,7 @@ import crypto from 'node:crypto';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { DEFAULT_ORIGIN, normalizeOrigin, hostOf } from '../extension/cloud-policy.js';
-import { extensionId } from '../src/lib/native-install.js';
+import { extensionId } from '../src/lib/ext-id.js';
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'extension');
@@ -40,8 +40,6 @@ const DISPLAY_NAME_FILES = [
   'ask-page.js',
   'cloud.js',
   'offscreen.html',
-  'desktop-setup.html',
-  'desktop-setup.js',
 ];
 const HOST_TEXT_FILES = ['panel.html', 'welcome.html'];
 const DISPLAY_NAME_RE = /(?<!npx (?:-y )?|\.)vcorp-chrome(?!@| (?:doctor|desktop|install))/g;

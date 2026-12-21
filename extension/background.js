@@ -22,19 +22,11 @@ import { loadDef, loadHostAllowed, checkLoadParams, checkCallParams, netHookMatc
 import { BRIDGE_SECRET_RE, randomNonce, bridgeAuthProof, verifyBridgeWelcome } from './bridge-auth.js';
 
 const BRIDGE_SECRET_KEY = 'hc_bridge_secret';
-const BRIDGE_NATIVE_HOST = 'ai.vcorp.desktop';
 
 async function getBridgeSecret({ forceRefresh = false } = {}) {
-  if (!forceRefresh) {
-    const got = (await chrome.storage.local.get(BRIDGE_SECRET_KEY).catch(() => ({})))[BRIDGE_SECRET_KEY];
-    if (typeof got === 'string' && BRIDGE_SECRET_RE.test(got)) return got.toLowerCase();
-  }
-  const r = await chrome.runtime.sendNativeMessage(BRIDGE_NATIVE_HOST, { op: 'bridge_secret' }).catch(() => null);
-  if (r?.ok && typeof r.secret === 'string' && BRIDGE_SECRET_RE.test(r.secret)) {
-    const clean = r.secret.toLowerCase();
-    await chrome.storage.local.set({ [BRIDGE_SECRET_KEY]: clean }).catch(() => {});
-    return clean;
-  }
+  if (forceRefresh) return '';
+  const got = (await chrome.storage.local.get(BRIDGE_SECRET_KEY).catch(() => ({})))[BRIDGE_SECRET_KEY];
+  if (typeof got === 'string' && BRIDGE_SECRET_RE.test(got)) return got.toLowerCase();
   return '';
 }
 
@@ -3176,7 +3168,7 @@ chrome.tabs.onUpdated.addListener((tabId, info) => {
 });
 
 const OFFSCREEN_URL = chrome.runtime.getURL('offscreen.html');
-const UI_PREFIXES = ['panel.html', 'welcome.html', 'desktop-setup.html'].map((f) => chrome.runtime.getURL(f));
+const UI_PREFIXES = ['panel.html', 'welcome.html'].map((f) => chrome.runtime.getURL(f));
 const fromOffscreen = (sender) => sender?.id === chrome.runtime.id && !sender.tab && sender.url === OFFSCREEN_URL;
 const fromExtUi = (sender) => sender?.id === chrome.runtime.id && !sender.tab
   && typeof sender.url === 'string' && UI_PREFIXES.some((u) => sender.url === u || sender.url.startsWith(`${u}?`) || sender.url.startsWith(`${u}#`));

@@ -32,7 +32,7 @@ test('agent 能通过 stdio 挂上 MCP server 并拿到工具表', async () => {
   const { tools } = await client.listTools();
   const names = tools.map((t) => t.name).sort();
 
-  assert.deepEqual(names, ['act', 'ask', 'call', 'click', 'desktop', 'devices', 'download', 'eval', 'fetch', 'fill', 'key', 'learnings', 'load', 'navigate', 'network', 'query', 'read_text', 'reload', 'screenshot', 'script', 'scroll', 'select', 'snapshot', 'status', 'tabs', 'type', 'upload', 'wait']);
+  assert.deepEqual(names, ['act', 'ask', 'call', 'click', 'devices', 'download', 'eval', 'fetch', 'fill', 'key', 'learnings', 'load', 'navigate', 'network', 'query', 'read_text', 'reload', 'screenshot', 'script', 'scroll', 'select', 'snapshot', 'status', 'tabs', 'type', 'upload', 'wait']);
 
   // 工具描述是每轮都在付的 context 成本，别让它悄悄膨胀
   // （16000 → 16500：v0.8 有意识地加了 learnings 工具，它自身已压到最短；

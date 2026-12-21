@@ -4,7 +4,7 @@ import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
 import WebSocket from 'ws';
 import { startBridge, trustedExtensionIds, bridgeAuthProof } from '../src/bridge.js';
-import { STORE_EXTENSION_ID } from '../src/lib/native-install.js';
+import { STORE_EXTENSION_ID } from '../src/lib/ext-id.js';
 import { verifyBridgeWelcome } from '../extension/bridge-auth.js';
 import { VERSION, EXT_VERSION } from '../src/lib/version.js';
 

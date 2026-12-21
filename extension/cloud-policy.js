@@ -28,7 +28,6 @@
 // 自动允许只放行这一个任务，不往名单里加。一个任务新批的网站最多 SITES_MAX 个。
 
 import { checkLoadParams, checkCallParams } from './load.js';
-import { cleanApps } from './desktop-policy.js';
 
 export const DEFAULT_ORIGIN = 'https://maker.vcorp.ai';
 // 受信任的云端服务器白名单：防止商店版扩展被社工诱导连到任意第三方服务器。
@@ -47,11 +46,8 @@ export const CLOUD_CMDS = new Set([
   // 能力包：只能按名字装扩展包里自带的包、按白名单调 action，payload 是纯数据（见 load.js）。
   // 这是云端拿到「有类型的站点能力」的唯一途径，eval 依旧没有。
   'load', 'call',
-  // 桌面：经同机的原生宿主转给 agent-desktop。按任务批准应用（apps），规矩在 desktop-policy.js；
-  // 用户没在侧栏里启用桌面能力时宿主根本连不上，这几条只会报「没有桌面设备」。
-  'desktop', 'apps', 'devices',
-  // 桌面完全模式：跑命令、读写文件。开关在用户本机，宿主每条现查；没开时这两条只会报 FULL_OFF
-  'shell', 'file',
+  // 设备列表（纯浏览器设备；桌面/agent-desktop 已迁移至 Pinky）
+  'devices',
   // 取媒体字节：用户浏览器带着自己的登录取一段视频/音频/切片，原样传到配对服务器的一次性地址。
   // 不是 fetch：只 GET、只认本任务允许的网站、响应必须是媒体（mediaBody），JSON/HTML 一律不出门。
   // Cookie 由 Chrome 自己附在请求上，扩展不读它，也不会把它放进任何结果。
@@ -572,14 +568,9 @@ export function cleanShares(v) {
 // 信封上带 grant:{id, for}。它和用户自己的任务一样操作网页，以及这个浏览器挂载的本地共享文件夹
 // （就像共享者自己在自己的浏览器里操作一样，所涉及的共享目录指的就是这台浏览器的本地数据）。
 // 放不放行只看「允许组织成员控制这个浏览器」和「组织成员的任务自动批准」两个开关；
-// 批准的网站不进用户自己的允许名单，也用不上那份名单；碰不到命令行、任意文件、通知和手机；
+// 批准的网站不进用户自己的允许名单，也用不上那份名单；碰不到桌面、命令行、任意文件、通知和手机；
 // 不能改写这个浏览器的经验笔记（那是用户自己的任务要读的）。
-// 电脑（desktop、apps）要两边都同意：服务器上的授权勾了「电脑」（信封 grant.desktop），用户在扩展里
-// 也打开了「允许组织成员操作这台电脑」。应用照样每个任务逐个由用户批准；桌面完全模式对它不生效；
-// 剪贴板和通知不用批准应用就能读写，对授权任务一律不开放。
 const GRANT_BLOCKED = new Set(['desktop', 'apps', 'shell', 'file', 'phone', 'notify']);
-const GRANT_DESK = new Set(['desktop', 'apps']);
-const GRANT_DESK_BLOCKED = new Set(['clipboard-get', 'clipboard-set', 'list-notifications', 'notification-action']);
 
 // 信封 → { id, for, desktop } 或 null（不是授权任务）。
 export function grantOf(job) {
@@ -590,17 +581,8 @@ export function grantOf(job) {
   return { id, for: who, desktop: job.grant.desktop === true };
 }
 
-// grant：这条命令信封上的授权（服务器当下的范围）；deskOk：用户打开了「允许组织成员操作这台电脑」。
-export function checkGrantCommand(cmd, params, grant = null, { deskOk = false } = {}) {
-  if (GRANT_DESK.has(cmd)) {
-    if (!grant?.desktop) throw err('GRANT_SCOPE', `这是组织成员借用的浏览器，主人只授权了网页，不能用 ${cmd}`);
-    if (!deskOk) throw err('GRANT_OFF', '这台电脑的主人没有在扩展里打开「允许组织成员操作这台电脑」。不要重试，只做网页上的事。');
-    if (cmd === 'desktop' && (Array.isArray(params?.argv) || GRANT_DESK_BLOCKED.has(String(params?.cmd || '')))) {
-      throw err('GRANT_SCOPE', `借用的电脑上不能用 desktop ${Array.isArray(params?.argv) ? 'argv' : params.cmd}：剪贴板、通知和原样命令不开放`);
-    }
-    return;
-  }
-  if (GRANT_BLOCKED.has(cmd)) throw err('GRANT_SCOPE', `这是组织成员借用的浏览器，不能用 ${cmd}：命令行、文件、通知和手机不开放`);
+export function checkGrantCommand(cmd, params) {
+  if (GRANT_BLOCKED.has(cmd)) throw err('GRANT_SCOPE', `这是组织成员借用的浏览器，不能用 ${cmd}：桌面、命令行、文件、通知和手机不开放`);
   if (cmd === 'notes' && params?.save !== undefined) throw err('GRANT_SCOPE', '借用的浏览器上只能读经验笔记，不能改写');
 }
 
@@ -621,6 +603,9 @@ export function checkCommand(cmd, params, { hosts, origin, allowEval = false }) 
     if (src.length > EVAL_MAX) throw err('CLOUD_DENIED', `eval 的代码超过 ${EVAL_MAX} 字符`);
     const maxLength = Math.min(Math.max(Number(params?.maxLength) || 20000, 1000), 400000);
     return { expr: src, maxLength };
+  }
+  if (cmd === 'desktop' || cmd === 'apps' || cmd === 'shell' || cmd === 'file') {
+    throw err('CLOUD_DENIED', `云端任务不能在浏览器扩展上调用 ${cmd}：桌面能力已迁移至 Pinky`);
   }
   if (!CLOUD_CMDS.has(cmd)) throw err('CLOUD_DENIED', `云端任务不能调用 ${cmd}`);
   const p = { ...(params && typeof params === 'object' ? params : {}) };
@@ -714,23 +699,8 @@ export function checkCommand(cmd, params, { hosts, origin, allowEval = false }) 
       if (!sites.length && !bad.length) throw err('CLOUD_DENIED', 'sites 要给 add：要访问的网站，如 ["zhipin.com"]');
       return { add: sites, bad, reason: String(p.reason || '').replace(/\s+/g, ' ').trim().slice(0, 200) };
     }
-    case 'apps': {
-      // add 可以是空的：那是在问「本任务能操作哪些应用」
-      const { apps, bad, overflow } = cleanApps(p.add);
-      return { add: apps, bad, overflow, reason: String(p.reason || '').replace(/\s+/g, ' ').trim().slice(0, 200) };
-    }
-    // desktop 的参数要对着本任务的应用和快照户口审，在 cloud.js 里过 checkDesktop
-    case 'desktop':
-      return p;
     case 'devices':
       return {};
-    // 原样交给宿主，由完全模式开关决定能不能跑
-    case 'shell':
-      if (typeof p.command !== 'string' || !p.command.trim()) throw err('CLOUD_DENIED', 'shell 要给 command');
-      return p;
-    case 'file':
-      if (typeof p.path !== 'string' || !p.path.trim()) throw err('CLOUD_DENIED', 'file 要给 path');
-      return p;
     case 'folders': {
       // use 可以是空的：那是在问「这个浏览器挂了哪些」，不是在申请。
       const { names, bad } = cleanFolderNames(p.use);

@@ -24,7 +24,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import JSZip from 'jszip';
-import { STORE_EXTENSION_ID } from '../src/lib/native-install.js';
+import { STORE_EXTENSION_ID } from '../src/lib/ext-id.js';
 
 export const API_BASE = 'https://chromewebstore.googleapis.com';
 export const DEFAULT_ITEM_ID = STORE_EXTENSION_ID;

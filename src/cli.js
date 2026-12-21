@@ -114,45 +114,9 @@ switch (cmd) {
     await doctor();
     break;
 
-  // 云端任务够到桌面要经原生消息宿主；本机 MCP 的 desktop 工具不需要这一步
   case 'desktop': {
-    const nat = await import('./lib/native-install.js');
-    const sub = process.argv[3];
-    if (sub === 'install') {
-      const extraExtIds = [];
-      for (let i = 4; i < process.argv.length; i++) {
-        if (process.argv[i] === '--allow-ext' && process.argv[i + 1]) extraExtIds.push(process.argv[++i]);
-        else if (process.argv[i].startsWith('--allow-ext=')) extraExtIds.push(process.argv[i].slice('--allow-ext='.length));
-      }
-      const r = nat.install({ extraExtIds });
-      const ids = r.allowedOrigins.map((o) => o.replace(/^chrome-extension:\/\/|\/$/g, ''));
-      console.log(`已登记原生消息宿主 ${nat.HOST_NAME}（允许扩展：${ids.join(', ')}）`);
-      for (const p of r.placed) console.log(`  ✅ ${p}`);
-      if (!r.placed.length) console.log('  ⚠️ 没找到已安装的 Chrome / Edge / Chromium 配置目录');
-      console.log('\n回到扩展侧栏点「启用桌面能力」。');
-      for (const l of (await nat.status()).lines) console.log(`  ${l}`);
-    } else if (sub === 'uninstall') {
-      const r = nat.uninstall();
-      console.log(r.removed.length ? `已移除：\n  ${r.removed.join('\n  ')}` : '本来就没有登记。');
-    } else if (sub === 'status') {
-      const { fullMode } = await import('./lib/paths.js');
-      for (const l of (await nat.status()).lines) console.log(`  ${l}`);
-      console.log(`  完全模式：${fullMode() ? '开（云端任务可以跑命令、读写文件、用全部桌面命令）' : '关'}`);
-    } else if (sub === 'full') {
-      const { setFullMode, FULL_FILE } = await import('./lib/paths.js');
-      const v = process.argv[4];
-      if (v !== 'on' && v !== 'off') {
-        console.log('用法：vcorp-chrome desktop full on | off');
-        break;
-      }
-      if (setFullMode(v === 'on')) {
-        console.log(`已打开桌面完全模式（${FULL_FILE}）。`);
-        console.log('配对服务器上的任务现在可以在这台电脑上跑任意命令、读写任意文件、操作任何应用。');
-        console.log('关掉：npx vcorp-chrome desktop full off');
-      } else console.log('已关闭桌面完全模式。');
-    } else {
-      console.log('用法：vcorp-chrome desktop install | uninstall | status | full on|off');
-    }
+    console.log('桌面应用能力已迁移至 Pinky（不再通过浏览器扩展中继）。');
+    console.log('请在电脑上运行 Pinky 并启用桌面：pinky vcorp desktop on');
     break;
   }
 
@@ -210,8 +174,6 @@ flow2api 兼容（原来指向 flow2api 的客户端改 base URL + key 即可）
   vcorp-chrome bridge --foreground   前台跑桥（调试用）
   vcorp-chrome api            HTTP 网关的地址和 token（把站点函数当 API 调）
   vcorp-chrome install --dry-run     只看会改哪些配置，不写
-  vcorp-chrome desktop install|uninstall|status   让云端任务也能操作桌面应用（登记原生消息宿主）
-  vcorp-chrome desktop full on|off   完全模式：云端任务能跑命令、读写文件、用全部桌面命令
 
 配置目录 ${HOME}`);
 }
@@ -283,18 +245,6 @@ async function doctor() {
     }
     if (lastDown) console.log(`  ·  最近一次断开 ${lastDown}${lastUp ? `，最近一次连上 ${lastUp}` : '，之后没再连上'}（bridge.log，只有时分秒）`);
   } catch { /* 没日志就没日志 */ }
-
-  console.log('\n桌面');
-  {
-    const { findBinary, runAgentDesktop } = await import('./lib/desktop.js');
-    const bin = findBinary();
-    const t0 = Date.now();
-    const env = await runAgentDesktop(['list-apps'], { bin, timeoutMs: 15000 });
-    if (env.ok) ok(`agent-desktop 可用 · ${(env.data?.apps || []).length} 个应用 · ${Date.now() - t0}ms（${bin}）`);
-    else if (env.error?.code === 'PERM_DENIED') bad(`agent-desktop 没有辅助功能权限：${env.error.message}`, env.error.suggestion);
-    else bad(`desktop 工具用不了：[${env.error?.code}] ${env.error?.message}`,
-      '在 vcorp-chrome 的安装目录里补装 agent-desktop（npm i agent-desktop@1.3.1），或设 AGENT_DESKTOP_BIN 指到它的可执行文件');
-  }
 
   // 经验库里 agent 记下的「vcorp-chrome 的 X 不生效」——产品 bug 住在经验库里，
   // 没有这一栏就永远回不到开发者手上（screenshot 的 savePath 就是这么躺了一周的）

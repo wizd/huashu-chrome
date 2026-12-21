@@ -12,8 +12,7 @@ import { resolveHost } from './lib/host.js';
 import { flatCount } from '../extension/script.js';
 import { LOADS } from '../extension/loads/index.js';
 import { getLearnings, saveLearnings, saveDraft, adoptDraft } from './lib/learnings.js';
-import { HOME, audit, machineId, desktopDeviceId } from './lib/paths.js';
-import { DesktopSession, findBinary } from './lib/desktop.js';
+import { HOME, audit } from './lib/paths.js';
 import { redact } from './bridge.js';
 import { describeDevices } from '../extension/device.js';
 import { uploadFile } from './lib/upload.js';
@@ -540,36 +539,8 @@ const TOOLS = [
     },
   },
   {
-    name: 'desktop',
-    description:
-      'Native apps and OS dialogs (the file picker a page opens) via the accessibility tree. '
-      + 'list-windows → snapshot {app|window} → act on the FULL ref "@s…:eN" → read the effect line. '
-      + 'Browser windows are refused (use browser tools). headed:true = real mouse/keys. '
-      + 'steps:[{cmd,…}] (≤20) stops on failure or send/delete.',
-    inputSchema: {
-      type: 'object',
-      properties: {
-        cmd: {
-          type: 'string',
-          enum: ['list-apps', 'list-windows', 'snapshot', 'find', 'get', 'screenshot', 'wait', 'click', 'double-click',
-            'right-click', 'type', 'set-value', 'clear', 'focus', 'select', 'toggle', 'check', 'uncheck', 'expand',
-            'collapse', 'scroll', 'scroll-to', 'press', 'launch', 'focus-window', 'clipboard-set', 'clipboard-get',
-            'list-notifications', 'notification-action'],
-        },
-        app: { type: 'string' }, window: { type: 'string' }, ref: { type: 'string' },
-        root: { type: 'string' }, skeleton: { type: 'boolean' }, all: { type: 'boolean' },
-        text: { type: 'string' }, value: { type: 'string' }, keys: { type: 'string', description: 'press: "ctrl+s"' },
-        role: { type: 'string' }, name: { type: 'string' }, nth: { type: 'number' }, property: { type: 'string' },
-        direction: { type: 'string' }, amount: { type: 'number' },
-        ms: { type: 'number' }, windowTitle: { type: 'string' }, timeout: { type: 'number' },
-        index: { type: 'number' }, action: { type: 'string' }, headed: { type: 'boolean' },
-        steps: { type: 'array', items: { type: 'object' } },
-      },
-    },
-  },
-  {
     name: 'devices',
-    description: 'Devices this session can drive: each connected Chrome and this computer\'s desktop.',
+    description: 'Connected Chrome browser devices this session can drive.',
     inputSchema: { type: 'object', properties: {} },
   },
   {
@@ -622,7 +593,7 @@ warning change target or approach, never repeat the same call.
 
 A STEP NEEDS A HUMAN (captcha, QR login, OTP, payment)? Call \`ask\` — never retry or work
 around. Never let a download put a dialog on their screen: see the \`download\` tool for the
-required order. Native apps and OS file dialogs: \`desktop\`.`;
+required order.`;
 
 // 页面来的文本全部走这里。边界标记 + 降权说明，both 是给模型看的。
 // 中和正文里自带的闭合标签，防网页内容逃逸 <page-content> 边界。
@@ -655,7 +626,6 @@ export async function startMcpServer({ client = 'unknown' } = {}) {
 
   server.setRequestHandler(ListToolsRequestSchema, async () => ({ tools: TOOLS }));
 
-  let desk = null;
   let scripts = null;
   const tabDevice = new Map();
 
@@ -690,39 +660,11 @@ export async function startMcpServer({ client = 'unknown' } = {}) {
         return { content: [{ type: 'text', text }] };
       }
 
-      // desktop 也不经过桥：本机直接起 agent-desktop 子进程。审计照记，设备号写本机桌面
-      if (name === 'desktop') {
-        desk ??= new DesktopSession({ session: `vc-${bridge.sessionId}` });
-        const t0 = Date.now();
-        const id = `desktop:${t0}`;
-        const cmd = `desktop.${args.steps !== undefined ? 'steps' : args.cmd}`;
-        audit({ ev: 'cmd', id, cmd, client: bridge.client, sid: bridge.sessionId, device: desktopDeviceId(machineId()), params: redact(args) });
-        let r;
-        try {
-          r = await desk.run(args, { timeoutMs: args.steps ? 120000 : Math.min(Math.max((Number(args.timeout) || 0) + 10000, 30000), 600000) });
-        } catch (e) {
-          audit({ ev: 'res', id, cmd, ok: false, ms: Date.now() - t0, error: e.code || 'INTERNAL' });
-          throw e;
-        }
-        const ok = r.env ? !!r.env.ok : !r.stopped;
-        audit({ ev: 'res', id, cmd, ok, ms: Date.now() - t0, error: ok ? undefined : r.env?.error?.code, effect: r.env?.data?.disposition?.delivery });
-        if (r.image) return { content: [{ type: 'image', data: r.image, mimeType: 'image/png' }] };
-        return { content: [{ type: 'text', text: wrapUntrusted(r.text, 'source="desktop"') }], isError: !ok || undefined };
-      }
-
       if (name === 'devices') {
-        const machine = machineId();
-        const list = [{ id: desktopDeviceId(machine), kind: 'desktop', name: `${os.hostname()} 桌面`, machine, online: true,
-          caps: { platform: process.platform } }];
-        let browserNote = '';
-        try {
-          if (!bridge.ws) await bridge.connect();
-          const d = await bridge.call('devices', {}, { timeoutMs: 8000 });
-          list.unshift(...d.devices.map((x) => (x.primary ? { ...x, name: `${x.name}（默认）` } : x)));
-        } catch (e) {
-          browserNote = `\n浏览器设备查不到：[${e.code || 'INTERNAL'}] ${e.message}`;
-        }
-        return { content: [{ type: 'text', text: describeDevices(list) + browserNote }] };
+        if (!bridge.ws) await bridge.connect();
+        const d = await bridge.call('devices', {}, { timeoutMs: 8000 });
+        const list = d.devices.map((x) => (x.primary ? { ...x, name: `${x.name}（默认）` } : x));
+        return { content: [{ type: 'text', text: describeDevices(list) }] };
       }
 
       // 代码通道：程序在这个进程里跑，每一步各自经桥发给扩展（各自进审计），

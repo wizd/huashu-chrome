@@ -6,7 +6,7 @@ import path from 'node:path';
 import crypto from 'node:crypto';
 import JSZip from 'jszip';
 import { packExtension, normalizeManifestKey, parseArgs } from '../scripts/pack-extension.mjs';
-import { extensionId } from '../src/lib/native-install.js';
+import { extensionId } from '../src/lib/ext-id.js';
 
 async function readZipText(zipFile, entryPath) {
   const zip = await JSZip.loadAsync(fs.readFileSync(zipFile));
@@ -75,10 +75,6 @@ test('packExtension 生成独立品牌扩展包且不污染源码目录', async 
     assert.match(panelHtml, /maker\.acme\.example/);
     assert.doesNotMatch(panelHtml, /maker\.vcorp\.ai/);
     assert.match(panelHtml, /npx vcorp-chrome doctor/);
-
-    const desktopSetup = await readZipText(r.manualZip, 'acme-chrome/desktop-setup.html');
-    assert.match(desktopSetup, /npx -y vcorp-chrome@latest desktop install/);
-    assert.match(desktopSetup, /打开 acme-chrome 侧栏/);
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }

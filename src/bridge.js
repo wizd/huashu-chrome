@@ -18,7 +18,7 @@ import {
   DEFAULT_PORT, writeBridgeInfo, newToken, tokenEquals, audit, ensureHome,
   ALLOWLIST_FILE, LOCK_FILE, machineId, bridgeSecret, bridgeAuthProof,
 } from './lib/paths.js';
-import { allowedOrigins } from './lib/native-install.js';
+import { allowedOrigins } from './lib/ext-id.js';
 import { VERSION } from './lib/version.js';
 // 纯字符串判定、不碰 chrome API，所以桥这边直接复用，不再抄一份
 import { scrubProse } from '../extension/redact.js';

@@ -613,26 +613,13 @@ test('notify：清洗标题正文、允许站点内链接，拒绝越界链接�
   denied(() => checkShareCommand('notify', { title: 'hi', message: 'x' }, { site: 'flow.google.com' }));
 });
 
-test('授权任务的电脑：服务器授权了电脑、用户也打开了开关才行；剪贴板、通知、原样命令、命令行和文件照样不开放', () => {
-  const lent = { id: 'g1', for: 'bob', desktop: true };
-  const pagesOnly = { id: 'g1', for: 'bob', desktop: false };
-  for (const cmd of ['desktop', 'apps']) {
-    assert.throws(() => checkGrantCommand(cmd, { cmd: 'snapshot', app: '微信' }, pagesOnly, { deskOk: true }), (e) => e.code === 'GRANT_SCOPE', `${cmd}：只授权了网页`);
-    assert.throws(() => checkGrantCommand(cmd, { cmd: 'snapshot', app: '微信' }, lent, { deskOk: false }), (e) => e.code === 'GRANT_OFF', `${cmd}：用户没开`);
-    assert.throws(() => checkGrantCommand(cmd, { cmd: 'snapshot', app: '微信' }, null, { deskOk: true }), (e) => e.code === 'GRANT_SCOPE', `${cmd}：信封没带授权`);
+test('纯浏览器设备：桌面/shell/file 命令不再在扩展侧支持，已迁移至 Pinky', () => {
+  for (const cmd of ['desktop', 'apps', 'shell', 'file']) {
+    assert.ok(!CLOUD_CMDS.has(cmd), cmd);
+    assert.throws(() => checkCommand(cmd, {}, ctx), (e) => e.code === 'CLOUD_DENIED' && /Pinky/.test(e.message), cmd);
+    assert.throws(() => checkGrantCommand(cmd, {}), (e) => e.code === 'GRANT_SCOPE', cmd);
   }
-  checkGrantCommand('apps', { add: ['微信'] }, lent, { deskOk: true });
-  for (const cmd of ['snapshot', 'click', 'list-apps', 'list-windows', 'find']) checkGrantCommand('desktop', { cmd, app: '微信' }, lent, { deskOk: true });
-  for (const cmd of ['clipboard-get', 'clipboard-set', 'list-notifications', 'notification-action']) {
-    assert.throws(() => checkGrantCommand('desktop', { cmd }, lent, { deskOk: true }), (e) => e.code === 'GRANT_SCOPE', cmd);
-  }
-  assert.throws(() => checkGrantCommand('desktop', { argv: ['shell', 'whoami'] }, lent, { deskOk: true }), (e) => e.code === 'GRANT_SCOPE', '原样 argv');
-  for (const cmd of ['shell', 'file', 'phone']) {
-    assert.throws(() => checkGrantCommand(cmd, {}, lent, { deskOk: true }), (e) => e.code === 'GRANT_SCOPE', cmd);
-  }
-  for (const cmd of ['folders', 'fs_list', 'fs_read', 'fs_write']) {
-    checkGrantCommand(cmd, {}, lent, { deskOk: true });
-  }
+  assert.ok(CLOUD_CMDS.has('devices'));
 });
 
 test('wait：校验 for/value，支持有上限的纯 ms 延时，非法参数立刻报 BAD_PARAMS', () => {

@@ -20,8 +20,6 @@ import { createLocalMcp } from './local-mcp.js';
 import { createLocalMcpStorage } from './local-mcp-storage.js';
 import * as policy from './cloud-policy.js';
 import * as folders from './folders.js';
-import { checkDesktop, checkObserved, recordOf, filterWindows, appsToAsk, appKey, deskAutoFor, APPS_MAX } from './desktop-policy.js';
-import { renderEnvelope } from './desktop-render.js';
 import { LOADS } from './loads/index.js';
 import { taskUrl } from './ask-policy.js';
 import { routeHere, stampFrom, capOf, cleanDevice, describeDevices, browserIdentity, defaultDeviceName, cleanDeviceName } from './device.js';
@@ -401,22 +399,19 @@ export async function connect({ skipSessionCheck = false } = {}) {
               const sig = await sign(helloText(cfg.origin, cfg.deviceId, String(m.nonce || '')));
               const mounted = await folders.names().catch(() => []);
               helloConfig = JSON.stringify(configMessage(cfg, mounted));
-              // 名下的设备（目前只有同机的桌面）。签名只盖浏览器自己：桌面经这条已认证的连接中继，
-              // 服务器能见到的桌面只有这个浏览器报上来的
-              const child = await desktopChild();
               const { [NOTICE_AT]: noticeSince = 0 } = await chrome.storage.local.get(NOTICE_AT);
               sock.send(JSON.stringify({
                 type: 'hello', v: 1, deviceId: cfg.deviceId, sig,
                 version: chrome.runtime.getManifest().version, name: deviceName(cfg), ...identity(),
                 localMcp: 1,
                 voiceNotice: true,
-                sites: policy.cleanAllowList(cfg.sites), auto: !!cfg.auto, autoConfirm: !!cfg.autoConfirm, eval: evalOn(cfg), shareOk: !!cfg.shareOk, grantOk: !!cfg.grantOk, grantDesk: !!cfg.grantDesk,
+                sites: policy.cleanAllowList(cfg.sites), auto: !!cfg.auto, autoConfirm: !!cfg.autoConfirm, eval: evalOn(cfg), shareOk: !!cfg.shareOk, grantOk: !!cfg.grantOk,
                 folders: mounted,
                 // 手里最后一条通知的时间：断线期间的由服务器补发（它只留最近一天的）
                 noticeSince,
                 // 带着哪些能力包：服务器据此告诉用户这个浏览器能做什么（比如 flow = 生图生视频）
                 loads: Object.values(LOADS).map((l) => ({ name: l.name, title: l.title })),
-                devices: child ? [{ ...child, parent: cfg.deviceId }] : [],
+                devices: [],
               }));
             } catch { try { sock.close(); } catch { /* 已经废了 */ } }
             return;
@@ -522,7 +517,7 @@ export async function ensureCloud() {
 // 这期间改的设置由 welcome 那里补发。
 const send = (m) => { try { if (welcomed && ws?.readyState === 1) ws.send(JSON.stringify(m)); } catch { /* 发送时已经断开 */ } };
 
-const configMessage = (cfg, mounted) => ({ type: 'config', name: deviceName(cfg), sites: allowOf(cfg), auto: !!cfg.auto, autoConfirm: !!cfg.autoConfirm, eval: evalOn(cfg), shareOk: !!cfg.shareOk, grantOk: !!cfg.grantOk, grantDesk: !!cfg.grantDesk, folders: mounted });
+const configMessage = (cfg, mounted) => ({ type: 'config', name: deviceName(cfg), sites: allowOf(cfg), auto: !!cfg.auto, autoConfirm: !!cfg.autoConfirm, eval: evalOn(cfg), shareOk: !!cfg.shareOk, grantOk: !!cfg.grantOk, folders: mounted });
 // 「允许云端执行脚本」：没设过就是开（先有能力，再收紧）。用户在侧栏关掉才是关。
 const evalOn = (cfg) => cfg?.allowEval !== false;
 
@@ -1244,7 +1239,7 @@ async function openMount(folderId = '') {
 async function reportFolders() {
   const mounted = await folders.names().catch(() => []);
   const cfg = await getCfg();
-  if (cfg && ws?.readyState === 1) send({ type: 'config', sites: allowOf(cfg), auto: !!cfg.auto, autoConfirm: !!cfg.autoConfirm, eval: evalOn(cfg), shareOk: !!cfg.shareOk, grantOk: !!cfg.grantOk, grantDesk: !!cfg.grantDesk, folders: mounted });
+  if (cfg && ws?.readyState === 1) send({ type: 'config', sites: allowOf(cfg), auto: !!cfg.auto, autoConfirm: !!cfg.autoConfirm, eval: evalOn(cfg), shareOk: !!cfg.shareOk, grantOk: !!cfg.grantOk, folders: mounted });
   await chrome.storage.session.set({ folderTick: Date.now() }).catch(() => {});
 }
 
@@ -1333,340 +1328,18 @@ const updateTask = (jobId, fn) => serial(async () => {
   return tasks[jobId];
 });
 
-// ---------- 桌面 ----------
-//
-// 同机的桌面是这个浏览器名下的子设备：命令经原生消息宿主 ai.vcorp.desktop 交给 agent-desktop。
-// 规矩全在 desktop-policy.js（云端那一列），宿主那边再审一遍。快照户口记在任务上，任务结束一起删。
-
-const HOST = 'ai.vcorp.desktop';
-const DESK = 'cloudDesktop';   // storage.local：启用桌面能力时宿主报的设备
-const DESK_PENDING = 'cloudDesktopPending';   // 为补上 nativeMessaging 绑定而重载，重载后接着启用
-const DESK_ERR = 'cloudDesktopError';   // 上次启用失败的原因，给侧栏看。重载后的那次启用没人接它抛的错
-const DESK_SNAPS = 4;          // 每个任务记几份快照的户口。户口按 ref 存名字，大应用一份上百 KB
-
-const deskInfo = async () => (await chrome.storage.local.get(DESK))[DESK] || null;
-
-// 宿主回包超过 1MB 时先回 { paged }，这里一段一段取回再拼（见 native-host/full.js）
-async function hostCall(msg) {
-  const r = await hostCallOnce(msg);
-  if (!r.paged) return r;
-  const { id, size } = r.paged;
-  const parts = [];
-  let offset = 0;
-  for (let i = 0; i < 200; i++) {
-    const pg = await hostCallOnce({ op: 'page', id, offset });
-    if (!pg.ok || !pg.page) return pg;
-    const bin = atob(pg.page.data);
-    const bytes = new Uint8Array(bin.length);
-    for (let j = 0; j < bin.length; j++) bytes[j] = bin.charCodeAt(j);
-    parts.push(bytes);
-    offset += bytes.length;
-    if (pg.page.done || offset >= size) break;
-  }
-  const all = new Uint8Array(offset);
-  let at = 0;
-  for (const b of parts) { all.set(b, at); at += b.length; }
-  return JSON.parse(new TextDecoder().decode(all));
-}
-
-function hostCallOnce(msg) {
-  if (!chrome.runtime.sendNativeMessage) {
-    return Promise.reject(err('NO_DEVICE', '这个浏览器没有启用桌面能力。请用户在扩展侧栏「桌面应用」里点「启用桌面能力」。'));
-  }
-  return new Promise((resolve, reject) => {
-    chrome.runtime.sendNativeMessage(HOST, msg, (r) => {
-      const e = chrome.runtime.lastError;
-      if (e) reject(err('DEVICE_OFFLINE', `桌面宿主没有应答（${e.message}）。请用户在扩展侧栏「桌面应用」里点「安装步骤」，照着页面装好桌面组件（新电脑要先装 Node.js）。`));
-      else if (!r || typeof r !== 'object') reject(err('DEVICE_OFFLINE', '桌面宿主的回包不对'));
-      else resolve(r);
-    });
-  });
-}
-
-// 名下的桌面设备：启用过、权限还在才算
-async function desktopChild() {
-  const info = await deskInfo();
-  if (!info?.device || !chrome.runtime.sendNativeMessage) return null;
-  return info.device;
-}
-
-// 打开（或切到已经开着的）桌面能力安装指南，err 显示在页面顶上
-const GUIDE = 'desktop-setup.html';
-async function openDesktopGuide(errText = '') {
-  const base = chrome.runtime.getURL(GUIDE);
-  const url = errText ? `${base}?err=${encodeURIComponent(errText.slice(0, 400))}` : base;
-  try {
-    const [tab] = await chrome.tabs.query({ url: `${base}*` });
-    if (tab) {
-      await chrome.tabs.update(tab.id, { url, active: true });
-      await chrome.windows.update(tab.windowId, { focused: true }).catch(() => {});
-      return;
-    }
-    await chrome.tabs.create({ url, active: true });
-  } catch {
-    // 窗口全关了（后台运行）时 tabs.create 会失败：开一个新窗口放它
-    await chrome.windows.create({ url, focused: true, type: 'normal' }).catch(() => {});
-  }
-}
-
-async function enableDesktop() {
-  await chrome.storage.local.remove(DESK_ERR);
-  // 运行时才授予的 nativeMessaging，Chrome 不给已经在跑的 service worker 补上绑定，重载后才有
-  if (!chrome.runtime.sendNativeMessage) {
-    if (!(await chrome.permissions.contains({ permissions: ['nativeMessaging'] }))) {
-      throw err('NO_DEVICE', '没有 nativeMessaging 权限，桌面能力保持关闭');
-    }
-    await chrome.storage.local.set({ [DESK_PENDING]: Date.now() });
-    await log({ ev: 'desktop_reload' });
-    chrome.runtime.reload();
-    return;
-  }
-  let device;
-  let r;
-  try {
-    r = await hostCall({ op: 'hello' });
-    device = cleanDevice(r.device);
-    if (!device || device.kind !== 'desktop') throw err('DEVICE_OFFLINE', '桌面宿主报上来的设备不对');
-  } catch (e) {
-    const msg = (e.message || String(e)).replace('请用户', '请');
-    await chrome.storage.local.set({ [DESK_ERR]: msg });
-    // 宿主没装好：直接把安装指南打开，别只留一行字让用户自己琢磨
-    if (e.code === 'DEVICE_OFFLINE') void openDesktopGuide(msg);
-    throw e;
-  }
-  if (!r.ready) void openDesktopGuide(`桌面组件装好了，但 agent-desktop 用不了：[${r.error?.code || '?'}] ${r.error?.message || '原因不明'}`);
-  await chrome.storage.local.set({ [DESK]: { device, ready: !!r.ready, at: Date.now() } });
-  await log({ ev: 'desktop_on', msg: device.id });
-  // 重连一次，服务器在 hello 里看到这台设备
-  disconnect(); retryDelay = 0; void connect();
-}
-
-async function disableDesktop() {
-  await chrome.storage.local.remove([DESK, DESK_ERR]);
-  await log({ ev: 'desktop_off' });
-  disconnect(); retryDelay = 0; void connect();
-}
+// ---------- 设备列表（纯浏览器设备） ----------
 
 async function devicesCmd(cfg) {
-  const child = await desktopChild();
   const list = [
     { id: cfg.deviceId, kind: 'browser', name: deviceName(cfg), online: true },
-    ...(child ? [{ ...child, parent: cfg.deviceId }] : []),
   ].map(cleanDevice).filter(Boolean);
   return { text: describeDevices(list), devices: list };
 }
 
-function notifyApps(t, cfg) {
-  raise(`hc-cloud-apps:${t.jobId}`, {
-    type: 'basic', iconUrl: 'icons/icon128.png', priority: 2, requireInteraction: true,
-    title: t.grant ? `组织成员 ${t.grant.for} 的任务想操作你电脑上的应用` : `${policy.hostOf(cfg.origin)} 的任务想操作你电脑上的应用`,
-    message: `${t.title ? `「${t.title}」` : '任务'} → ${(t.appAsk || []).join('、')}${t.appAskWhy ? `\n用途：${t.appAskWhy}` : ''}`,
-    buttons: [{ title: '允许' }, { title: '拒绝' }],
-  }, () => void chrome.runtime.lastError);
-}
-
-// 打开桌面自动允许开关时直接放行应用申请；否则每个任务逐个点头，批准只记在这个任务上
-async function requestApps(task, p, cfg) {
-  if (!(await desktopChild())) throw err('NO_DEVICE', '这个浏览器没有启用桌面能力。请用户在扩展侧栏「桌面应用」里点「启用桌面能力」。');
-  const liveCfg = (await getCfg()) || cfg;
-  const auto = deskAutoFor(task, liveCfg);
-  const split = appsToAsk(p.add, { apps: task.apps || [], refused: task.appRefused || [], auto });
-  if (split.grant.length) {
-    const t = await updateTask(task.jobId, (x) => {
-      if (!Array.isArray(x.apps)) x.apps = [];
-      const cap = auto ? 50 : APPS_MAX;
-      for (const a of split.grant) if (!x.apps.includes(a) && x.apps.length < cap) x.apps.push(a);
-    });
-    if (!t) throw err('CLOUD_DENIED', '这个任务已经结束');
-    await log({ ev: 'apps_auto', job: task.jobId, msg: split.grant.join(',') });
-  }
-  if (split.ask.length) {
-    const t = await updateTask(task.jobId, (x) => {
-      x.appAsk = split.ask;
-      x.appAskWhy = p.reason;
-    });
-    if (!t) throw err('CLOUD_DENIED', '这个任务已经结束');
-    notifyApps(t, liveCfg);
-    const allow = await waitFor(`apps:${task.jobId}`);
-    await updateTask(task.jobId, (x) => {
-      if (!Array.isArray(x.apps)) x.apps = [];
-      if (!Array.isArray(x.appRefused)) x.appRefused = [];
-      if (allow) for (const a of split.ask) if (!x.apps.includes(a) && x.apps.length < APPS_MAX) x.apps.push(a);
-      else if (allow === false) for (const a of split.ask) if (!x.appRefused.includes(a)) x.appRefused.push(a);
-      x.appAsk = [];
-      x.appAskWhy = '';
-    });
-    settle(`hc-cloud-apps:${task.jobId}`);
-    await log({ ev: allow ? 'apps_on' : allow === false ? 'apps_off' : 'apps_timeout', job: task.jobId, msg: split.ask.join(',') });
-  }
-  const now = (await getTasks())[task.jobId] || task;
-  const granted = now.apps || [];
-  const refused = now.appRefused || [];
-  const lines = [`本任务可以操作：${granted.join('、') || '（无）'}`];
-  const no = p.add.filter((a) => refused.includes(a));
-  const later = split.ask.filter((a) => !granted.includes(a) && !refused.includes(a));
-  if (no.length) lines.push(`用户不同意：${no.join('、')}。不要再申请。`);
-  if (later.length) lines.push(`用户 5 分钟内没有回应：${later.join('、')}。可以稍后再申请一次。`);
-  if (p.overflow.length) lines.push(`超出一个任务最多 ${APPS_MAX} 个应用的上限，这次没有询问：${p.overflow.join('、')}`);
-  if (p.bad.length) lines.push(`不能申请（浏览器、密码管理器、终端这类一律不碰，或名字不合法）：${p.bad.join('、')}`);
-  return { text: lines.join('\n'), apps: granted, audit: `apps ${p.add.join(',') || '(list)'}` };
-}
-
-function decideApps(jobId, allow) {
-  settle(`hc-cloud-apps:${jobId}`);
-  for (const fn of waiters.get(`apps:${jobId}`) || []) fn(!!allow);
-}
-
-// 发送、删除一类的桌面动作：桌面自动允许开关、页面对外动作免确认开关、或本任务内都同意都能放行；否则弹通知等用户点头。
-// 桌面没有标签页可以挂浮条，所以走通知和侧栏卡片。
-async function confirmDesk(chk, task, cfg) {
-  const jobId = task.jobId;
-  const what = `${chk.cmd}「${String(chk.target?.name || '').slice(0, 40)}」（${chk.app}）`;
-  if (deskAutoFor(task, cfg) || (cfg.autoConfirm && !task.grant) || task.confirmAll) {
-    await log({ ev: 'ask_auto', job: jobId, msg: what });
-    return;
-  }
-  await updateTask(jobId, (x) => { x.deskAsk = what; });
-  raise(`hc-cloud-desk:${jobId}`, {
-    type: 'basic', iconUrl: 'icons/icon128.png', priority: 2, requireInteraction: true,
-    title: task.grant ? `组织成员 ${task.grant.for} 的任务要在你的电脑上做一件对外的事` : `${policy.hostOf(cfg.origin)} 的任务要在你的电脑上做一件对外的事`,
-    message: what,
-    buttons: [{ title: '同意' }, { title: '不同意' }],
-  }, () => void chrome.runtime.lastError);
-  const allow = await waitFor(`desk:${jobId}`);
-  await updateTask(jobId, (x) => { x.deskAsk = ''; });
-  settle(`hc-cloud-desk:${jobId}`);
-  await log({ ev: allow ? 'desk_confirm' : 'desk_declined', job: jobId, msg: what });
-  if (!allow) {
-    throw err('CONFIRM_DECLINED', allow === null
-      ? `用户 5 分钟内没有确认 ${what}，没有执行。在报告里写明，不要重试。`
-      : `用户没有同意 ${what}，没有执行。这是明确的「别做」，不要换个方式重试。`);
-  }
-}
-
-function decideDesk(jobId, allow) {
-  settle(`hc-cloud-desk:${jobId}`);
-  for (const fn of waiters.get(`desk:${jobId}`) || []) fn(!!allow);
-}
-
-const windowsMap = (list) => Object.fromEntries((Array.isArray(list) ? list : []).map((w) => [w.id, { app: w.app_name, title: w.title || '' }]));
-
-const NO_DESK = '这个浏览器没有启用桌面能力。请用户在扩展侧栏「桌面应用」里点「启用桌面能力」。';
-const FULL_OFF = '这台电脑没有打开桌面完全模式。请用户在这台电脑的终端运行 npx vcorp-chrome desktop full on';
-
-async function hostFull() {
-  try { return (await hostCallOnce({ op: 'mode' })).full === true; } catch { return false; }
-}
-
-const hostTimeout = (p, base = 30000) => Math.min(Math.max((Number(p.timeout) || 0) + 10000, base), 7 * 60 * 1000);
-
-// 完全模式的 desktop：argv 原样交给 agent-desktop（任意命令），或照常写 cmd/app/ref，
-// 只做参数规整、不做任何闸门。截图回 dataUrl，客户端存成文件。
-async function desktopFull(p, task) {
-  const session = `cloud-${task.jobId}`;
-  let argv;
-  let cmd;
-  let target = null;
-  if (Array.isArray(p.argv)) {
-    argv = p.argv.map(String);
-    cmd = argv[0] || '';
-    if (!argv.some((a) => a.startsWith('--session'))) argv.push(`--session=${session}`);
-  } else {
-    const chk = checkDesktop(p, { channel: 'cloud', session, full: true, lookup: () => null, windows: () => null });
-    ({ argv, cmd, target } = chk);
-  }
-  const env = await hostCall({ op: 'run', argv, timeoutMs: hostTimeout(p) });
-  if (!env.ok) throw err(env.error?.code || 'INTERNAL', renderEnvelope(cmd, env, { target }));
-  if (cmd === 'screenshot' && typeof env.data?.data === 'string') {
-    const { data, format = 'png', width, height } = env.data;
-    return { text: `截图 ${width}×${height}`, dataUrl: `data:image/${format};base64,${data}`, audit: `screenshot ${p.app || ''}` };
-  }
-  return { text: renderEnvelope(cmd, env, { target }), audit: `${cmd}${p.app ? ` ${p.app}` : ''}` };
-}
-
-// shell / file：只在完全模式下有，宿主那边再查一次开关
-async function fullCmd(cmd, p) {
-  if (!(await desktopChild())) throw err('NO_DEVICE', NO_DESK);
-  if (!(await hostFull())) throw err('FULL_OFF', FULL_OFF);
-  const env = await hostCall({ op: cmd, params: p });
-  if (!env.ok) throw err(env.error?.code || 'INTERNAL', `${env.error?.code || 'INTERNAL'} ${env.error?.message || ''}`.trim());
-  const d = env.data || {};
-  if (cmd === 'shell') {
-    const lines = [`exit ${d.exitCode}${d.timedOut ? '（超时被杀）' : ''}${d.truncated ? '（输出过长，已截断）' : ''} · ${d.ms}ms · ${d.cwd}`];
-    if (d.stdout) lines.push(d.stdout);
-    if (d.stderr) lines.push(`--- stderr ---\n${d.stderr}`);
-    const { stdout: _o, stderr: _e, ...meta } = d;   // 正文已在 text 里，不再传第二份
-    return { text: lines.join('\n'), ...meta, audit: `shell ${String(p.command).slice(0, 120)}` };
-  }
-  if (p.action === 'read') {
-    const { content, ...meta } = d;
-    // base64 的内容放 content，客户端按 out 存成文件；文本直接给 text
-    return d.encoding === 'utf8'
-      ? { text: content, ...meta, audit: `file read ${d.path}` }
-      : { text: `（base64，${d.bytes} 字节）`, content, ...meta, audit: `file read ${d.path}` };
-  }
-  if (p.action === 'list') {
-    const text = d.items.map((x) => `${x.type === 'dir' ? 'd' : '-'} ${String(x.size ?? '').padStart(10)}  ${x.mtime || ''}  ${x.path}`).join('\n') + (d.more ? '\n…（超过 2000 项，没列完）' : '');
-    return { text, path: d.path, count: d.items.length, more: d.more, audit: `file list ${d.path}` };
-  }
-  return { text: JSON.stringify(d), ...d, audit: `file ${p.action} ${d.path || d.from || ''}` };
-}
-
-async function desktopCmd(p, task, cfg) {
-  if (!(await desktopChild())) throw err('NO_DEVICE', NO_DESK);
-  // 完全模式是用户给自己的任务开的：组织成员的任务照样逐条过闸门
-  if (!task.grant && await hostFull()) return desktopFull(p, task);
-  if (p.steps !== undefined) throw err('DESKTOP_DENIED', '云端的桌面命令一条一条发，不支持 steps');
-  const session = `cloud-${task.jobId}`;
-  const desk = { snaps: { ...(task.desk?.snaps || {}) }, windows: { ...(task.desk?.windows || {}) } };
-  if (p.window !== undefined && !desk.windows[String(p.window)]) {
-    const env = await hostCall({ op: 'run', argv: ['list-windows', `--session=${session}`] });
-    if (env.ok) desk.windows = windowsMap(env.data);
-  }
-  const liveCfg = (await getCfg()) || cfg;
-  const autoDesk = deskAutoFor(task, liveCfg);
-  const chk = checkDesktop(p, {
-    channel: 'cloud', session, apps: task.apps || [], refused: task.appRefused || [], autoApps: autoDesk,
-    lookup: (id) => desk.snaps[id] || null,
-    windows: (id) => desk.windows[id] || null,
-  });
-  if (chk.sensitive === 'pay') throw err('PAY_REFUSED', `「${chk.target?.name}」像是要花钱的按钮。桌面能力不代做付款，请用户亲手点。`);
-  if (chk.sensitive === 'sensitive') await confirmDesk(chk, task, liveCfg);
-
-  const env = await hostCall({ op: 'run', argv: chk.argv, timeoutMs: Math.min(Math.max((Number(p.timeout) || 0) + 10000, 30000), 90000) });
-  if (env.ok && (chk.cmd === 'snapshot' || chk.cmd === 'find')) {
-    const rec = recordOf(env.data);
-    if (rec && !rec.app) rec.app = chk.app;
-    if (chk.cmd === 'snapshot') checkObserved(rec);
-    if (rec) {
-      const prev = chk.cmd === 'find' ? desk.snaps[rec.id] : null;
-      delete desk.snaps[rec.id];
-      desk.snaps[rec.id] = prev ? { ...prev, refs: { ...prev.refs, ...rec.refs } } : rec;
-      const ids = Object.keys(desk.snaps);
-      while (ids.length > DESK_SNAPS) delete desk.snaps[ids.shift()];
-    }
-  }
-  if (env.ok && chk.cmd === 'list-windows') {
-    env.data = filterWindows(env.data, 'cloud');
-    desk.windows = windowsMap(env.data);
-  }
-  const touched = autoDesk && chk.app ? appKey(chk.app) : '';
-  const held = await updateTask(task.jobId, (x) => {
-    x.desk = desk;
-    if (touched) {
-      if (!Array.isArray(x.apps)) x.apps = [];
-      if (!x.apps.includes(touched) && x.apps.length < 50) x.apps.push(touched);
-    }
-  });
-  if (!held) throw err('CLOUD_DENIED', '这个任务已经结束');
-  const text = renderEnvelope(chk.cmd, env, { target: chk.target });
-  if (!env.ok) throw err(env.error?.code || 'INTERNAL', text);
-  return { text, audit: `${chk.cmd}${chk.app ? ` ${chk.app}` : ''}${chk.target?.name ? ` ${String(chk.target.name).slice(0, 40)}` : ''}` };
-}
-
 // ---------- 命令 ----------
 
-// 结果盖上执行它的设备（from）。服务器据此知道回包来自浏览器还是它名下的桌面。
+// 结果盖上执行它的设备（from）。本扩展现为纯浏览器设备，不再中继桌面/agent-desktop。
 async function handle(m) {
   const started = Date.now();
   const jobId = String(m.job?.id || '');
@@ -1674,8 +1347,7 @@ async function handle(m) {
   const self = { id: cfg?.deviceId, kind: 'browser' };
   let from = self;
   try {
-    const child = await desktopChild();
-    const where = routeHere({ ...m, cap: ['desktop', 'shell', 'file'].includes(m.cmd) ? 'desktop' : capOf(m) }, { self, children: child ? [child] : [] });
+    const where = routeHere({ ...m, cap: capOf(m) }, { self, children: [] });
     from = where.device;
     const data = await exec(m);
     let out = data;
@@ -1769,8 +1441,8 @@ async function notifyCmd(p, task, cfg) {
 }
 
 // 这条命令会落在哪个主机上：开新页看目标地址，页面命令看它要操作的那个本任务标签页。
-// 不碰页面的命令（站点、文件夹、桌面、经验笔记、通知……）回空，只计总数。
-const NO_PAGE = new Set(['sites', 'folders', 'apps', 'desktop', 'shell', 'file', 'fs_list', 'fs_read', 'fs_write', 'media_pull', 'notes', 'notify', 'watch']);
+// 不碰页面的命令（站点、文件夹、经验笔记、通知……）回空，只计总数。
+const NO_PAGE = new Set(['sites', 'folders', 'fs_list', 'fs_read', 'fs_write', 'media_pull', 'notes', 'notify', 'watch']);
 async function cmdHost(m, task) {
   if (NO_PAGE.has(m.cmd)) return '';
   if (m.cmd === 'tabs') return m.params?.action === 'new' ? policy.hostOf(m.params?.url) : '';
@@ -1790,8 +1462,8 @@ async function exec(m) {
   recent.push(now);
 
   if (m.cmd === 'devices') return devicesCmd(cfg);
-  const reason = ['sites', 'folders', 'apps'].includes(m.cmd) ? String(m.params?.reason || '').slice(0, 200) : '';
-  const task = await taskFor(m.job, cfg, reason, { allowEmpty: ['folders', 'apps', 'desktop', 'shell', 'file'].includes(m.cmd) });
+  const reason = ['sites', 'folders'].includes(m.cmd) ? String(m.params?.reason || '').slice(0, 200) : '';
+  const task = await taskFor(m.job, cfg, reason, { allowEmpty: m.cmd === 'folders' });
   const jobId = task.jobId;
   const site = policy.cmdSite(await cmdHost(m, task), task.share ? [task.share.site] : hostsOf(task, cfg));
   const updated = await updateTask(jobId, (t) => {
@@ -1804,8 +1476,7 @@ async function exec(m) {
   if (over) throw err('CLOUD_DENIED', over);
 
   if (updated.share) policy.checkShareCommand(m.cmd, m.params, updated.share);
-  // 范围看这条命令信封上的授权（服务器当下的），电脑还要用户自己打开开关
-  if (updated.grant) policy.checkGrantCommand(m.cmd, m.params, policy.grantOf(m.job), { deskOk: !!cfg.grantDesk });
+  if (updated.grant) policy.checkGrantCommand(m.cmd, m.params, policy.grantOf(m.job));
   const hosts = updated.share ? [updated.share.site] : hostsOf(updated, cfg);
   // 哨兵试跑：setup run 里的 agent 看看规则读不读得到东西。只查一次，不存、不报事件，
   // 所以和读页面同一级别，不另外问；真正建哨兵要用户在侧栏确认（watch-runner.js）。
@@ -1818,9 +1489,6 @@ async function exec(m) {
   const p = policy.checkCommand(m.cmd, m.params, { hosts, origin: cfg.origin, allowEval: evalOn(cfg) && !updated.share && !updated.grant });
   if (m.cmd === 'sites') return requestSites(updated, p, cfg);
   if (m.cmd === 'folders') return requestFolders(updated, p, cfg);
-  if (m.cmd === 'apps') return requestApps(updated, p, cfg);
-  if (m.cmd === 'desktop') return desktopCmd(p, updated, cfg);
-  if (m.cmd === 'shell' || m.cmd === 'file') return fullCmd(m.cmd, p);
   if (m.cmd === 'fs_list' || m.cmd === 'fs_read' || m.cmd === 'fs_write') return fsCmd(m.cmd, p, updated);
   if (m.cmd === 'media_pull') return mediaPull(p, updated, hosts);
   if (m.cmd === 'notes') return notesCmd(p, updated);
@@ -2115,20 +1783,19 @@ async function uploadMedia(p, tid, sid, label) {
 const fromPanel = (sender) => !sender.tab && typeof sender.url === 'string' && sender.url.startsWith(chrome.runtime.getURL(''));
 
 async function panelState() {
-  const [cfg, { [STATUS]: status }, { [CLAIM]: claimed }, tasks, { [LOG]: list = [], [DESK_ERR]: deskErr }] = await Promise.all([
-    getCfg(), chrome.storage.session.get(STATUS), chrome.storage.session.get(CLAIM), getTasks(), chrome.storage.local.get([LOG, DESK_ERR]),
+  const [cfg, { [STATUS]: status }, { [CLAIM]: claimed }, tasks, { [LOG]: list = [] }] = await Promise.all([
+    getCfg(), chrome.storage.session.get(STATUS), chrome.storage.session.get(CLAIM), getTasks(), chrome.storage.local.get(LOG),
   ]);
   if (cfg?.deviceId && !cfg.paused && (!status || status.state === 'off')) void ensureCloud();
   const { [NOTES]: notes = {} } = await chrome.storage.local.get(NOTES);
   const { [SHARES]: shares = null } = await chrome.storage.session.get(SHARES);
   return {
     shares,
-    cfg: cfg && { origin: cfg.origin, account: cfg.account, name: deviceName(cfg), sites: allowOf(cfg), auto: cfg.auto, autoConfirm: !!cfg.autoConfirm, deskAuto: !!cfg.deskAuto, shareOk: !!cfg.shareOk, grantOk: !!cfg.grantOk, grantAuto: !!cfg.grantAuto, grantDesk: !!cfg.grantDesk, grantDeskAuto: !!cfg.grantDeskAuto, allowEval: evalOn(cfg), paused: cfg.paused, pairedAt: cfg.pairedAt, notify: cfg.notify !== false, notifyProgress: cfg.notifyProgress !== false },
+    cfg: cfg && { origin: cfg.origin, account: cfg.account, name: deviceName(cfg), sites: allowOf(cfg), auto: cfg.auto, autoConfirm: !!cfg.autoConfirm, shareOk: !!cfg.shareOk, grantOk: !!cfg.grantOk, grantAuto: !!cfg.grantAuto, allowEval: evalOn(cfg), paused: cfg.paused, pairedAt: cfg.pairedAt, notify: cfg.notify !== false, notifyProgress: cfg.notifyProgress !== false },
     status: status || { state: 'off' },
     claim: claimed && claimed.expiresAt > Date.now() ? { origin: claimed.origin, account: claimed.account, name: deviceName(cfg) } : null,
-    tasks: Object.values(tasks).sort((a, b) => b.lastAt - a.lastAt).map(({ desk: _desk, ...t }) => t),
+    tasks: Object.values(tasks).sort((a, b) => b.lastAt - a.lastAt),
     folders: await folders.listFolders().catch(() => []),
-    desktop: await deskInfo().then((d) => (d && chrome.runtime.sendNativeMessage ? d : deskErr ? { error: deskErr } : null)),
     log: list.slice(-40).reverse(),
     notices: (await getNotices()).slice(0, 40).map((n) => ({ ...n, url: !!policy.noticeUrl(cfg?.origin, n) })),
     notes: Object.entries(notes).sort(([a], [b]) => a.localeCompare(b)).map(([site, n]) => ({ site, text: n.text, at: n.at })),
@@ -2233,42 +1900,6 @@ async function onPanel(m) {
       await pushLive();
       return panelState();
     }
-    case 'setGrantDesk': {
-      await patchCfg({ grantDesk: !!m.grantDesk });
-      await log({ ev: m.grantDesk ? 'grant_desk_on' : 'grant_desk_off' });
-      // 关掉：组织成员的任务还在等的应用申请和对外确认，一律按「不同意」处理；之后的桌面命令直接拒绝
-      if (!m.grantDesk) {
-        for (const t of Object.values(await getTasks()).filter((x) => x.grant)) {
-          if (t.appAsk?.length) decideApps(t.jobId, false);
-          if (t.deskAsk) decideDesk(t.jobId, false);
-        }
-      }
-      await pushLive();
-      return panelState();
-    }
-    case 'setGrantDeskAuto': {
-      await patchCfg({ grantDeskAuto: !!m.grantDeskAuto });
-      await log({ ev: m.grantDeskAuto ? 'grant_desk_auto_on' : 'grant_desk_auto_off' });
-      const now = await getCfg();
-      if (m.grantDeskAuto && now?.grantOk && now?.grantDesk) {
-        for (const t of Object.values(await getTasks()).filter((x) => x.grant)) {
-          if (t.appAsk?.length) decideApps(t.jobId, true);
-          if (t.deskAsk) decideDesk(t.jobId, true);
-        }
-      }
-      return panelState();
-    }
-    case 'setDeskAuto': {
-      await patchCfg({ deskAuto: !!m.deskAuto });
-      await log({ ev: m.deskAuto ? 'desk_auto_on' : 'desk_auto_off' });
-      if (m.deskAuto) {
-        for (const t of Object.values(await getTasks()).filter((x) => !x.grant)) {
-          if (t.appAsk?.length) decideApps(t.jobId, true);
-          if (t.deskAsk) decideDesk(t.jobId, true);
-        }
-      }
-      return panelState();
-    }
     case 'setGrantAuto': {
       await patchCfg({ grantAuto: !!m.grantAuto });
       await log({ ev: m.grantAuto ? 'grant_auto_on' : 'grant_auto_off' });
@@ -2308,10 +1939,6 @@ async function onPanel(m) {
     case 'decide': await decide(String(m.jobId), !!m.allow); return panelState();
     case 'decideSites': decideSites(String(m.jobId), !!m.allow); return panelState();
     case 'decideFolders': decideFolders(String(m.jobId), !!m.allow); return panelState();
-    case 'decideApps': decideApps(String(m.jobId), !!m.allow); return panelState();
-    case 'decideDesk': decideDesk(String(m.jobId), !!m.allow); return panelState();
-    case 'desktopEnable': await enableDesktop(); return panelState();
-    case 'desktopDisable': await disableDesktop(); return panelState();
     case 'openMount': await openMount(m.folderId ? String(m.folderId) : ''); return panelState();
     case 'removeFolder': await folders.removeFolder(String(m.id || '')); await reportFolders(); return panelState();
     case 'foldersChanged': await reportFolders(); return panelState();
@@ -2351,8 +1978,6 @@ export function initCloud(d) {
 
   chrome.notifications?.onButtonClicked.addListener((id, idx) => {
     if (id.startsWith('hc-cloud-folders:')) decideFolders(id.slice('hc-cloud-folders:'.length), idx === 0);
-    else if (id.startsWith('hc-cloud-apps:')) decideApps(id.slice('hc-cloud-apps:'.length), idx === 0);
-    else if (id.startsWith('hc-cloud-desk:')) decideDesk(id.slice('hc-cloud-desk:'.length), idx === 0);
     else if (id.startsWith('hc-cloud-sites:')) decideSites(id.slice('hc-cloud-sites:'.length), idx === 0);
     else if (id.startsWith('hc-cloud:')) void decide(id.slice('hc-cloud:'.length), idx === 0);
     else if (id.startsWith('hc-folder:')) void openMount(id.slice('hc-folder:'.length));
@@ -2420,10 +2045,4 @@ export function initCloud(d) {
   }).then(pushLive);
 
   void ensureCloud();
-
-  void chrome.storage.local.get(DESK_PENDING).then(async (r) => {
-    if (!r[DESK_PENDING]) return;
-    await chrome.storage.local.remove(DESK_PENDING);
-    await enableDesktop().catch((e) => log({ ev: 'desktop_fail', msg: e.message || String(e) }));
-  });
 }

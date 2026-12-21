@@ -555,20 +555,6 @@ function renderFolders(s) {
   }
 }
 
-function renderDesktop(s) {
-  const d = s.desktop || {};
-  $('deskOn').hidden = !!d.device;
-  $('deskOff').hidden = !d.device;
-  $('deskAutoRow').hidden = !(s.cfg && d.device);
-  $('cloudDeskAuto').checked = !!s.cfg?.deskAuto;
-  // 没启用、或启用了但 agent-desktop 用不了，都给出安装指南
-  $('deskGuide').hidden = !!d.device && d.ready !== false;
-  $('deskState').textContent = d.device
-    ? L(`已启用 · ${d.device.id}${d.ready === false ? ' · agent-desktop 用不了，点「安装步骤」看常见问题' : ''}`,
-      `Enabled · ${d.device.id}${d.ready === false ? ' · agent-desktop is unavailable; click "Setup steps" for the FAQ' : ''}`)
-    : d.error || L('未启用。第一次用要先装桌面组件，点「安装步骤」。', 'Not enabled. The first time, install the desktop component: click "Setup steps".');
-}
-
 // 一条待批准的申请，放进顶上的「需要你处理」
 function askBox(title, lines, yesText, noText, op, jobId) {
   const box = el('div', 'task pending');
@@ -652,10 +638,6 @@ function renderGrants(s) {
   $('cloudGrant').checked = !!s.cfg?.grantOk;
   $('cloudGrantAuto').checked = !!s.cfg?.grantAuto;
   $('cloudGrantAuto').disabled = !s.cfg?.grantOk;
-  $('cloudGrantDesk').checked = !!s.cfg?.grantDesk;
-  $('cloudGrantDesk').disabled = !s.cfg?.grantOk;
-  $('cloudGrantDeskAuto').checked = !!s.cfg?.grantDeskAuto;
-  $('cloudGrantDeskAuto').disabled = !(s.cfg?.grantOk && s.cfg?.grantDesk);
   const box = $('grantRunning');
   box.textContent = '';
   for (const t of (s.tasks || []).filter((x) => x.grant && (x.state === 'pending' || x.state === 'approved'))) {
@@ -799,7 +781,6 @@ async function detectPairServers(s) {
 function renderCloud(s) {
   renderFolders(s);
   renderNotices(s);
-  renderDesktop(s);
   $('asks').textContent = '';
   renderWatches(s);
   const on = !!s.cfg;
@@ -871,15 +852,12 @@ function renderCloud(s) {
     }
     if (t.ask?.length) askBox(title, [L(`还想访问网站：${t.ask.join(SEP)}`, `Also wants these sites: ${t.ask.join(SEP)}`) + why(t.askWhy)], L('允许这些网站', 'Allow these sites'), no, 'decideSites', t.jobId);
     if (t.folderAsk?.length) askBox(title, [L(`还想读取本地文件夹：${t.folderAsk.join(SEP)}`, `Also wants to read local folders: ${t.folderAsk.join(SEP)}`) + why(t.folderAskWhy)], L('允许这些文件夹', 'Allow these folders'), no, 'decideFolders', t.jobId);
-    if (t.appAsk?.length) askBox(title, [L(`还想操作桌面应用：${t.appAsk.join(SEP)}`, `Also wants to operate desktop apps: ${t.appAsk.join(SEP)}`) + why(t.appAskWhy)], L('允许这些应用', 'Allow these apps'), no, 'decideApps', t.jobId);
-    if (t.deskAsk) askBox(title, [L(`要在桌面上：${t.deskAsk}`, `On the desktop, wants to: ${t.deskAsk}`)], L('同意', 'Approve'), L('不同意', 'Decline'), 'decideDesk', t.jobId);
 
     const box = el('div', 'task');
     box.appendChild(el('div', 't', title));
     const where = [...new Set([...(t.use || []), ...(t.sites || [])])].join(SEP) || L('（还没有网站）', '(no sites yet)');
     box.appendChild(el('div', 'sub', L(`进行中 · ${where} · ${t.count} 条命令 · ${relTime(t.lastAt)}`, `Running · ${where} · ${t.count} commands · ${relTime(t.lastAt)}`)));
     if (t.folders?.length) box.appendChild(el('div', 'sub', L(`可读本地文件夹：${t.folders.join(SEP)}`, `Can read local folders: ${t.folders.join(SEP)}`)));
-    if (t.apps?.length) box.appendChild(el('div', 'sub', L(`可操作桌面应用：${t.apps.join(SEP)}`, `Can operate desktop apps: ${t.apps.join(SEP)}`)));
     const row = el('div', 'row');
     const stop = el('button', 'btn ghost', t.grant ? L('停下（关掉它的标签页，不再接它的命令）', 'Stop (close its tabs, take no more commands)') : L('收回（关掉它的标签页）', 'Revoke (close its tabs)'));
     stop.onclick = () => cloudCall('endTask', { jobId: t.jobId });
@@ -999,9 +977,6 @@ $('cloudAutoConfirm').onchange = (e) => cloudCall('setAutoConfirm', { autoConfir
 $('cloudShare').onchange = (e) => cloudCall('setShareOk', { shareOk: e.target.checked });
 $('cloudGrant').onchange = (e) => cloudCall('setGrantOk', { grantOk: e.target.checked });
 $('cloudGrantAuto').onchange = (e) => cloudCall('setGrantAuto', { grantAuto: e.target.checked });
-$('cloudGrantDesk').onchange = (e) => cloudCall('setGrantDesk', { grantDesk: e.target.checked });
-$('cloudGrantDeskAuto').onchange = (e) => cloudCall('setGrantDeskAuto', { grantDeskAuto: e.target.checked });
-$('cloudDeskAuto').onchange = (e) => cloudCall('setDeskAuto', { deskAuto: e.target.checked });
 $('cloudPause').onchange = (e) => cloudCall('setPaused', { paused: e.target.checked });
 $('noticePopup').onchange = (e) => cloudCall('setNotify', { notify: e.target.checked });
 $('noticeProgress').onchange = (e) => cloudCall('setNotifyProgress', { notifyProgress: e.target.checked });
@@ -1012,20 +987,6 @@ $('cloudUnpair').onclick = () => {
   if (confirm(L('断开后这个服务器再也不能在本浏览器里发布，它开的标签页会被关掉。要再用得重新配对。', 'After disconnecting, this server can no longer publish in this browser and the tabs it opened will close. You will need to pair again to use it.'))) cloudCall('unpair');
 };
 $('folderAdd').onclick = () => cloudCall('openMount');
-// 原生消息权限只能在用户手势里申请，所以在侧栏这里要，而不是在后台
-$('deskOn').onclick = async () => {
-  const granted = await chrome.permissions.request({ permissions: ['nativeMessaging'] }).catch(() => false);
-  if (!granted) { $('deskState').textContent = L('没有拿到权限，桌面能力保持关闭', 'Permission not granted; desktop control stays off'); return; }
-  $('deskState').textContent = L('启用中…第一次启用要重载扩展，侧栏若关掉了，重新打开即可', 'Enabling… The first time reloads the extension; if the side panel closes, just reopen it');
-  const r = await cloudCall('desktopEnable');
-  // 失败原因写在桌面这一栏，不要留着「启用中…」，也不用在顶上再报一遍
-  if (r && !r.ok && r.error) { $('deskState').textContent = r.error; $('cloudErr').hidden = true; }
-};
-$('deskGuide').onclick = () => chrome.tabs.create({ url: chrome.runtime.getURL('desktop-setup.html') });
-$('deskOff').onclick = async () => {
-  await cloudCall('desktopDisable');
-  await chrome.permissions.remove({ permissions: ['nativeMessaging'] }).catch(() => {});
-};
 
 // ---------- 哨兵 ----------
 //

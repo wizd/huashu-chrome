@@ -21,7 +21,7 @@ import { createLocalMcpStorage } from './local-mcp-storage.js';
 import * as policy from './cloud-policy.js';
 import * as folders from './folders.js';
 import { LOADS } from './loads/index.js';
-import { taskUrl } from './ask-policy.js';
+import { taskUrl, jobUrl, cleanProjectIds, cleanProjects } from './ask-policy.js';
 import { routeHere, stampFrom, capOf, cleanDevice, describeDevices, browserIdentity, defaultDeviceName, cleanDeviceName } from './device.js';
 import * as watches from './watch-runner.js';
 import { checkWatchProbe } from './watch-policy.js';
@@ -49,6 +49,7 @@ const SHARES = 'cloudShares';       // storage.session：服务器说这个账�
 const CLAIM = 'cloudClaim';          // storage.session：配对第一步拿到的账号，等用户确认
 const NOTICES = 'cloudNotices';      // storage.local：通知列表（任务做完了、编排进度、权限请求），侧栏可看可清
 const NOTICE_AT = 'cloudNoticeAt';   // storage.local：服务器推来的最后一条通知的时间，重连时让它补发之后的
+const PROJECTS = 'cloudProjects';    // storage.local：活跃项目经理列表缓存 { origin, account, at, items }
 const LOG_CAP = 200;
 const PING_MS = 20000;
 const DEAD_MS = 65000;
@@ -241,8 +242,9 @@ async function confirmClaim(rawName) {
     sites: policy.cleanAllowList(old?.sites), auto: false, autoConfirm: false, paused: false,
   });
   await chrome.storage.session.remove(CLAIM);
-  // 换了账号或服务器：旧的通知不是这个账号的。从现在起断线期间错过的才补发
+  // 换了账号或服务器：旧的通知和项目缓存不是这个账号的。从现在起断线期间错过的才补发
   await chrome.storage.local.set({ [NOTICES]: [], [NOTICE_AT]: Date.now() });
+  await chrome.storage.local.remove(PROJECTS).catch(() => {});
   await log({ ev: 'paired', account: r.account || c.account, origin: c.origin });
   clearTimeout(retryTimer); retryTimer = null;
   retryDelay = 0;
@@ -263,7 +265,7 @@ async function unpair() {
   for (const t of Object.values(tasks)) await closeTaskTabs(t, { force: true });
   await watches.closeAllLiveTabs().catch(() => {});
   await keyDel().catch(() => {});
-  await chrome.storage.local.remove([CFG, TASKS, NOTICES, NOTICE_AT, 'cloudWatches']);
+  await chrome.storage.local.remove([CFG, TASKS, NOTICES, NOTICE_AT, PROJECTS, 'cloudWatches']);
   await chrome.storage.session.remove(SHARES).catch(() => {});
   deps?.setCloudLive([]);
   await setStatus('off');
@@ -429,6 +431,8 @@ export async function connect({ skipSessionCheck = false } = {}) {
             await setStatus('online', String(m.account || cfg.account || ''));
             // 哨兵：报上有哪些、补发没确认的事件（docs/TRIGGERS.md 11.3）
             void watches.onWelcome();
+            // 预热项目经理列表缓存，打开「交给 maker」时无需等待首次拉取
+            void listProjects().catch(() => {});
             return;
           }
           // 服务器说这个设备已经被作废（用户在网页上删了它）：本机跟着解除，不再重连
@@ -468,6 +472,7 @@ export async function connect({ skipSessionCheck = false } = {}) {
           if (m.type === 'notice') { await onNotices(m.items); return; }
           if (m.type === 'task_ack') { askWaits.get(m.id)?.ack(); return; }
           if (m.type === 'task_res') { askWaits.get(m.id)?.done(m); return; }
+          if (m.type === 'projects_res') { projectWaits.get(m.id)?.done(m); return; }
           if (m.type === 'job_end') { await endTask(String(m.jobId || ''), 'server'); }
         } catch { /* 一条消息处理失败不能变成未捕获异常 */ }
       })();
@@ -480,6 +485,7 @@ export async function connect({ skipSessionCheck = false } = {}) {
       // 没等到确认就断了：名字已存在本机，下次 hello 会带上
       for (const finish of [...configAcks.values()]) finish('offline');
       for (const w of [...askWaits.values()]) w.lost();
+      for (const w of [...projectWaits.values()]) w.lost();
       clearInterval(pingTimer); pingTimer = null;
       if (ev.code === 4401) { void setStatus('error', '服务器不认这个设备的签名，请重新配对'); return; }
       void setStatus('connecting');
@@ -546,15 +552,62 @@ async function pushName(cfg) {
 
 const ASK_ACK_MS = 8000;
 const ASK_MS = 6 * 60 * 1000;   // 安排一件事是一次模型调用，慢的时候要一两分钟
+const PROJECTS_MS = 12000;
 const askWaits = new Map();     // id → { ack, done, lost }
+const projectWaits = new Map(); // id → { done, lost }
 
-export async function startTask({ text, context, mode = 'serious' }) {
+export async function cachedProjects() {
+  const cfg = await getCfg();
+  if (!cfg?.deviceId) return [];
+  try {
+    const { [PROJECTS]: saved } = await chrome.storage.local.get(PROJECTS);
+    if (!saved || saved.origin !== cfg.origin || (saved.account || '') !== (cfg.account || '')) return [];
+    return cleanProjects(saved.items);
+  } catch {
+    return [];
+  }
+}
+
+async function saveProjectsCache(cfg, items) {
+  try {
+    await chrome.storage.local.set({
+      [PROJECTS]: { origin: cfg.origin, account: cfg.account || '', at: Date.now(), items },
+    });
+  } catch { /* 存不下就算了 */ }
+}
+
+export async function listProjects() {
+  const cfg = await getCfg();
+  if (!cfg?.deviceId || cfg.paused) return { projects: [], offline: true };
+  await ensureCloud();
+  for (let i = 0; i < 60 && !(welcomed && ws?.readyState === 1); i++) await sleep(100);
+  if (!welcomed || ws?.readyState !== 1) return { projects: [], offline: true };
+  const id = crypto.randomUUID();
+  return new Promise((resolve) => {
+    const finish = (v) => { clearTimeout(timer); projectWaits.delete(id); resolve(v); };
+    const timer = setTimeout(() => finish({ projects: [], unsupported: true }), PROJECTS_MS);
+    projectWaits.set(id, {
+      done: (m) => {
+        if (!m.ok) return finish({ projects: [], error: String(m.error || '').slice(0, 200) });
+        const items = cleanProjects(m.projects);
+        void saveProjectsCache(cfg, items);
+        finish({ projects: items });
+      },
+      lost: () => finish({ projects: [], offline: true }),
+    });
+    try { ws.send(JSON.stringify({ type: 'projects', id })); }
+    catch { finish({ projects: [], offline: true }); }
+  });
+}
+
+export async function startTask({ text, context, mode = 'serious', projectIds = [] }) {
   const cfg = await getCfg();
   if (!cfg?.deviceId) throw err('CLOUD_UNPAIRED', '这个浏览器还没有和 maker 配对。点工具栏上的 vcorp-chrome，在侧栏里配对后再交办。');
   if (cfg.paused) throw err('CLOUD_PAUSED', '云端通道暂停着。在侧栏里恢复后再交办。');
   await ensureCloud();
   for (let i = 0; i < 60 && !(welcomed && ws?.readyState === 1); i++) await sleep(100);
   if (!welcomed || ws?.readyState !== 1) throw err('CLOUD_OFFLINE', '现在连不上 maker，稍后再试。');
+  const targets = cleanProjectIds(projectIds);
   const id = crypto.randomUUID();
   const made = await new Promise((resolve, reject) => {
     let acked = false;
@@ -569,12 +622,24 @@ export async function startTask({ text, context, mode = 'serious' }) {
       done: (m) => (m.ok ? finish(null, m) : finish(err('CLOUD_REFUSED', String(m.error || 'maker 没有接下这件事').slice(0, 400)))),
       lost: () => finish(err('CLOUD_OFFLINE', '和 maker 的连接断了，结果不明。到 maker 网页上看看任务有没有开始，没有再交办一次。')),
     });
-    try { ws.send(JSON.stringify({ type: 'task', id, text, context, mode: mode === 'fast' ? 'fast' : 'serious' })); }
+    const payload = { type: 'task', id, text, context, mode: mode === 'fast' ? 'fast' : 'serious', ...(targets.length ? { projectIds: targets } : {}) };
+    try { ws.send(JSON.stringify(payload)); }
     catch { finish(err('CLOUD_OFFLINE', '现在连不上 maker，稍后再试。')); }
   });
   const title = String(made.title || '').replace(/[\x00-\x1f]/g, ' ').slice(0, 80);
   await log({ ev: 'asked', msg: title });
-  return { title, url: taskUrl(cfg.origin, made.chain), origin: cfg.origin };
+  const results = Array.isArray(made.results)
+    ? made.results.slice(0, 10).map((r) => ({
+      job: String(r?.job || '').slice(0, 64),
+      name: String(r?.name || '').replace(/[\x00-\x1f]/g, ' ').slice(0, 80),
+      ok: !!r?.ok,
+      queued: !!r?.queued,
+      error: r?.error ? String(r.error).slice(0, 200) : '',
+      url: jobUrl(cfg.origin, r?.job),
+    }))
+    : null;
+  const url = made.chain ? taskUrl(cfg.origin, made.chain) : jobUrl(cfg.origin, made.job);
+  return { title, url, origin: cfg.origin, ...(results ? { results } : {}) };
 }
 
 // 输入窗口要知道「交给谁」：配对的账号和服务器

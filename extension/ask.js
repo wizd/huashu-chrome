@@ -5,8 +5,8 @@
 //   2. 上下文存在 storage.session 里（内容脚本读不到），窗口凭 id 取；发送时也从这里取，不从消息里取。
 //   3. 「发送」只认 ask.html 自己发来的消息。
 
-import { menuContext, cleanContext, cleanText, cleanMode, fromComposer, fromPage, askablePage, describe, siteFor, siteMatches, cleanWinSize, WIN_SIZE_KEY } from './ask-policy.js';
-import { startTask, askTarget } from './cloud.js';
+import { menuContext, cleanContext, cleanText, cleanMode, cleanProjectIds, fromComposer, fromPage, askablePage, describe, siteFor, siteMatches, cleanWinSize, WIN_SIZE_KEY } from './ask-policy.js';
+import { startTask, askTarget, listProjects, cachedProjects } from './cloud.js';
 import { L, LANG_KEY, initLang } from './i18n.js';
 
 const PENDING = 'askPending';   // storage.session：{ id: { context, at } }，等用户写那句话
@@ -72,14 +72,16 @@ async function onComposer(m) {
   const { [PENDING]: all = {} } = await chrome.storage.session.get(PENDING);
   const p = all[id];
   if (!p || Date.now() - p.at > PENDING_MS) throw new Error('这个窗口过期了。关掉它，回到网页上重新点一次。');
-  if (m.__hcAsk === 'ctx') return { item: describe(p.context), target: await askTarget() };
+  if (m.__hcAsk === 'ctx') return { item: describe(p.context), target: await askTarget(), projects: await cachedProjects() };
+  if (m.__hcAsk === 'projects') return await listProjects();
   const text = cleanText(m.text);
   const mode = cleanMode(m.mode);
+  const projectIds = cleanProjectIds(m.projectIds);
   if (!text) throw new Error('先写下要办的事');
   if (sending.has(id)) throw new Error('正在交给 maker，稍等');
   sending.add(id);
   try {
-    const made = await startTask({ text, context: p.context, mode });
+    const made = await startTask({ text, context: p.context, mode, projectIds });
     const { [PENDING]: now = {} } = await chrome.storage.session.get(PENDING);
     delete now[id];
     await chrome.storage.session.set({ [PENDING]: now });
@@ -127,8 +129,8 @@ export function initAsk() {
       })().then(sendResponse, () => sendResponse({ ok: false }));
       return true;
     }
-    // 输入窗口：取上下文、发送
-    if (op === 'ctx' || op === 'send') {
+    // 输入窗口：取上下文、拉项目经理列表、发送
+    if (op === 'ctx' || op === 'send' || op === 'projects') {
       if (!fromComposer(sender, chrome.runtime.id, COMPOSER)) { sendResponse({ ok: false, error: '只接受输入窗口发来的操作' }); return false; }
       onComposer(m).then((data) => sendResponse({ ok: true, ...data }), (e) => sendResponse({ ok: false, error: e.message || String(e) }));
       return true;

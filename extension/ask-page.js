@@ -2,7 +2,7 @@
 // 上下文不在这里保管——窗口只拿着一个 id，background 凭它从自己的存储里取。
 
 import { L, setupPage } from './i18n.js';
-import { cleanMode, askHistory, rememberAsk, cleanWinSize, WIN_SIZE_KEY } from './ask-policy.js';
+import { cleanMode, cleanProjectIds, MAX_PROJECT_TARGETS, askHistory, rememberAsk, cleanWinSize, WIN_SIZE_KEY } from './ask-policy.js';
 
 await setupPage();
 
@@ -14,6 +14,12 @@ const HISTORY_KEY = 'askHistory';   // 只存在本窗口的 localStorage（扩�
 const modeBtns = [...document.querySelectorAll('.mode-btn')];
 let mode = 'serious';
 let subject = '';
+let projects = [];
+let projectsState = 'idle'; // idle | loading | ready | unsupported | offline | error
+let projectsRefreshing = false;
+let projectsError = '';
+let selectedIds = [];
+let popOpen = false;
 
 function setMode(next, persist = false) {
   mode = cleanMode(next);
@@ -30,7 +36,257 @@ function setMode(next, persist = false) {
 
 function setControlsDisabled(disabled) {
   for (const btn of [...modeBtns, ...document.querySelectorAll('#history button')]) btn.disabled = disabled;
+  $('targetTrigger').disabled = disabled;
+  if (disabled) setPopOpen(false);
 }
+
+const projectById = (pid) => projects.find((p) => p.id === pid) || null;
+const isBusyStatus = (st) => ['planning', 'rendering', 'running', 'queued'].includes(st);
+const clipName = (s, max = 14) => (s.length > max ? `${s.slice(0, max - 1)}…` : s);
+
+function syncTargetUi() {
+  const chosen = selectedIds.map(projectById).filter(Boolean);
+  selectedIds = chosen.map((p) => p.id);
+  const trigger = $('targetTrigger');
+  trigger.classList.toggle('has-pm', chosen.length > 0);
+  if (!chosen.length) {
+    $('targetText').textContent = L('maker（新建任务）', 'maker (new task)');
+    $('send').textContent = L('交给 maker', 'Hand to maker');
+    $('modeRow').hidden = false;
+    $('targetNote').hidden = true;
+  } else if (chosen.length === 1) {
+    const p = chosen[0];
+    $('targetText').textContent = L(`项目经理：${p.name}`, `PM: ${p.name}`);
+    $('send').textContent = L(`交给「${clipName(p.name)}」`, `Send to ${clipName(p.name, 18)}`);
+    $('modeRow').hidden = true;
+    $('targetNote').hidden = !isBusyStatus(p.status);
+    $('targetNote').textContent = isBusyStatus(p.status)
+      ? L('该项目经理正在运行，新指令将自动排入命令队列', 'This PM is running; the instruction will be queued automatically')
+      : '';
+  } else {
+    $('targetText').textContent = L(`${chosen[0].name} 等 ${chosen.length} 位项目经理`, `${chosen[0].name} + ${chosen.length - 1} more PMs`);
+    $('send').textContent = L(`交给 ${chosen.length} 位项目经理`, `Send to ${chosen.length} PMs`);
+    $('modeRow').hidden = true;
+    $('targetNote').hidden = false;
+    $('targetNote').textContent = L(`将分别通知 ${chosen.length} 位项目经理各自处理`, `Will notify ${chosen.length} project managers separately`);
+  }
+}
+
+function setPopOpen(open) {
+  popOpen = !!open;
+  $('targetPop').hidden = !popOpen;
+  $('targetTrigger').setAttribute('aria-expanded', popOpen ? 'true' : 'false');
+  if (popOpen) {
+    renderTargetList();
+    if (!$('targetSearch').hidden) $('targetSearch').focus();
+    requestAnimationFrame(() => void fitWindow());
+  }
+}
+
+function toggleProjectId(pid, checked) {
+  const next = new Set(selectedIds);
+  if (checked) {
+    if (next.size >= MAX_PROJECT_TARGETS) return false;
+    next.add(pid);
+  } else {
+    next.delete(pid);
+  }
+  selectedIds = cleanProjectIds([...next]);
+  syncTargetUi();
+  renderTargetList();
+  return true;
+}
+
+function renderTargetList() {
+  const list = $('targetList');
+  const foot = $('targetFoot');
+  const search = $('targetSearch');
+  const showSearch = projects.length > 5;
+  search.hidden = !showSearch;
+  const q = showSearch ? search.value.trim().toLowerCase() : '';
+  const nodes = [];
+
+  // Default option: maker (new task)
+  if (!q) {
+    const def = document.createElement('div');
+    def.className = `target-opt${selectedIds.length === 0 ? ' on' : ''}`;
+    def.setAttribute('role', 'option');
+    def.setAttribute('aria-selected', selectedIds.length === 0 ? 'true' : 'false');
+    const body = document.createElement('div');
+    body.className = 'target-opt-body';
+    const top = document.createElement('div');
+    top.className = 'target-opt-top';
+    const name = document.createElement('span');
+    name.className = 'target-opt-name';
+    name.textContent = L('maker（新建任务）', 'maker (new task)');
+    top.append(name);
+    const desc = document.createElement('div');
+    desc.className = 'target-opt-desc';
+    desc.textContent = L('自动规划步骤并创建新的独立任务', 'Plan steps automatically and start a new task');
+    body.append(top, desc);
+    def.append(body);
+    def.addEventListener('click', () => {
+      selectedIds = [];
+      syncTargetUi();
+      setPopOpen(false);
+      $('text').focus();
+    });
+    nodes.push(def);
+
+    const sep = document.createElement('div');
+    sep.className = 'target-sep';
+    nodes.push(sep);
+  }
+
+  const filtered = q
+    ? projects.filter((p) => p.name.toLowerCase().includes(q)
+        || p.summary.toLowerCase().includes(q)
+        || p.aliases.some((a) => a.toLowerCase().includes(q)))
+    : projects;
+
+  if (projectsState === 'loading' && !projects.length) {
+    const empty = document.createElement('div');
+    empty.className = 'target-empty';
+    empty.textContent = L('正在读取项目经理列表…', 'Loading project managers…');
+    nodes.push(empty);
+  } else if (projectsState === 'unsupported' && !projects.length) {
+    const empty = document.createElement('div');
+    empty.className = 'target-empty';
+    empty.textContent = L('当前服务器暂不支持按项目经理交办', 'This server does not support project manager routing yet');
+    nodes.push(empty);
+  } else if ((projectsState === 'error' || projectsState === 'offline') && !projects.length) {
+    const empty = document.createElement('div');
+    empty.className = 'target-empty';
+    empty.textContent = projectsError || L('暂时连不上服务器，点右下角刷新重试', 'Could not reach server; click refresh to retry');
+    nodes.push(empty);
+  } else if (!filtered.length) {
+    const empty = document.createElement('div');
+    empty.className = 'target-empty';
+    empty.textContent = q
+      ? L('没有匹配的项目经理', 'No matching project managers')
+      : L('暂无活跃项目经理，可直接交给 maker 新建任务', 'No active project managers yet');
+    nodes.push(empty);
+  } else {
+    const atLimit = selectedIds.length >= MAX_PROJECT_TARGETS;
+    for (const p of filtered) {
+      const checked = selectedIds.includes(p.id);
+      const row = document.createElement('div');
+      row.className = `target-opt${checked ? ' on' : ''}`;
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', checked ? 'true' : 'false');
+
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.checked = checked;
+      cb.disabled = !checked && atLimit;
+      cb.title = L(`勾选可同时交给多个项目经理（最多 ${MAX_PROJECT_TARGETS} 个）`, `Check to send to multiple PMs (up to ${MAX_PROJECT_TARGETS})`);
+      cb.addEventListener('click', (e) => e.stopPropagation());
+      cb.addEventListener('change', () => {
+        toggleProjectId(p.id, cb.checked);
+      });
+
+      const body = document.createElement('div');
+      body.className = 'target-opt-body';
+      const top = document.createElement('div');
+      top.className = 'target-opt-top';
+      const name = document.createElement('span');
+      name.className = 'target-opt-name';
+      name.textContent = p.name;
+      name.title = p.name;
+      const badge = document.createElement('span');
+      const busy = isBusyStatus(p.status);
+      badge.className = `target-opt-badge${busy ? ' busy' : ''}`;
+      badge.textContent = busy ? L('运行中·将排队', 'Running · queues') : L('空闲', 'Idle');
+      top.append(name, badge);
+      body.append(top);
+      if (p.summary) {
+        const desc = document.createElement('div');
+        desc.className = 'target-opt-desc';
+        desc.textContent = p.summary;
+        desc.title = p.summary;
+        body.append(desc);
+      }
+
+      row.append(cb, body);
+      row.addEventListener('click', () => {
+        selectedIds = [p.id];
+        syncTargetUi();
+        setPopOpen(false);
+        $('text').focus();
+      });
+      nodes.push(row);
+    }
+  }
+
+  list.replaceChildren(...nodes);
+  foot.hidden = false;
+  const tip = document.createElement('span');
+  if (projectsRefreshing) {
+    tip.textContent = L('正在同步最新列表…', 'Syncing latest list…');
+  } else if (projects.length > 0) {
+    tip.textContent = selectedIds.length >= MAX_PROJECT_TARGETS
+      ? L(`最多同时选择 ${MAX_PROJECT_TARGETS} 位项目经理`, `Up to ${MAX_PROJECT_TARGETS} project managers at once`)
+      : L('点名称单选，勾选复选框可多选', 'Click a name for one PM, or check boxes for multiple');
+  } else {
+    tip.textContent = '';
+  }
+  const refBtn = document.createElement('button');
+  refBtn.type = 'button';
+  refBtn.className = 'target-refresh';
+  refBtn.textContent = L('↻ 刷新', '↻ Refresh');
+  refBtn.disabled = projectsRefreshing;
+  refBtn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    void loadProjects();
+  });
+  foot.replaceChildren(tip, refBtn);
+}
+
+async function loadProjects() {
+  if (projectsRefreshing) return;
+  projectsRefreshing = true;
+  if (!projects.length) projectsState = 'loading';
+  projectsError = '';
+  if (popOpen) renderTargetList();
+  try {
+    const r = await call('projects').catch(() => null);
+    if (!r?.ok) {
+      if (!projects.length) {
+        projectsState = 'error';
+        projectsError = r?.error || '';
+      }
+    } else if (r.unsupported) {
+      if (!projects.length) projectsState = 'unsupported';
+    } else if (r.offline) {
+      if (!projects.length) projectsState = 'offline';
+    } else if (r.error) {
+      if (!projects.length) {
+        projectsState = 'error';
+        projectsError = r.error;
+      }
+    } else {
+      projects = Array.isArray(r.projects) ? r.projects : [];
+      projectsState = 'ready';
+    }
+  } finally {
+    projectsRefreshing = false;
+  }
+  syncTargetUi();
+  if (popOpen) renderTargetList();
+}
+
+$('targetTrigger').addEventListener('click', () => {
+  if ($('targetTrigger').disabled) return;
+  const next = !popOpen;
+  setPopOpen(next);
+  if (next && (projectsState === 'idle' || projectsState === 'error' || projectsState === 'offline')) {
+    void loadProjects();
+  }
+});
+$('targetSearch').addEventListener('input', renderTargetList);
+document.addEventListener('click', (e) => {
+  if (popOpen && !$('targetWrap').contains(e.target)) setPopOpen(false);
+});
 
 for (const btn of modeBtns) {
   btn.addEventListener('click', () => {
@@ -167,6 +423,12 @@ async function load() {
   try { host = new URL(r.target.origin).host; } catch { /* 没有地址 */ }
   $('who').textContent = [r.target.account, host].filter(Boolean).join(' · ');
   if (r.target.paused) return blockWith(L('云端通道暂停着。在侧栏里恢复后再交办。', 'The cloud link is paused. Resume it in the side panel first.'));
+  if (Array.isArray(r.projects) && r.projects.length) {
+    projects = r.projects;
+    projectsState = 'ready';
+  }
+  syncTargetUi();
+  void loadProjects();
   $('text').focus();
   requestAnimationFrame(() => void fitWindow());
 }
@@ -176,11 +438,14 @@ async function send() {
   if (done || $('send').disabled) return;
   const text = $('text').value.trim();
   if (!text) return say(L('先写下要办的事', 'Write what you want done first'));
+  const targets = cleanProjectIds(selectedIds);
   $('send').disabled = true;
   $('text').disabled = true;
   setControlsDisabled(true);
-  say(L('正在安排，通常要十几秒到一分钟…', 'Setting it up; this usually takes 10 seconds to a minute…'), 'ok');
-  const r = await call('send', { text, mode }).catch((e) => ({ ok: false, error: e.message }));
+  say(targets.length
+    ? L('正在交给项目经理…', 'Sending to project manager…')
+    : L('正在安排，通常要十几秒到一分钟…', 'Setting it up; this usually takes 10 seconds to a minute…'), 'ok');
+  const r = await call('send', { text, mode, projectIds: targets }).catch((e) => ({ ok: false, error: e.message }));
   if (!r?.ok) {
     $('send').disabled = false;
     $('text').disabled = false;
@@ -198,15 +463,55 @@ async function send() {
   $('hint').hidden = true;
   msg.hidden = false;
   msg.className = 'msg ok';
-  msg.textContent = L(`已交给 maker${r.title ? `：${r.title}` : ''}　`, `Handed to maker${r.title ? `: ${r.title}` : ''}  `);
-  if (r.url) {
-    const a = document.createElement('a');
-    a.href = r.url;
-    a.target = '_blank';
-    a.rel = 'noopener';
-    a.textContent = L('打开任务', 'Open task');
-    a.addEventListener('click', () => setTimeout(() => window.close(), 200));
-    msg.append(a);
+  if (Array.isArray(r.results) && r.results.length) {
+    const okItems = r.results.filter((x) => x.ok);
+    const badItems = r.results.filter((x) => !x.ok);
+    msg.textContent = '';
+    if (okItems.length === 1 && !badItems.length) {
+      const it = okItems[0];
+      msg.append(L(
+        `已交给项目经理「${it.name}」${it.queued ? '（已排入队列）' : ''}　`,
+        `Handed to PM "${it.name}"${it.queued ? ' (queued)' : ''}  `,
+      ));
+      if (it.url) {
+        const a = document.createElement('a');
+        a.href = it.url;
+        a.target = '_blank';
+        a.rel = 'noopener';
+        a.textContent = L('打开项目', 'Open project');
+        a.addEventListener('click', () => setTimeout(() => window.close(), 200));
+        msg.append(a);
+      }
+    } else {
+      msg.append(L(`已交给 ${okItems.length} 位项目经理：`, `Handed to ${okItems.length} PM(s): `));
+      okItems.forEach((it, idx) => {
+        if (idx > 0) msg.append(' · ');
+        if (it.url) {
+          const a = document.createElement('a');
+          a.href = it.url;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.textContent = `${it.name}${it.queued ? L('(排队)', '(queued)') : ''}`;
+          msg.append(a);
+        } else {
+          msg.append(it.name);
+        }
+      });
+      if (badItems.length) {
+        msg.append(L(`（${badItems.length} 个未送达）`, ` (${badItems.length} failed)`));
+      }
+    }
+  } else {
+    msg.textContent = L(`已交给 maker${r.title ? `：${r.title}` : ''}　`, `Handed to maker${r.title ? `: ${r.title}` : ''}  `);
+    if (r.url) {
+      const a = document.createElement('a');
+      a.href = r.url;
+      a.target = '_blank';
+      a.rel = 'noopener';
+      a.textContent = L('打开任务', 'Open task');
+      a.addEventListener('click', () => setTimeout(() => window.close(), 200));
+      msg.append(a);
+    }
   }
   showClose('ok');
   setTimeout(() => window.close(), 8000);
@@ -217,7 +522,12 @@ $('close').addEventListener('click', () => window.close());
 $('text').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); void send(); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Escape') window.close(); });
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    if (popOpen) { setPopOpen(false); $('text').focus(); }
+    else window.close();
+  }
+});
 
 renderHistory();
 void load();

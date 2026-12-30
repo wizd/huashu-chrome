@@ -9,7 +9,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  httpUrl, cleanText, cleanMode, cleanContext, menuContext, fromComposer, fromPage, taskUrl, askablePage, describe,
+  httpUrl, cleanText, cleanMode, cleanProjectIds, cleanProjects, MAX_PROJECT_TARGETS, cleanContext, menuContext, fromComposer, fromPage, taskUrl, jobUrl, askablePage, describe,
   askHistory, rememberAsk, HISTORY_MAX, cleanWinSize, WIN_SIZE,
   SITES, siteRules, siteFor, siteMatches, TEXT_MAX,
 } from '../extension/ask-policy.js';
@@ -92,6 +92,24 @@ test('任务地址只用配对的服务器拼，任务号不合规就没有地�
   assert.equal(taskUrl('https://maker.vcorp.ai', 'x/../../evil'), '');
   assert.equal(taskUrl('https://maker.vcorp.ai', 'https://evil.example'), '');
   assert.equal(taskUrl('', 'abc'), '');
+  assert.equal(jobUrl('https://maker.vcorp.ai', 'pm-job-1'), 'https://maker.vcorp.ai/advanced#pm-job-1');
+  assert.equal(jobUrl('https://maker.vcorp.ai', '../evil'), '');
+  assert.equal(jobUrl('', 'pm-job-1'), '');
+});
+
+test('项目经理目标清洗：只留合法 id、去重、不超过上限', () => {
+  assert.equal(MAX_PROJECT_TARGETS, 5);
+  assert.deepEqual(cleanProjectIds(['p1', 'p2', 'p1', '../evil', 99, '', 'p3', 'p4', 'p5', 'p6']), ['p1', 'p2', 'p3', 'p4', 'p5']);
+  assert.deepEqual(cleanProjectIds(null), []);
+  const cleaned = cleanProjects([
+    { id: 'pm-1', name: 'A\nB', summary: 'desc', aliases: ['x', ''], status: 'running', activeChildren: 2, totalChildren: 4 },
+    { id: 'pm-1', name: 'dup' },
+    { id: '../evil', name: 'bad' },
+    { id: 'pm-2', name: '' },
+  ]);
+  assert.deepEqual(cleaned, [
+    { id: 'pm-1', name: 'A B', summary: 'desc', aliases: ['x'], status: 'running', activeChildren: 2, totalChildren: 4 },
+  ]);
 });
 
 test('只有普通网页能交办', () => {
@@ -155,8 +173,8 @@ test('网页够不着输入窗口，也不能直接给扩展发消息', () => {
 
 test('发送走 fromComposer，上下文从扩展自己的存储取；图标只认真实点击', () => {
   const ask = read('ask.js');
-  assert.match(ask, /op === 'ctx' \|\| op === 'send'[\s\S]{0,80}fromComposer\(sender, chrome\.runtime\.id, COMPOSER\)/);
-  assert.match(ask, /startTask\(\{ text, context: p\.context, mode \}\)/, '上下文是存下来的那份，不是消息里带的');
+  assert.match(ask, /op === 'ctx' \|\| op === 'send' \|\| op === 'projects'[\s\S]{0,80}fromComposer\(sender, chrome\.runtime\.id, COMPOSER\)/);
+  assert.match(ask, /startTask\(\{ text, context: p\.context, mode, projectIds \}\)/, '上下文是存下来的那份，不是消息里带的');
   assert.ok(!/storage\.local/.test(ask.replace('chrome.storage.local.get(WIN_SIZE_KEY)', '')),
     '待发的上下文放 storage.session：内容脚本读不到（storage.local 只用来读窗口大小）');
   assert.match(read('ask-site.js'), /if \(!e\.isTrusted\) return;/);

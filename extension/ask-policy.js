@@ -16,8 +16,10 @@
 // - manifest 里没有 externally_connectable，网页不能直接给扩展发消息。
 
 export const TEXT_MAX = 2000;
+export const MAX_PROJECT_TARGETS = 5;
 const URL_MAX = 1000;
 const EXCERPT_MAX = 1500;
+const ID_RE = /^[A-Za-z0-9_-]{1,64}$/;
 
 export function httpUrl(v) {
   try {
@@ -37,6 +39,45 @@ const block = (v, max) => (typeof v === 'string' ? v : '').replace(/\r\n?/g, '\n
 
 export const cleanText = (v) => block(v, TEXT_MAX);
 export const cleanMode = (v) => (v === 'fast' ? 'fast' : 'serious');
+
+export function cleanProjectIds(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const v of raw) {
+    if (typeof v !== 'string') continue;
+    const id = v.trim();
+    if (!ID_RE.test(id) || seen.has(id)) continue;
+    seen.add(id);
+    out.push(id);
+    if (out.length >= MAX_PROJECT_TARGETS) break;
+  }
+  return out;
+}
+
+export function cleanProjects(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  const seen = new Set();
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const id = typeof item.id === 'string' ? item.id.trim() : '';
+    const name = line(item.name, 80);
+    if (!ID_RE.test(id) || !name || seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      id,
+      name,
+      summary: line(item.summary, 200),
+      aliases: Array.isArray(item.aliases) ? item.aliases.slice(0, 10).map((a) => line(a, 40)).filter(Boolean) : [],
+      status: line(item.status, 32),
+      activeChildren: Number.isFinite(item.activeChildren) ? Math.max(0, Math.floor(item.activeChildren)) : 0,
+      totalChildren: Number.isFinite(item.totalChildren) ? Math.max(0, Math.floor(item.totalChildren)) : 0,
+    });
+    if (out.length >= 100) break;
+  }
+  return out;
+}
 
 // 输入历史：最近交办过的几句话，新的在前，不重复。只存在 ask.html 自己的 localStorage 里
 // （扩展源，内容脚本读不到也写不进），点一下只是填进输入框，发送仍要用户自己按。
@@ -104,7 +145,11 @@ export const fromPage = (sender, extId) => !!sender && sender.id === extId && !!
 
 // 服务器回来的任务号只拿来拼自己那台服务器的地址，不当地址用
 export function taskUrl(origin, chain) {
-  return /^[A-Za-z0-9_-]{1,64}$/.test(String(chain || '')) && origin ? `${origin}/#chain-${chain}` : '';
+  return ID_RE.test(String(chain || '')) && origin ? `${origin}/#chain-${chain}` : '';
+}
+
+export function jobUrl(origin, job) {
+  return ID_RE.test(String(job || '')) && origin ? `${origin}/advanced#${job}` : '';
 }
 
 // 能在上面交办的页面：普通网页。扩展页、chrome://、商店页不行。

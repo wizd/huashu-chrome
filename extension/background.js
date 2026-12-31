@@ -885,6 +885,14 @@ async function ungroupIfOurs(tabId) {
 async function closeTab(tabId) {
   await ungroupIfOurs(tabId);
   await chrome.tabs.remove(tabId);
+  // 页面注册了 beforeunload 时，tabs.remove 会返回但标签页不会关、弹「Leave site?」。
+  // 正常关页时标签页立刻消失，不触发任何 CDP attach；仅当它还活着时按需放行 beforeunload。
+  if (!(await cdp.isEnabled())) return;
+  await sleep(250);
+  const stillThere = await chrome.tabs.get(tabId).catch(() => null);
+  if (stillThere) {
+    await cdp.dismissBeforeUnload(tabId).catch(() => false);
+  }
 }
 
 async function syncGroup(tabId, owners) {
@@ -1095,20 +1103,20 @@ const contentBudget = (p) => {
 //   忙   —— 页面在跑重脚本，改走 network / fetch 读数据比干等有用
 const STALL = Symbol('stall');
 
-async function diagnoseStall(tabId, budget, cmd) {
+async function diagnoseStall(tabId, budget, cmd, { probed = false, dialog: probedDialog } = {}) {
   const secs = Math.round(budget / 1000);
   const tab = await chrome.tabs.get(tabId).catch(() => null);
   if (!tab) return err('NO_TAB', '标签页已经关了');
   if (tab.discarded) {
     return err('TAB_DISCARDED', `这个标签页被 Chrome 回收了（内存紧张时会丢弃后台页），页面脚本已不存在。navigate(action:"reload") 重新加载即可。`);
   }
-  let dialog = cdp.pendingDialog(tabId);
+  let dialog = probed ? probedDialog : cdp.pendingDialog(tabId);
   // 探测设上限：页面主线程被重脚本占满时 Page.enable 也回不来——那本身就说明是「忙」不是「框」
   // （对话框开着时渲染进程仍在服务 CDP，探测会正常返回）
-  if (!dialog && await cdp.isEnabled()) {
+  if (!probed && !dialog && await cdp.isEnabled()) {
     dialog = await Promise.race([cdp.probeDialog(tabId).catch(() => null), sleep(2500).then(() => null)]);
   }
-  if (dialog) {
+  if (dialog && !dialog.autoDismissed) {
     return err('DIALOG_BLOCKING', `页面上开着一个 ${dialog.type} 对话框：「${String(dialog.message || '').slice(0, 120)}」。`
       + `它挡住了页面的全部脚本。这个框要由用户决定点哪个按钮——用 ask 把框里的原文告诉他，请他处理。`);
   }
@@ -1134,7 +1142,7 @@ async function toContent(tabId, payload, frameId = 0) {
     r = await send();
   } catch (e) {
     if (e === STALL) {
-      // 冻结是唯一能自己解开的情况：解冻后同一条消息再发一次
+      // 冻结和 beforeunload 是能自己解开的两种情况：解开后同一条消息再发一次
       const tab = await chrome.tabs.get(tabId).catch(() => null);
       if (tab?.frozen && await cdp.isEnabled()) {
         try {
@@ -1143,6 +1151,20 @@ async function toContent(tabId, payload, frameId = 0) {
         } catch (e2) {
           if (e2 !== STALL) throw e2?.code ? e2 : err('TIMEOUT', `页面无响应（${e2?.message}）`);
           throw await diagnoseStall(tabId, budget, payload.__hc);
+        }
+      } else if (await cdp.isEnabled()) {
+        const dialog = cdp.pendingDialog(tabId)
+          || await Promise.race([cdp.probeDialog(tabId).catch(() => null), sleep(2500).then(() => null)]);
+        if (dialog?.autoDismissed) {
+          await sleep(150);
+          try {
+            r = await send();
+          } catch (e2) {
+            if (e2 !== STALL) throw e2?.code ? e2 : err('TIMEOUT', `页面无响应（${e2?.message}）`);
+            throw await diagnoseStall(tabId, budget, payload.__hc);
+          }
+        } else {
+          throw await diagnoseStall(tabId, budget, payload.__hc, { probed: true, dialog });
         }
       } else {
         throw await diagnoseStall(tabId, budget, payload.__hc);
@@ -1192,13 +1214,38 @@ const isUninjectable = (url) => UNINJECTABLE.test(url || '') || /^https:\/\/chro
 //    死等事件只会白白挂满超时——那种情况看 status 才是对的。
 function waitForCommit(tabId, { expectNav = false } = {}) {
   return new Promise((resolve) => {
-    const done = () => { chrome.tabs.onUpdated.removeListener(h); clearTimeout(t); resolve(); };
+    let settled = false;
+    let sawLoading = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      chrome.tabs.onUpdated.removeListener(h);
+      clearTimeout(t);
+      clearTimeout(buTimer);
+      resolve();
+    };
     // 等不到也往下走：宁可早一点开始判就绪，也不要挂在这儿——
     // 后面的 ready 循环本来就会重试，那条路比这里的干等有信息量。
-    const t = setTimeout(done, expectNav ? 3000 : 6000);
+    let t = setTimeout(done, expectNav ? 3000 : 6000);
     // 导航提交时 Chrome 会推一条带 url 的 changeInfo
-    const h = (id, info) => { if (id === tabId && (info.url || info.status === 'complete')) done(); };
+    const h = (id, info) => {
+      if (id !== tabId) return;
+      if (info.status === 'loading') sawLoading = true;
+      if (info.url || info.status === 'complete') done();
+    };
     chrome.tabs.onUpdated.addListener(h);
+    // 导航/刷新被 beforeunload 拦住时，Chrome 不会进入 loading，而是停在原地弹「Leave site?」。
+    // 正常导航几十毫秒内就会切到 loading 或提交；700ms 后仍未见 loading 才按需用 CDP 放行，零额外 attach。
+    const buTimer = expectNav ? setTimeout(async () => {
+      if (settled || sawLoading) return;
+      const tab = await chrome.tabs.get(tabId).catch(() => null);
+      if (settled || !tab || tab.status === 'loading') return;
+      const dismissed = await cdp.dismissBeforeUnload(tabId).catch(() => false);
+      if (dismissed && !settled) {
+        clearTimeout(t);
+        t = setTimeout(done, 3000);
+      }
+    }, 700) : null;
     if (!expectNav) chrome.tabs.get(tabId).then((tab) => { if (tab.status !== 'loading') done(); }).catch(done);
   });
 }
@@ -2124,11 +2171,17 @@ async function installEarly(tabId, def, tab) {
   }]);
   try {
     await chrome.tabs.reload(tabId, { bypassCache: false });
-    const until = Date.now() + LOAD_WAIT_MS;
+    const startedAt = Date.now();
+    const until = startedAt + LOAD_WAIT_MS;
+    let checkedBeforeUnload = false;
     for (;;) {
       await sleep(400);
       const t = await chrome.tabs.get(tabId).catch(() => null);
       if (!t) throw err('LOAD_GONE', '标签页在重载时关掉了');
+      if (!checkedBeforeUnload && t.status === 'complete' && Date.now() - startedAt >= 700) {
+        checkedBeforeUnload = true;
+        if (await cdp.dismissBeforeUnload(tabId).catch(() => false)) continue;
+      }
       const [{ result } = {}] = await chrome.scripting.executeScript({
         target: { tabId }, world: 'MAIN', func: (name) => !!(window.__vcorpEarly && window.__vcorpEarly[name]), args: [def.name],
       }).catch(() => [{}]);

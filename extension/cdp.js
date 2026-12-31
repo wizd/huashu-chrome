@@ -34,7 +34,30 @@ const sessions = new Map();
 // 弹窗是 L1 完全够不着的东西：alert 一弹，页面 JS 停摆，content script 的
 // sendMessage 永远不返回，整条链路卡死到超时。attach 状态下 CDP 仍然活着，
 // 所以顺手把它接住——这是 L2 的附带收益里最实用的一条。
-const dialogs = new Map();   // tabId -> { type, message, at }
+const dialogs = new Map();             // tabId -> { type, message, at }
+const recentBeforeUnload = new Map();  // tabId -> timestamp (最近一次自动放行 beforeunload)
+const dialogWaiters = new Map();       // tabId -> Set<(dialog) => void>
+
+function addDialogWaiter(tabId, fn) {
+  let set = dialogWaiters.get(tabId);
+  if (!set) { set = new Set(); dialogWaiters.set(tabId, set); }
+  set.add(fn);
+}
+
+function removeDialogWaiter(tabId, fn) {
+  const set = dialogWaiters.get(tabId);
+  if (!set) return;
+  set.delete(fn);
+  if (!set.size) dialogWaiters.delete(tabId);
+}
+
+function notifyDialogWaiters(tabId, dialog) {
+  const set = dialogWaiters.get(tabId);
+  if (!set) return;
+  for (const fn of [...set]) {
+    try { fn(dialog); } catch { /* 忽略单个等待者异常 */ }
+  }
+}
 
 export class L2Unavailable extends Error {
   constructor(reason, code = 'NEEDS_L2') {
@@ -127,6 +150,8 @@ export async function detach(tabId) {
   if (s?.timer) clearTimeout(s.timer);
   sessions.delete(tabId);
   dialogs.delete(tabId);
+  recentBeforeUnload.delete(tabId);
+  dialogWaiters.delete(tabId);
   // 截图时钉的视口要还原，否则用户那一页会一直停在被钉住的尺寸上
   if (s?.metrics) {
     await chrome.debugger
@@ -156,6 +181,8 @@ export async function reapAll() {
   }
   sessions.clear();
   dialogs.clear();
+  recentBeforeUnload.clear();
+  dialogWaiters.clear();
   return reap(() => true);
 }
 
@@ -395,7 +422,18 @@ function wireDebuggerEvents() {
     const tabId = source.tabId;
     if (tabId == null) return;
     if (method === 'Page.javascriptDialogOpening') {
-      dialogs.set(tabId, { type: params.type, message: params.message, at: Date.now() });
+      const entry = { type: params.type, message: params.message, at: Date.now() };
+      if (params.type === 'beforeunload') {
+        // 离开确认框（Leave site?）是浏览器原生阻塞弹窗，自动化跳转/刷新/关页时频繁触发。
+        // 通过 CDP 直接放行，不修改页面原型链、不常驻 attach；alert/confirm/prompt 仍留给用户决定。
+        dialogs.delete(tabId);
+        recentBeforeUnload.set(tabId, entry.at);
+        chrome.debugger.sendCommand({ tabId }, 'Page.handleJavaScriptDialog', { accept: true }).catch(() => {});
+        notifyDialogWaiters(tabId, { ...entry, autoDismissed: true });
+        return;
+      }
+      dialogs.set(tabId, entry);
+      notifyDialogWaiters(tabId, entry);
     } else if (method === 'Page.javascriptDialogClosed') {
       dialogs.delete(tabId);
     }
@@ -409,6 +447,8 @@ function wireDebuggerEvents() {
     if (s?.timer) clearTimeout(s.timer);
     sessions.delete(tabId);
     dialogs.delete(tabId);
+    recentBeforeUnload.delete(tabId);
+    dialogWaiters.delete(tabId);
   });
 }
 
@@ -420,11 +460,41 @@ export const pendingDialog = (tabId) => dialogs.get(tabId) || null;
 // 超时诊断用：页面脚本不应答时，确认到底有没有对话框。没 attach 时弹出来的框
 // 我们收不到事件——attach 时的 Page.enable 会让 Chrome 把已经开着的框补发一次
 // javascriptDialogOpening，所以挂上后稍等片刻就知道答案。
+// 如果是 beforeunload，onEvent 会立刻自动放行并返回 { type: 'beforeunload', autoDismissed: true }。
 export async function probeDialog(tabId, ms = 400) {
   if (dialogs.has(tabId)) return dialogs.get(tabId);
-  await withL2(tabId, async () => {});
-  await new Promise((r) => setTimeout(r, ms));
-  return dialogs.get(tabId) || null;
+  const before = recentBeforeUnload.get(tabId) || 0;
+  let settled = null;
+  let resolveWait;
+  const wait = new Promise((r) => { resolveWait = r; });
+  const onDialog = (d) => {
+    if (settled) return;
+    settled = d;
+    resolveWait(d);
+  };
+  addDialogWaiter(tabId, onDialog);
+  try {
+    await withL2(tabId, async () => {});
+    if (settled) return settled;
+    if (dialogs.has(tabId)) return dialogs.get(tabId);
+    if ((recentBeforeUnload.get(tabId) || 0) > before) {
+      return { type: 'beforeunload', message: '', at: recentBeforeUnload.get(tabId), autoDismissed: true };
+    }
+    return await Promise.race([
+      wait,
+      new Promise((r) => setTimeout(() => r(dialogs.get(tabId) || null), ms)),
+    ]);
+  } finally {
+    removeDialogWaiter(tabId, onDialog);
+  }
+}
+
+// 按需探测并放行 beforeunload：只在导航/刷新/关页疑似被「Leave site?」拦住时调用，
+// 正常页面不额外 attach。返回 true 表示确实点掉了一个 beforeunload 弹窗。
+export async function dismissBeforeUnload(tabId, ms = 400) {
+  if (!(await isEnabled())) return false;
+  const d = await probeDialog(tabId, ms);
+  return !!(d?.type === 'beforeunload' && d.autoDismissed);
 }
 
 // 后台标签页被 Chrome 冻结（Tab.frozen）时，内容脚本收不到任何消息，
